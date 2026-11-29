@@ -49,7 +49,7 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 
 ## Highlights
 
-- **An org of standing agents.** Teams, roles and agents, each with its own name, instructions, directory and CLI, drawn as grouped boxes with a colour per team (or the classic tree: `l`). Start from a template (Agent Squad, Product Team, Engineering Org) or build your own.
+- **An org of standing agents.** Teams, roles and agents, each with its own name, instructions, directory and CLI, drawn as a tree you fold, with a colour per team. Start from a template (Agent Squad, Product Team, Engineering Org) or build your own.
 - **One glance answers "who needs me?"** Every agent shows working, waiting, finished, quiet or errored. The *Needs you* pane collects what is blocked on you.
 - **Duo, the manager agent.** Ask in plain language what is blocked, or hand work to a role. Anything that changes the org is a card you approve first.
 - **Watch and steer any agent.** Select one to see its live terminal, type into it, zoom it, or give it a task, optionally in its own git worktree. No `tmux attach`.
