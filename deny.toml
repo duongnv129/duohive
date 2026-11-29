@@ -10,6 +10,12 @@ unused-allowed-license = "allow"
 
 [bans]
 multiple-versions = "warn"
+# Two copies that no version bump of ours can merge: each is pulled by a different upstream crate.
+# Revisit when ratatui (kasuari, derive_more, strum_macros) or rusqlite moves.
+skip = [
+    { crate = "hashbrown@0.16.1", reason = "kasuari (ratatui-core) is on 0.16; hashlink (rusqlite) and lru are on 0.17" },
+    { crate = "syn@2.0.119", reason = "derive_more-impl (crossterm) and strum_macros (ratatui) are on syn 2; serde_derive, thiserror-impl and darling are on syn 3" },
+]
 wildcards = "deny"
 
 [sources]
