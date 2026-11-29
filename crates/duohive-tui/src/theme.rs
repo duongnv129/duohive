@@ -45,7 +45,7 @@ pub struct Palette {
     pub bold_marks: bool,
     /// Status colour goes on the glyph only; the word is `fg.muted` (P2-D27).
     pub glyph_only: bool,
-    /// `manager`: the Manager card's colour (UI §2.3).
+    /// `manager`: Duo's colour on its row (UI §2.3).
     pub manager: Color,
     /// Which table of hues and pills applies.
     pub(crate) look: Look,

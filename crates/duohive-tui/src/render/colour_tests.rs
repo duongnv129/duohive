@@ -190,9 +190,9 @@ mod tokens {
         palette_for(Theme::Light, false)
     }
 
-    /// The hue's title text on `bg` and its chip text on the hue: the lower ratio.
-    fn hue_ratio(p: &Palette, c: TeamColour, chip_text: Color) -> f64 {
-        contrast(p.hue(c), p.bg).min(contrast(chip_text, p.hue(c)))
+    /// A team's name, bold in its hue, on `bg`.
+    fn hue_ratio(p: &Palette, c: TeamColour) -> f64 {
+        contrast(p.hue(c), p.bg)
     }
 
     #[test]
@@ -200,9 +200,9 @@ mod tokens {
         let want_dark = [7.92, 6.53, 6.13, 7.36];
         let want_light = [4.91, 6.88, 7.00, 5.83];
         for (i, c) in TeamColour::ALL.into_iter().enumerate() {
-            let d = hue_ratio(&dark(), c, dark().bg);
+            let d = hue_ratio(&dark(), c);
             near(d, want_dark[i], &format!("dark {c:?}"));
-            let l = hue_ratio(&light(), c, WHITE);
+            let l = hue_ratio(&light(), c);
             near(l, want_light[i], &format!("light {c:?}"));
             assert!(d >= 4.5 && l >= 4.5);
         }

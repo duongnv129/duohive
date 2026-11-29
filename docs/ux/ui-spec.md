@@ -1136,16 +1136,16 @@ Errors are shown where they apply, with how to fix them.
 │ ▾ Payments ───────────────────────────────────────────────── ● 1 ✕ 2 │
 │   ▾ Backend                                                          │
 │    ✕ auth-service      2m                                            │
-│         opencode not found · install it or change its CLI (e)        │
+│      opencode not found · install it or change its CLI (e)           │
 │    ○ billing-api       1d                                            │
-│         ✕ ~/code/billing not found · e to fix                        │
+│      ✕ ~/code/billing not found · e to fix                           │
 │    ✕ pay-api           5m                                            │
-│         exited unexpectedly (code 1) · space retry · s stop          │
+│      exited unexpectedly (code 1) · space retry · s stop             │
 │    ○ pay-web           8m                                            │
-│         ✕ couldn't create worktree: branch exists · space            │
+│      ✕ couldn't create worktree: branch exists · space               │
 │   ▾ QA                                                               │
 │    ● pay-qa            3m                                            │
-│         notice: claude 2.3 untested (tested up to 2.1)               │
+│      notice: claude 2.3 untested (tested up to 2.1)                  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -1171,7 +1171,7 @@ An errored agent stays errored, and in Needs you, until you give it work or stop
 │ ⬢ Duo  ◦ idle                       2 need you │
 │ ▾ Payments ─────────────────────────────── (1) │
 │   ▾ Frontend                                   │
-│       no agents yet · n to add one or ask Duo  │
+│      no agents yet · n to add one or ask Duo   │
 └────────────────────────────────────────────────┘
 ```
 
