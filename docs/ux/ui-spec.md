@@ -398,7 +398,7 @@ The org is a hierarchy, and the pane draws it as a tree you fold: one line per t
 │▌   ● auth-service ✉1   2m  Running go test ./… │
 │    ◆ billing-api       4m  Allow edit to api.… │
 │   ▾ QA                                         │
-│    ○ pay-qa            1d                      │
+│    ○ pay-qa         1d                         │
 │ ▾ Platform ─────────────────────────────── ● 1 │
 │   ▾ Infra                                      │
 │    ✓ infra-1           1h  Deployed v2         │
@@ -418,7 +418,7 @@ The org is a hierarchy, and the pane draws it as a tree you fold: one line per t
 - **Selection.** One row is selected at a time, and every level has the same single signal: a `▌` bar in the padding cell in the row's hue, a **wash** across the row (30% of the hue; Duo's row `manager` at 26%), the name in bold (white on `dark`, `fg` on `light`) and every other text on the row in `fg`: never the hue, `fg.muted` or a status colour, which would fall below 4.5:1 on the wash (§6). A selected row is still one line, so nothing below it moves.
 - **Typing.** The row of the agent you are typing into (or Duo's) is **solid**: the hue as the background (on `dark`, the hue at 45% over `bg`, and `manager` at 30% for Duo, so white keeps 4.5:1) and **white** as the text, the `▌` and the state glyph in white too (the glyph's shape still says the state), and the agent pane takes the heavy border. It is the only solid row on the screen, so you can see where your keystrokes go.
 - **Without colour:** the solid row is reverse video; the `▌` bar and the bold name always show. Under `auto` the washes are not painted (§2.3), leaving those.
-- **Folding:** `enter` on a team or role folds and unfolds it. `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks). A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
+- **Folding:** `enter` on a team or role folds and unfolds it. `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent (the parent of a team, or of a role directly under Duo, is Duo's row); `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks). A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
 - **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32. It takes a third of the pane's height at most (fewer rows when it has fewer items); beyond that a last row reads `… n more`, and the wheel over it moves the list. Names take 12 to 20 cells at 50 columns and 16 at 32.
 - **Filter, drag and drop and the right-click menu** work on the rows as before (§4.1.1, §4.4.2).
 - **No hover.** DuoHive does not follow the pointer (pointer motion is not read); the only mouse actions are clicks, drags and the wheel.
@@ -1035,25 +1035,28 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 
 ```
 ┌─ Keys · ? to close ──────────────────────────────────────────────────────────────────────────────┐
-│ Everywhere                       Org pane                         Agent pane                     │
-│  tab       next pane/field        ↑↓        move                   enter     start typing        │
-│  shift+tab previous pane          ←→        fold / unfold          ctrl+q    stop typing         │
-│  ?         this help              enter     type to agent          z         zoom / restore      │
-│  ,         settings               space     give work              space     give work           │
-│  w         worktrees              s         start / stop           PgUp/Dn   scroll back         │
-│  f         filter tree by state   n         new here…                                            │
-│  esc       back one level         e         edit (Duo: Edit org)  Chat (Duo)                     │
-│  q         quit (agents run on)   m         move to…               enter     send                │
-│  ctrl+c    quit if not typing     d         delete (stopped)       alt+enter new line            │
-│  ctrl+↑↓   resize chat            z         zoom agent             @ /       agents / commands   │
-│                                   v         last reply on/off      PgUp/Dn   scroll history      │
-│ Mouse                             o         open org.toml                                        │
-│  click     select                                                  Card dialog                   │
-│  right     node menu             Needs you                                                       │
-│  wheel     scroll                 ↑↓        move                                                 │
-│  drag      move node              enter     go to agent or card     y e n     approve/edit/reject│
+│Everywhere                       Org pane                         Agent pane                      │
+│  tab       next pane/field        ↑↓    move                       enter      start typing       │
+│  shift+tab previous pane          ←→    fold / unfold              ctrl+q     stop typing        │
+│  ?         this help              enter type to agent              z          zoom / restore     │
+│  ,         settings               space give work                  space      give work          │
+│  w         worktrees              s     start / stop               PgUp/Dn    scroll back        │
+│  f         filter tree by stat                                                                   │
+│  esc       back one level         n     new here…                Chat (Duo)                      │
+│  q         quit (agents run on    e     edit (Duo: Edit org)       enter      send               │
+│  ctrl+c    quit if not typing     m     move to…                   alt+enter  new line           │
+│  ctrl+↑↓   resize chat            d     delete (stopped)           @ /        agents / commands  │
+│                                   z     zoom agent                 PgUp/Dn    scroll history     │
+│Mouse                              v     last reply on/off                                        │
+│  click     select                 o     open org.toml            Card dialog                     │
+│  right     node menu                                               y e n      approve/edit/rejec │
+│  wheel     scroll               Needs you                          ←→↑↓ enter choose a button, p │
+│  drag      move node              ↑↓    move                       esc        close; the card st │
+│                                   enter go to agent or card                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+The mock is the 100-column rendering with the v1.1 Resume row left out: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
 
 Below 100 columns it becomes one scrolling column:
 
@@ -1137,16 +1140,16 @@ Errors are shown where they apply, with how to fix them.
 │   opencode not found (code 127) · e Edit org                         │
 │ ▾ Payments ───────────────────────────────────────────────── ● 1 ✕ 2 │
 │   ▾ Backend                                                          │
-│    ✕ auth-service      2m                                            │
+│    ✕ auth-service   2m                                               │
 │      opencode not found · install it or change its CLI (e)           │
-│    ○ billing-api       1d                                            │
+│    ○ billing-api    1d                                               │
 │      ✕ ~/code/billing not found · e to fix                           │
-│    ✕ pay-api           5m                                            │
+│    ✕ pay-api        5m                                               │
 │      exited unexpectedly (code 1) · space retry · s stop             │
-│    ○ pay-web           8m                                            │
+│    ○ pay-web        8m                                               │
 │      ✕ couldn't create worktree: branch exists · space               │
 │   ▾ QA                                                               │
-│    ● pay-qa            3m                                            │
+│    ● pay-qa         3m                                               │
 │      notice: claude 2.3 untested (tested up to 2.1)                  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
