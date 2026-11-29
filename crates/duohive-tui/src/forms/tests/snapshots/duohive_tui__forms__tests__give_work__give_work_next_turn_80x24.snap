@@ -4,13 +4,13 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 0 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · worktree flaky-date ─┐
-┃ ⬢ Duo                ◦   1m  ┃│                                              │
-┃ ▾ Payments                   ┃│    ✓ finished                                │
+┃ ⬢ Duo  ◦ idle                ┃│                                              │
+┃ ▾ Payments ───────────────── ┃│    ✓ finished                                │
 ┃   ▾ Backend                  ┃│                                              │
-┃     auth-service     ○   1d  ┃│                                              │
-┃▌    billing-api      ✓   3m  ┃│                                              │
+┃    ○ auth-service         1d ┃│                                              │
+┃▌   ✓ billing-api          3m ┃│                                              │
 ┃   ▾ QA                       ┃│                                              │
-┃     pay-qa           ○   1d  ┃│                                              │
+┃    ○ pay-qa               1d ┃│                                              │
 ┃ ┌─ Give work · billing-api · ✓ finished ───────────────────────────────────┐ │
 ┃ │ Task ▌[ Now make the date test run in UTC as well.____________________ ] │ │
 ┃ │ Run   in worktree flaky-date, as the next turn of billing-api's session  │ │

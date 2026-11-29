@@ -15,24 +15,24 @@ use crate::model::UiModel;
 use crate::theme::palette_for;
 
 const SPEC_4_1_ORG: [&str; 13] = [
-    "┃ ⬢ Duo · your manager agent    ◦ idle       1m  ┃",
-    "┃ ├─ ▣ Payments                 ● 1 ◆ 1          ┃",
-    "┃ │  ├─ ◇ Backend               ● 1 ◆ 1          ┃",
-    "┃▌│  │  ├─ auth-service         ● working    2m  ┃",
-    "┃ │  │  │   \"Running go test ./...\"              ┃",
-    "┃ │  │  └─ billing-api          ◆ waiting    4m  ┃",
-    "┃ │  │      \"Allow edit to api.go?\"              ┃",
-    "┃ │  └─ ◇ QA                                     ┃",
-    "┃ │     └─ pay-qa               ○ stopped    1d  ┃",
-    "┃ └─ ◇ Generalist              ~● 1 ◷ 1          ┃",
-    "┃    ├─ squad-1                ~● working    1m  ┃",
-    "┃    ├─ squad-2                 ✓ finished   3m  ┃",
-    "┃    └─ squad-3                 ◷ quiet      6m  ┃",
+    "┃ ⬢ Duo  ◦ idle                       2 need you ┃",
+    "┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃",
+    "┃   ▾ Backend                                    ┃",
+    "┃▌   ● auth-service   2m  Running go test ./...  ┃",
+    "┃    ◆ billing-api    4m  Allow edit to api.go?  ┃",
+    "┃   ▾ QA                                         ┃",
+    "┃    ○ pay-qa         1d                         ┃",
+    "┃ ▾ Generalist ──────────────────────── ~● 1 ◷ 1 ┃",
+    "┃ ~● squad-1          1m                         ┃",
+    "┃  ✓ squad-2          3m                         ┃",
+    "┃  ◷ squad-3          6m                         ┃",
+    "┃                                                ┃",
+    "┃                                                ┃",
 ];
 
 #[test]
 fn org_pane_matches_spec_4_1() {
-    // Last replies show only at ≥ 120×36 (UI §3).
+    // Last replies show at 50 columns, which is 100×30 and up (UI §3).
     let lines = render_lines(&spec_model(), &ctx(), 120, 36);
     assert!(
         lines[0].starts_with(" DuoHive   6 agents · ● 2 working · ◆ 2 need you · ? help  "),
@@ -73,17 +73,17 @@ fn compact_org_pane_matches_spec() {
         tree,
         [
             "┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓",
-            "┃ ⬢ Duo                ◦   1m  ┃",
-            "┃ ▾ Payments           ● 1 ◆ 1 ┃",
-            "┃   ▾ Backend          ● 1 ◆ 1 ┃",
-            "┃▌    auth-service     ●   2m  ┃",
-            "┃     billing-api      ◆   4m  ┃",
+            "┃ ⬢ Duo  ◦ idle     2 need you ┃",
+            "┃ ▾ Payments ───────── ● 1 ◆ 1 ┃",
+            "┃   ▾ Backend                  ┃",
+            "┃▌   ● auth-service         2m ┃",
+            "┃    ◆ billing-api          4m ┃",
             "┃   ▾ QA                       ┃",
-            "┃     pay-qa           ○   1d  ┃",
-            "┃ ▾ Generalist        ~● 1 ◷ 1 ┃",
-            "┃     squad-1         ~●   1m  ┃",
-            "┃     squad-2          ✓   3m  ┃",
-            "┃     squad-3          ◷   6m  ┃",
+            "┃    ○ pay-qa               1d ┃",
+            "┃ ▾ Generalist ────── ~● 1 ◷ 1 ┃",
+            "┃ ~● squad-1                1m ┃",
+            "┃  ✓ squad-2                3m ┃",
+            "┃  ◷ squad-3                6m ┃",
         ]
     );
     // Rows 15..=18 of 24; the chat's 4 rows and the footer follow.
@@ -169,38 +169,33 @@ fn errors_on_rows_match_spec_4_12() {
     let lines = render_lines(&m, &ctx(), 100, 40);
     assert_eq!(
         cols(&lines[2], 50),
-        "┃▌⬢ Duo · your manager agent    ✕ errored    2m  ┃"
+        "┃▌⬢ Duo  ✕ errored             nothing needs you ┃"
     );
     assert_eq!(
         line_under(&lines, "⬢ Duo"),
-        "     opencode not found (code 127) · e Edit org"
+        "   opencode not found (code 127) · e Edit org"
     );
     // Too long for the 50-column pane: wrapped after a separator, so the hint stays whole;
     // no hint added where the error carries one.
     assert_eq!(
         lines_under(&lines, "auth-service", 2),
-        [
-            "   opencode not found ·",
-            "   install it or change its CLI (e)"
-        ]
-        .map(|t| format!(" │  │  │{t}"))
+        ["opencode not found ·", "install it or change its CLI (e)"].map(|t| format!("      {t}"))
     );
     assert_eq!(
         lines_under(&lines, "pay-api", 2),
+        ["exited unexpectedly (code 1) ·", "space retry · s stop"].map(|t| format!("      {t}"))
+    );
+    assert_eq!(
+        line_under(&lines, "billing-api"),
+        "      ✕ ~/code/billing not found · e to fix"
+    );
+    // A notice is not an error: muted, and a line under the row like a problem.
+    assert_eq!(
+        lines_under(&lines, "pay-qa", 2),
         [
-            "   exited unexpectedly (code 1) ·",
-            "   space retry · s stop"
+            "      notice: claude 2.3 untested (tested up to",
+            "      2.1)"
         ]
-        .map(|t| format!(" │  │   {t}"))
-    );
-    assert_eq!(
-        lines_under(&lines, "billing-api", 2),
-        ["   ✕ ~/code/billing not found ·", "   e to fix"].map(|t| format!(" │  │  │{t}"))
-    );
-    // A notice is not an error: cut at the pane edge, like a reply.
-    assert_eq!(
-        line_under(&lines, "pay-qa"),
-        " │         notice: claude 2.3 untested (tested…"
     );
 }
 
@@ -216,11 +211,7 @@ fn no_color_keeps_heavy_border_and_bar() {
     );
     let lines = lines_of(&buf);
     assert!(lines[1].starts_with("┏━ Org"));
-    assert!(
-        lines
-            .iter()
-            .any(|l| l.starts_with("┃▌│  │  ├─ auth-service"))
-    );
+    assert!(lines.iter().any(|l| l.starts_with("┃▌   ● auth-service")));
     assert_eq!(
         palette_for(Theme::Auto, false),
         crate::theme::Palette::auto()
@@ -236,28 +227,24 @@ fn spinner_animates_only_without_reduce_motion() {
     let row = |c: &RenderCtx| -> String {
         render_lines(&spec_model(), c, 100, 30)
             .into_iter()
-            .find(|l| l.contains("├─ auth-service"))
+            .find(|l| l.starts_with("┃▌") && l.contains("auth-service"))
             .unwrap()
     };
     let mut c = ctx();
     c.settings.reduce_motion = false;
     c.spinner = 0;
-    assert!(row(&c).contains(" ◐ working    2m"));
+    assert!(row(&c).contains("◐ auth-service"));
     c.spinner = 1;
-    assert!(row(&c).contains(" ◓ working    2m"));
+    assert!(row(&c).contains("◓ auth-service"));
     c.settings.reduce_motion = true;
     for spinner in [0, 1] {
         c.spinner = spinner;
-        assert!(row(&c).contains(" ● working    2m"));
+        assert!(row(&c).contains("● auth-service"));
     }
     // A quiet row never animates.
     c.settings.reduce_motion = false;
     let lines = render_lines(&spec_model(), &c, 100, 30);
-    assert!(
-        lines
-            .iter()
-            .any(|l| l.contains("squad-3                 ◷ quiet"))
-    );
+    assert!(lines.iter().any(|l| l.contains("◷ squad-3")));
 }
 
 #[test]

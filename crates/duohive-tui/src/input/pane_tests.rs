@@ -140,11 +140,12 @@ fn fold_hides_children_and_shows_count() {
     let rows = tree_rows(&m, true, false, NOW);
     assert!(rows.iter().all(|r| r.label != "pay-qa"));
     let qa = rows.iter().find(|r| r.key == Some(qa_role())).unwrap();
-    assert_eq!(qa.label, "▸ QA (1)");
+    assert_eq!(qa.label, "▸ QA");
+    assert_eq!(qa.right, "(1)");
     // The wide tree hides the children too, and keeps the count.
     let wide = tree_rows(&m, false, true, NOW);
     assert!(wide.iter().all(|r| r.label != "pay-qa"));
-    assert!(wide.iter().any(|r| r.label == "◇ QA (1)"));
+    assert!(wide.iter().any(|r| r.label == "▸ QA" && r.right == "(1)"));
     assert_eq!(press(&mut m, code(KeyCode::Right)), []);
     assert!(!m.folded.contains(&qa_role()));
     // `enter` on a group toggles.
@@ -429,4 +430,100 @@ fn cursor_follows_agent_across_a_snapshot() {
     };
     m.apply(Event::Snapshot(Box::new(s)));
     assert_eq!(m.focus.needs_you_cursor, 0);
+}
+
+fn payments() -> NodeKey {
+    NodeKey::Team(nn("Payments"))
+}
+
+fn backend() -> NodeKey {
+    NodeKey::Role(RoleKey {
+        team: Some(nn("Payments")),
+        role: nn("Backend"),
+    })
+}
+
+fn generalist() -> NodeKey {
+    NodeKey::Role(RoleKey {
+        team: None,
+        role: nn("Generalist"),
+    })
+}
+
+#[test]
+fn left_on_an_unfolded_group_folds_it() {
+    let mut m = spec_model();
+    for key in [payments(), backend(), generalist()] {
+        m.selected = key.clone();
+        press(&mut m, code(KeyCode::Left));
+        assert!(m.folded.contains(&key), "{key:?}");
+        assert_eq!(m.selected, key, "the selection stays");
+    }
+}
+
+#[test]
+fn left_on_a_folded_group_or_an_agent_selects_the_parent() {
+    let mut m = spec_model();
+    m.folded.insert(backend());
+    m.folded.insert(payments());
+    m.folded.insert(generalist());
+    // A role's parent is its team; a team's and a root role's is Duo.
+    for (from, to) in [
+        (backend(), payments()),
+        (payments(), NodeKey::Duo),
+        (generalist(), NodeKey::Duo),
+    ] {
+        m.selected = from;
+        press(&mut m, code(KeyCode::Left));
+        assert_eq!(m.selected, to);
+    }
+    m.selected = NodeKey::Agent(n("auth-service"));
+    press(&mut m, code(KeyCode::Left));
+    assert_eq!(m.selected, backend());
+    m.selected = NodeKey::Duo;
+    press(&mut m, code(KeyCode::Left));
+    assert_eq!(m.selected, NodeKey::Duo);
+}
+
+#[test]
+fn right_on_a_folded_group_unfolds_it() {
+    let mut m = spec_model();
+    m.folded.insert(payments());
+    m.selected = payments();
+    press(&mut m, code(KeyCode::Right));
+    assert!(!m.folded.contains(&payments()));
+    assert_eq!(m.selected, payments(), "unfolding does not move");
+}
+
+#[test]
+fn right_on_an_unfolded_group_selects_its_first_child() {
+    let mut m = spec_model();
+    m.selected = payments();
+    press(&mut m, code(KeyCode::Right));
+    assert_eq!(m.selected, backend());
+    press(&mut m, code(KeyCode::Right));
+    assert_eq!(m.selected, NodeKey::Agent(n("auth-service")));
+    m.selected = generalist();
+    press(&mut m, code(KeyCode::Right));
+    assert_eq!(m.selected, NodeKey::Agent(n("squad-1")));
+}
+
+#[test]
+fn right_on_an_agent_or_duo_does_nothing() {
+    let mut m = spec_model();
+    for key in [NodeKey::Agent(n("auth-service")), NodeKey::Duo] {
+        m.selected = key.clone();
+        press(&mut m, code(KeyCode::Right));
+        assert_eq!(m.selected, key);
+        assert!(m.folded.is_empty());
+    }
+}
+
+#[test]
+fn right_on_an_unfolded_empty_role_does_nothing() {
+    let mut m = spec_model();
+    m.org.teams[0].roles[1].agents.clear();
+    m.selected = qa_role();
+    press(&mut m, code(KeyCode::Right));
+    assert_eq!(m.selected, qa_role());
 }

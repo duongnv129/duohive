@@ -93,7 +93,7 @@ fn auto_muted_and_borders_are_dim() {
     // A muted age ("4m" for billing-api; the selected row's text is `fg`) is dim too.
     let row = lines
         .iter()
-        .position(|l| l.contains("└─ billing-api"))
+        .position(|l| l.contains("◆ billing-api"))
         .unwrap();
     let age_x = lines[row]
         .find(" 4m")

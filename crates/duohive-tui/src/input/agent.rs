@@ -26,6 +26,11 @@ pub(super) fn agent_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
         Action::Type(k) => typed(m, k),
         Action::StopTyping => {
             m.focus.agent_mode = AgentMode::Selected;
+            // The org pane takes focus with the agent still selected, so `↑` `↓` pick another;
+            // zoomed, the org pane is not on screen and the agent pane keeps focus.
+            if !m.zoomed {
+                m.focus.pane = Pane::Org;
+            }
             Vec::new()
         }
         Action::Enter => {

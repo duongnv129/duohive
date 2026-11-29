@@ -1,14 +1,15 @@
 ---
 source: crates/duohive-tui/src/forms/tests/give_work.rs
+assertion_line: 365
 expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 0 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ──────┐
-┃ ⬢ Duo                ◦   1m  ┃│                                              │
-┃ ▾ Payments                   ┃│   ○ stopped · space to give work             │
+┃ ⬢ Duo  ◦ idle                ┃│                                              │
+┃ ▾ Payments ───────────────── ┃│   ○ stopped · space to give work             │
 ┃   ▾ Backend                  ┃│                                              │
-┃     auth-service     ○   1d  ┃│                                              │
-┃▌    billing-api      ○   3m  ┃│                                              │
+┃    ○ auth-service         1d ┃│                                              │
+┃▌   ○ billing-api          3m ┃│                                              │
 ┃   ▾ QA                       ┃│                                              │
 ┃ ┌─ Give work · billing-api · ○ stopped ────────────────────────────────────┐ │
 ┃ │ Task ▌[ Add retry cases for PAY-88. AC: 3 tries, jitter, no double ___ ] │ │

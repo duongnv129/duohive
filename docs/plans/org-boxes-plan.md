@@ -1,6 +1,6 @@
 # The org pane as grouped boxes, a colour per team and a Manager card — Implementation Plan
 
-**Status:** Plan, 2026-11-17, updated 2026-11-18 for the Org layout choice. The design was approved by the author (the boxes on 2026-11-17, the layout choice on 2026-11-18) and is written into the three living documents on `docs/org-boxes`. Not built.
+**Status:** Built and merged (#79), then **superseded** by [org-tree-plan](org-tree-plan.md) (2026-11-29): the boxes, the Manager card, the wordmark, the classic connector tree and the Org layout setting are removed; the team colour (OB.1 to OB.3a, OB.8) stays. Kept as the record of what #79 did.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax. The specs land first: the author opens a pull request from `docs/org-boxes` and merges it. Then cut the code branch from `main` (`git checkout -b feat/org-boxes main`), as the author's git rules require, and the author pushes it.
 

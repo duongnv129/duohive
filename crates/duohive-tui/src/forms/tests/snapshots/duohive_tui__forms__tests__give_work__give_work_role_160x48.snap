@@ -4,17 +4,17 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive   6 agents · ● 3 working · ◆ 0 need you                                                                                                                
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ◇ Generalist ─────────────────────────────────────────────────────────────────────────────────────────────┐
-┃ ⬢ Duo · your manager agent    ◦ idle       1m  ┃│ 3 agents · ● 2 working                                                                                     │
-┃ ├─ ▣ Payments                 ● 1              ┃│ Defaults  CLI inherit: Claude Code · model inherit: sonnet                                                 │
-┃ │  ├─ ◇ Backend               ● 1              ┃│           worktrees inherit: off                                                                           │
-┃ │  │  ├─ auth-service         ○ stopped    1d  ┃│ Prompt    (none)                                                                                           │
-┃ │  │  └─ billing-api          ● working    2m  ┃│                                                                                                            │
-┃ │  └─ ◇ QA                                     ┃│ space give work to this role · e edit                                                                      │
-┃ │     └─ pay-qa               ○ stopped    1d  ┃│                                                                                                            │
-┃▌└─ ◇ Generalist               ● 2              ┃│                                                                                                            │
-┃    ├─ squad-1                 ● working    1m  ┃│                                                                                                            │
-┃    ├─ squad-2                 ✓ finished   3m  ┃│                                                                                                            │
-┃    └─ squad-3                 ● working    5m  ┃│                                                                                                            │
+┃ ⬢ Duo  ◦ idle                nothing needs you ┃│ 3 agents · ● 2 working                                                                                     │
+┃ ▾ Payments ─────────────────────────────── ● 1 ┃│ Defaults  CLI inherit: Claude Code · model inherit: sonnet                                                 │
+┃   ▾ Backend                                    ┃│           worktrees inherit: off                                                                           │
+┃    ○ auth-service   1d                         ┃│ Prompt    (none)                                                                                           │
+┃    ● billing-api    2m                         ┃│                                                                                                            │
+┃   ▾ QA                                         ┃│ space give work to this role · e edit                                                                      │
+┃    ○ pay-qa         1d                         ┃│                                                                                                            │
+┃▌▾ Generalist ───────────────────────────── ● 2 ┃│                                                                                                            │
+┃  ● squad-1          1m                         ┃│                                                                                                            │
+┃  ✓ squad-2          3m                         ┃│                                                                                                            │
+┃  ● squad-3          5m                         ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │

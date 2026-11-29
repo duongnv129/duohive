@@ -12,7 +12,7 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 > **Alpha.** DuoHive works from source and as a binary for macOS and Linux, but it is early: features and file formats can still change, and the 100-agent benchmark acceptance is not finished. See the [roadmap](docs/plans/v1-roadmap.md).
 
 ```text
- DuoHive   5 agents · ● 2 working · ◆ 2 need you                                  ? help
+ DuoHive   5 agents · ● 2 working · ◆ 2 need you · ? help
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ──────────────┐
 ┃ ⬢ Duo  ◦ idle                       2 need you ┃│ ✓ go test ./... (14 passed)          │
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│ ✓ Ready for review · 3 files changed │
@@ -38,8 +38,8 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 ┃                                                ┃│                                      │
 ┃                                                ┃│                                      │
 ┣━ Needs you (2) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫│                                      │
-┃ ◆ billing-api  waiting   4m  Allow edit to a…  ┃│                                      │
-┃ ◆ Duo  approval  1m  Add pay-web               ┃│                                      │
+┃ ◆ billing-api  waiting    4m  "Allow edit to…" ┃│                                      │
+┃ ◆ Duo          approval   2m  Add pay-web      ┃│                                      │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
 ┌─ ⬢ Duo · ◦ idle ────────────────────────────────────────────────────────────────────────┐
 │ you   what's blocking the Payments team?                                                │
@@ -106,6 +106,8 @@ make uninstall                    # remove them; your org and data are kept
 | Key | Does |
 |---|---|
 | `↑` `↓` / `tab` | move in the tree / change pane |
+| `←` `→` | fold / unfold a team or role, or move to its parent / first child |
+| `ctrl+q` | stop typing and go back to the tree with the agent selected (when zoomed, focus stays on the agent pane) |
 | `space` · `enter` | give work to the selected agent · type into it |
 | `s` · `r` · `z` | start or stop · resume an old session · zoom the agent pane |
 | `n` · `e` · `m` | new · edit · move |

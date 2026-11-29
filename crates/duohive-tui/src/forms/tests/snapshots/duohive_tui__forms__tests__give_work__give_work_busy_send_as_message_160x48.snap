@@ -4,17 +4,17 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                                                                                
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────────────────────────────────────────────────────────────────┐
-┃ ⬢ Duo · your manager agent    ◦ idle       1m  ┃│                                                                                                            │
-┃ ├─ ▣ Payments                 ● 1              ┃│    ● working                                                                                               │
-┃ │  ├─ ◇ Backend               ● 1              ┃│                                                                                                            │
-┃ │  │  ├─ auth-service         ○ stopped    1d  ┃│                                                                                                            │
-┃▌│  │  └─ billing-api          ● working    3m  ┃│                                                                                                            │
-┃ │  └─ ◇ QA                                     ┃│                                                                                                            │
-┃ │     └─ pay-qa               ○ stopped    1d  ┃│                                                                                                            │
-┃ └─ ◇ Generalist                                ┃│                                                                                                            │
-┃    ├─ squad-1                 ○ stopped    1d  ┃│                                                                                                            │
-┃    ├─ squad-2                 ○ stopped    1d  ┃│                                                                                                            │
-┃    └─ squad-3                 ○ stopped    1d  ┃│                                                                                                            │
+┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                                                                            │
+┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                                                                               │
+┃   ▾ Backend                                    ┃│                                                                                                            │
+┃    ○ auth-service   1d                         ┃│                                                                                                            │
+┃▌   ● billing-api    3m                         ┃│                                                                                                            │
+┃   ▾ QA                                         ┃│                                                                                                            │
+┃    ○ pay-qa         1d                         ┃│                                                                                                            │
+┃ ▾ Generalist ───────────────────────────────── ┃│                                                                                                            │
+┃  ○ squad-1          1d                         ┃│                                                                                                            │
+┃  ○ squad-2          1d                         ┃│                                                                                                            │
+┃  ○ squad-3          1d                         ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │

@@ -10,6 +10,7 @@ use crate::focus::{AgentMode, Pane};
 use crate::keymap::{Context, Keymap};
 use crate::model::UiModel;
 use crate::render::chat_extra_limit;
+use crate::tree::tree_rows;
 
 /// The action for a key in a pane other than the chat (which types).
 pub(super) fn pane_key(km: &Keymap, pane: Pane, k: &KeyEvent) -> Option<Action> {
@@ -80,27 +81,70 @@ pub(super) fn resize_chat(m: &mut UiModel, grow: bool) {
     m.chat_rows_extra = m.chat_rows_extra.saturating_add(step).clamp(0, max.max(0));
 }
 
-/// `←` folds a team or role, or moves from an agent to its role.
+/// `←` folds an unfolded team or role; from a folded one or from an agent it moves to the
+/// parent (UI §4.1.5).
 pub(super) fn fold(m: &mut UiModel) {
     match &m.selected {
-        NodeKey::Team(_) | NodeKey::Role(_) => {
+        NodeKey::Team(_) | NodeKey::Role(_) if !m.folded.contains(&m.selected) => {
             m.folded.insert(m.selected.clone());
         }
-        NodeKey::Agent(a) => {
-            if let Some(loc) = m.org.find_agent(a) {
-                m.selected = NodeKey::Role(RoleKey {
-                    team: loc.team.map(|t| t.name.clone()),
-                    role: loc.role.name.clone(),
-                });
+        NodeKey::Duo => {}
+        key => {
+            if let Some(parent) = parent_of(m, key) {
+                m.selected = parent;
             }
         }
-        NodeKey::Duo => {}
     }
 }
 
-/// `→` unfolds the selected team or role.
+/// `→` unfolds a folded team or role; on an unfolded one it moves to the first child.
 pub(super) fn unfold(m: &mut UiModel) {
-    m.folded.remove(&m.selected);
+    if !matches!(m.selected, NodeKey::Team(_) | NodeKey::Role(_)) {
+        return;
+    }
+    if m.folded.remove(&m.selected) {
+        return;
+    }
+    let rows = tree_rows(m, false, false, m.now);
+    let at = rows
+        .iter()
+        .position(|r| r.key.as_ref() == Some(&m.selected));
+    let next = at.and_then(|i| rows[i + 1..].iter().find_map(|r| r.key.clone()));
+    let child = match (&m.selected, next) {
+        (NodeKey::Team(team), Some(NodeKey::Role(role))) if role.team.as_ref() == Some(team) => {
+            Some(NodeKey::Role(role))
+        }
+        (NodeKey::Role(_), Some(agent @ NodeKey::Agent(_))) => Some(agent),
+        _ => None,
+    };
+    if let Some(child) = child {
+        m.selected = child;
+    }
+}
+
+/// The node above `key` in the tree: an agent's role, a role's team, and Duo for a team or a
+/// role directly under Duo.
+fn parent_of(m: &UiModel, key: &NodeKey) -> Option<NodeKey> {
+    match key {
+        NodeKey::Agent(a) => m.org.find_agent(a).map(|loc| {
+            NodeKey::Role(RoleKey {
+                team: loc.team.map(|t| t.name.clone()),
+                role: loc.role.name.clone(),
+            })
+        }),
+        NodeKey::Role(RoleKey {
+            team: Some(team), ..
+        }) => Some(NodeKey::Team(team.clone())),
+        NodeKey::Role(_) | NodeKey::Team(_) => Some(NodeKey::Duo),
+        NodeKey::Duo => None,
+    }
+}
+
+/// Folds `key` if it is unfolded, else unfolds it.
+pub(super) fn toggle_fold(m: &mut UiModel, key: &NodeKey) {
+    if !m.folded.remove(key) {
+        m.folded.insert(key.clone());
+    }
 }
 
 /// `enter` in the org pane: on an agent or Duo it focuses the agent pane and starts
@@ -108,11 +152,7 @@ pub(super) fn unfold(m: &mut UiModel) {
 /// unfolds (P2-D9).
 pub(super) fn enter(m: &mut UiModel) {
     match &m.selected {
-        NodeKey::Team(_) | NodeKey::Role(_) => {
-            if !m.folded.remove(&m.selected) {
-                m.folded.insert(m.selected.clone());
-            }
-        }
+        NodeKey::Team(_) | NodeKey::Role(_) => toggle_fold(m, &m.selected.clone()),
         NodeKey::Agent(_) | NodeKey::Duo => {
             m.focus.pane = Pane::Agent;
             m.focus.agent_mode = AgentMode::Selected;

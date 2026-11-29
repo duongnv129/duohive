@@ -18,15 +18,10 @@ pub enum Theme {
     Light,
 }
 
-/// How the org pane is drawn (UI §3).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum OrgLayout {
-    /// The connector-line tree (the default for existing installs).
-    #[default]
-    Tree,
-    /// Grouped boxes at 100×30 or more; the compact tree below that.
-    Boxes,
+/// Reads and discards any value: the `org_layout` key of settings files written by 0.x builds
+/// that had an Org layout setting is accepted and never written back (OIT-D4).
+fn ignore_any<'de, D: serde::Deserializer<'de>>(d: D) -> Result<(), D::Error> {
+    serde::de::IgnoredAny::deserialize(d).map(|_| ())
 }
 
 /// Which desktop alerts are on.
@@ -60,11 +55,17 @@ pub struct Settings {
     pub quiet_after_minutes: u32,
     /// Desktop alerts.
     pub alerts: AlertSettings,
-    /// Show each agent's last reply where the layout shows it: under its row in the tree, and
-    /// on the selected agent's second line in the boxes (UI §4.11).
+    /// Show each agent's last reply on its row (UI §4.11).
     pub show_last_reply: bool,
-    /// How the org pane is drawn.
-    pub org_layout: OrgLayout,
+    /// A legacy `org_layout` line: any value loads, nothing is written back.
+    #[serde(
+        rename = "org_layout",
+        default,
+        skip_serializing,
+        deserialize_with = "ignore_any"
+    )]
+    #[doc(hidden)]
+    pub legacy_org_layout: (),
     /// Reduce motion.
     pub reduce_motion: bool,
     /// Key overrides.
@@ -79,7 +80,7 @@ impl Default for Settings {
             quiet_after_minutes: 5,
             alerts: AlertSettings::default(),
             show_last_reply: true,
-            org_layout: OrgLayout::Tree,
+            legacy_org_layout: (),
             reduce_motion: false,
             keys: BTreeMap::new(),
         }
@@ -126,34 +127,14 @@ mod tests {
     }
 
     #[test]
-    fn a_settings_file_without_org_layout_means_tree() {
-        let s: Settings = toml::from_str("theme = \"dark\"").unwrap();
-        assert_eq!(s.org_layout, OrgLayout::Tree);
-        assert_eq!(Settings::default().org_layout, OrgLayout::Tree);
-    }
-
-    #[test]
-    fn org_layout_round_trips_in_lowercase() {
-        for (layout, word) in [(OrgLayout::Boxes, "boxes"), (OrgLayout::Tree, "tree")] {
-            let s = Settings {
-                org_layout: layout,
-                ..Default::default()
-            };
+    fn a_legacy_org_layout_line_loads_and_is_not_written_back() {
+        for value in ["boxes", "tree", "grid"] {
+            let s: Settings =
+                toml::from_str(&format!("theme = \"dark\"\norg_layout = \"{value}\"")).unwrap();
+            assert_eq!(s.theme, Theme::Dark);
             let text = toml::to_string(&s).unwrap();
-            assert!(text.contains(&format!("org_layout = \"{word}\"")), "{text}");
-            assert_eq!(
-                toml::from_str::<Settings>(&text).unwrap().org_layout,
-                layout
-            );
+            assert!(!text.contains("org_layout"), "{text}");
         }
-    }
-
-    #[test]
-    fn an_unknown_org_layout_is_refused_with_its_line() {
-        let err = toml::from_str::<Settings>("theme = \"dark\"\norg_layout = \"grid\"")
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("line 2"), "{err}");
     }
 
     #[test]

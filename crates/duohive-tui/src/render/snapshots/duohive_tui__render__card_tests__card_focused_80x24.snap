@@ -4,17 +4,17 @@ expression: text
 ---
  DuoHive  ● 2 · ◆ 3                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ──────────────────────┐
-┃ ⬢ Duo                ◦   1m  ┃│                                              │
-┃ ▾ Payments           ● 1 ◆ 1 ┃│    ● working                                 │
-┃   ▾ Backend          ● 1 ◆ 1 ┃│                                              │
-┃▌    auth-service     ●   2m  ┃│                                              │
-┃     billing-api      ◆   4m  ┃│                                              │
+┃ ⬢ Duo  ◦ idle     3 need you ┃│                                              │
+┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│    ● working                                 │
+┃   ▾ Backend                  ┃│                                              │
+┃▌   ● auth-service         2m ┃│                                              │
+┃    ◆ billing-api          4m ┃│                                              │
 ┃   ▾ Q┌─ ◆ Proposed change ────────────────────────────────────────────┐      │
-┃     p│                                                                │      │
+┃    ○ │                                                                │      │
 ┃ ▾ Gen│  + Add agent pay-web in Payments › QA                          │      │
-┃     s│    + cli: Claude Code                                          │      │
-┃     s│    + directory: ~/code/web                                     │      │
-┃     s│    + worktree: on                                              │      │
+┃  ● sq│    + cli: Claude Code                                          │      │
+┃  ✓ sq│    + directory: ~/code/web                                     │      │
+┃  ◷ sq│    + worktree: on                                              │      │
 ┃      │                                                                │      │
 ┣━ Need│               [ y Approve ]    [ e Edit ]   ▌[ n Reject ]      │      │
 ┃ ◷ squ└────────────────────────────────────────────────────────────────┘      │

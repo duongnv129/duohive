@@ -39,15 +39,15 @@ fn filter_keeps_matches_and_parents() {
     let rows = labels(&m);
     // billing-api waits and squad-3 is quiet: they stay, with their parents.
     for kept in [
-        "▣ Payments",
-        "◇ Backend",
+        "▾ Payments",
+        "▾ Backend",
         "billing-api",
-        "◇ Generalist",
+        "▾ Generalist",
         "squad-3",
     ] {
         assert!(rows.iter().any(|l| l == kept), "{kept} in {rows:?}");
     }
-    for gone in ["auth-service", "squad-1", "squad-2", "◇ QA"] {
+    for gone in ["auth-service", "squad-1", "squad-2", "▾ QA"] {
         assert!(!rows.iter().any(|l| l == gone), "{gone} in {rows:?}");
     }
 }

@@ -4,19 +4,19 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive   6 agents · ● 2 working · ◆ 2 need you                                                                                                                
 ┌─ Org ──────────────────────────────────────────┐┏━ auth-service · Claude · worktree retry-loop · TYPING ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-│ ⬢ Duo · your manager agent    ◦ idle       1m  │┃ ✓ go test ./... (14 passed)                                                                                ┃
-│ ├─ ▣ Payments                 ● 1 ◆ 1          │┃ ✓ Ready for review · 3 files changed                                                                       ┃
-│ │  ├─ ◇ Backend               ● 1 ◆ 1          │┃                                                                                                            ┃
-│▌│  │  ├─ auth-service         ● working    2m  │┃ ❯ also add a test for the third retry                                                                      ┃
-│ │  │  │   "Running go test ./..."              │┃                                                                                                            ┃
-│ │  │  └─ billing-api          ◆ waiting    4m  │┃                                                                                                            ┃
-│ │  │      "Allow edit to api.go?"              │┃                                                                                                            ┃
-│ │  └─ ◇ QA                                     │┃                                                                                                            ┃
-│ │     └─ pay-qa               ○ stopped    1d  │┃                                                                                                            ┃
-│ └─ ◇ Generalist              ~● 1 ◷ 1          │┃                                                                                                            ┃
-│    ├─ squad-1                ~● working    1m  │┃                                                                                                            ┃
-│    ├─ squad-2                 ✓ finished   3m  │┃                                                                                                            ┃
-│    └─ squad-3                 ◷ quiet      6m  │┃                                                                                                            ┃
+│ ⬢ Duo  ◦ idle                       2 need you │┃ ✓ go test ./... (14 passed)                                                                                ┃
+│ ▾ Payments ─────────────────────────── ● 1 ◆ 1 │┃ ✓ Ready for review · 3 files changed                                                                       ┃
+│   ▾ Backend                                    │┃                                                                                                            ┃
+│▌   ● auth-service   2m  Running go test ./...  │┃ ❯ also add a test for the third retry                                                                      ┃
+│    ◆ billing-api    4m  Allow edit to api.go?  │┃                                                                                                            ┃
+│   ▾ QA                                         │┃                                                                                                            ┃
+│    ○ pay-qa         1d                         │┃                                                                                                            ┃
+│ ▾ Generalist ──────────────────────── ~● 1 ◷ 1 │┃                                                                                                            ┃
+│ ~● squad-1          1m                         │┃                                                                                                            ┃
+│  ✓ squad-2          3m                         │┃                                                                                                            ┃
+│  ◷ squad-3          6m                         │┃                                                                                                            ┃
+│                                                │┃                                                                                                            ┃
+│                                                │┃                                                                                                            ┃
 │                                                │┃                                                                                                            ┃
 │                                                │┃                                                                                                            ┃
 │                                                │┃                                                                                                            ┃

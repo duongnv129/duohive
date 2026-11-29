@@ -4,17 +4,17 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 2 · ◆ 2                                                             
 ┌─ Org ────────────────────────┐┏━ auth-service · Claude · TYPING ━━━━━━━━━━━━━┓
-│ ⬢ Duo                ◦   1m  │┃ ✓ go test ./... (14 passed)                  ┃
-│ ▾ Payments           ● 1 ◆ 1 │┃ ✓ Ready for review · 3 files changed         ┃
-│   ▾ Backend          ● 1 ◆ 1 │┃                                              ┃
-│▌    auth-service     ●   2m  │┃ ❯ also add a test for the third retry        ┃
-│     billing-api      ◆   4m  │┃                                              ┃
+│ ⬢ Duo  ◦ idle     2 need you │┃ ✓ go test ./... (14 passed)                  ┃
+│ ▾ Payments ───────── ● 1 ◆ 1 │┃ ✓ Ready for review · 3 files changed         ┃
+│   ▾ Backend                  │┃                                              ┃
+│▌   ● auth-service         2m │┃ ❯ also add a test for the third retry        ┃
+│    ◆ billing-api          4m │┃                                              ┃
 │   ▾ QA                       │┃                                              ┃
-│     pay-qa           ○   1d  │┃                                              ┃
-│ ▾ Generalist        ~● 1 ◷ 1 │┃                                              ┃
-│     squad-1         ~●   1m  │┃                                              ┃
-│     squad-2          ✓   3m  │┃                                              ┃
-│     squad-3          ◷   6m  │┃                                              ┃
+│    ○ pay-qa               1d │┃                                              ┃
+│ ▾ Generalist ────── ~● 1 ◷ 1 │┃                                              ┃
+│ ~● squad-1                1m │┃                                              ┃
+│  ✓ squad-2                3m │┃                                              ┃
+│  ◷ squad-3                6m │┃                                              ┃
 │                              │┃                                              ┃
 │                              │┃                                              ┃
 ├─ Needs you (2) ──────────────┤┃                                              ┃

@@ -4,17 +4,17 @@ expression: "screen_text_at(ui, 100, 30)"
 ---
  DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
-┃ ⬢ Duo · your manager agent    ◦ idle       1m  ┃│                                                │
-┃ ├─ ▣ Payments                 ● 1              ┃│    ● working                                   │
-┃ │  ├─ ◇ Backend               ● 1              ┃│                                                │
-┃ │  │  ├─ auth-service         ○ stopped    1d  ┃│                                                │
-┃▌│  │  └─┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃ │  └─ ◇ │                                                                              │         │
-┃ │     └─│  Name        [ billing-api_________ ]                                        │         │
-┃ └─ ◇ Gen│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃    ├─ sq│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃    ├─ sq│  Model      ▌[ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
-┃    └─ sq│  Flags       [ ______________________________ ]                              │         │
+┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
+┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
+┃   ▾ Backend                                    ┃│                                                │
+┃    ○ auth-service   1d                         ┃│                                                │
+┃▌   ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃   ▾ QA  │                                                                              │         │
+┃    ○ pay│  Name        [ billing-api_________ ]                                        │         │
+┃ ▾ Genera│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
+┃  ○ squad│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
+┃  ○ squad│  Model      ▌[ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
 ┃         │  Worktrees   [ inherit: off ▾ ]                                              │         │
 ┃         │                                                                              │         │
 ┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │

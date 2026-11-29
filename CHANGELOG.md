@@ -6,16 +6,19 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.6] - 2026-11-30
+
 ### Added
 
-- An **Org layout** setting (first run, Settings, the key `l`): grouped boxes at 100 columns and 30 rows or more, or the classic tree. The boxes are a Manager card for Duo (with a block-letter mark of its name and a status pill) and a box per team holding a box per role and the agents in it; the selected agent opens a second line with its state, time and last reply. Each team has a colour (teal, violet, slate or orchid), saved as `color` in `org.toml` and chosen in the team and top-level role forms (a `Colour` row). Below 100×30 both settings draw the compact tree.
-- Edit org shows the mark Duo's new name draws on the Manager card, as you type.
+- Each team has a **colour** (teal, violet, slate or orchid), saved as `color` in `org.toml` and chosen in the team and top-level role forms (a `Colour` row). The team's name and rule in the org pane take it, and so do the bar and the wash of a selected row of that team.
 
 ### Changed
 
-- The tree's team and role icons and names take the team colour, and its selected row a wash of that colour (Duo's the Manager colour). A `settings.toml` with no `org_layout` keeps the tree, so an existing install looks the same.
-- The last-reply setting (`v`) also controls the boxes' second line; its Settings row now reads `Last reply` and its right-click row `Hide reply` / `Show reply`. Settings' Org note now reads `e on the Manager card (Edit org)`.
-- `enter` on the Duo row of first-run step 1 moves on to the layout row, and `enter` there moves to Next.
+- The org pane is **one inline tree** at every size: a line per team, role and agent, folded with `▾` `▸`, with no boxes and no connector lines. A team's name is followed by a rule in its colour and its roll-up; an agent's row is its state glyph, name, `✉n`, the time in that state and its last reply, so you read the whole org without opening an agent. A problem or a notice is a line under the agent's row, wrapped to three lines, whether or not the agent is selected, so selecting never moves a row. The row you type into is solid in its colour.
+- `ctrl+q` in Typing mode now moves focus to the org pane with the agent still selected, so `↑` `↓` pick another agent at once (zoomed, focus stays in the zoomed pane).
+- `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` folds and unfolds it; a click elsewhere only selects.
+- The last reply shows at 50 columns (100×30 and up); the 32-column pane keeps the glyph, name and time. The Settings row reads `Last reply`, its right-click row `Hide reply` / `Show reply`, and Settings' Org note reads `e on the Duo row (Edit org)`.
+- A `settings.toml` that has an `org_layout` line from a build that offered an Org layout setting still loads; the line is ignored and not written back, and so is an `org_layout` key binding.
 
 ## [0.1.0-alpha.5] - 2026-11-15
 

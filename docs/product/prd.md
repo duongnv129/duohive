@@ -188,7 +188,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 - **Where the org lives:** in a readable file (`org.toml`) you can share or keep in git. DuoHive writes it, and hand edits are picked up on the next start. Live state (sessions, chat history) stays on your machine.
   - **One org per install in v1.** "New org from template" replaces the current org's teams, roles and agents after a confirmation, keeping Duo, the org defaults and a backup.
   - **A missing directory** makes only that agent invalid, with the error on its row; the rest of the org keeps working.
-  - **Org defaults vs Settings:** `org.toml` holds the org-level defaults (org prompt, default CLI, model, effort, worktree setting) and Duo's name and CLI, edited through **Edit org** on the Duo row. Settings are personal only: your name, theme, key bindings, alerts and the quiet threshold.
+  - **Org defaults vs Settings:** `org.toml` holds the org-level defaults (org prompt, default CLI, model, effort, worktree setting) and Duo's name and CLI, edited through **Edit org** on the Duo row. Settings are personal only: your name, theme, key bindings, alerts, the quiet threshold, the last-reply display and reduce motion.
 
 ### Duo, the manager agent
 
@@ -231,7 +231,7 @@ The exact visuals for every screen, with the diagram of the main screen, are in 
   - **Quiet agents surface:** a working agent with no output and no hook for the quiet threshold shows "quiet" and joins **Needs you**, so a stuck agent shows up even on a CLI that reports little.
 - **Org pane:**
   - the org as a tree you fold, team → role → agent, one line each, indented, with no boxes and no connector lines; every team has its own colour, so you find it at a glance (a colour marks the group, never a state), and a rule in that colour runs after the team's name, dividing the teams;
-  - each agent's line carries its state glyph first (so who needs you reads down one column), its name, `✉ n` when messages wait, how long it has been in that state, and its last reply for as long as the line has room (the last-reply setting turns it off); selecting a line never changes its height, so nothing below it moves;
+  - each agent's line carries its state glyph first (so who needs you reads down one column), its name, `✉n` when messages wait, how long it has been in that state, and its last reply for as long as the line has room (the last-reply setting turns it off); selecting a line never changes its height, so nothing below it moves;
   - Duo is the first line, with its state and what needs you; it follows a rename;
   - the selected line and the agent you are typing into are each marked in a way you cannot miss;
   - roll-ups on every team's line and on every role directly under Duo, and on a folded role;

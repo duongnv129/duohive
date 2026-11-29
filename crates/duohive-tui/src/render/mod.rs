@@ -13,12 +13,11 @@ mod header;
 mod help;
 mod hits;
 mod keys_editor;
-mod manager_card;
 pub(crate) mod menu;
 mod move_to;
 mod needs_you;
-mod org_boxes;
 mod org_pane;
+pub(crate) use org_pane::OrgHit;
 mod resume;
 mod screens;
 mod settings;
@@ -39,7 +38,7 @@ pub(crate) use hits::keys_at;
 pub use screens::{BlockingScreen, render_blocking};
 pub(crate) use worktrees::files_changed;
 
-use crate::focus::{Pane, chat_extra_max_below, layout_below, shows_replies, zoom_area};
+use crate::focus::{Pane, chat_extra_max_below, layout_below, zoom_area};
 use crate::format::width;
 use crate::model::UiModel;
 use crate::term_view::TermView;
@@ -154,7 +153,7 @@ fn draw_live(frame: &mut Frame, m: &UiModel, ctx: &RenderCtx, live: Option<LiveS
     }
     header::draw_header(buf, row(area.y + banner_rows), m, ctx, l.compact);
     header::draw_footer(buf, row(area.bottom() - 1), m, p, l.compact);
-    let replies = org_replies(&ctx.settings, &l, area);
+    let replies = org_replies(&ctx.settings, &l);
     org_pane::draw(buf, &l, m, ctx, replies);
     agent_pane::draw(buf, l.agent, m, ctx, live);
     let chat_cursor = chat_pane::draw(buf, l.chat, m, ctx, l.compact);
@@ -170,14 +169,9 @@ fn draw_live(frame: &mut Frame, m: &UiModel, ctx: &RenderCtx, live: Option<LiveS
     }
 }
 
-/// Whether the pane shows last replies. The setting keeps one meaning in both layouts (OB-D2):
-/// the tree shows them only at 120×36 or larger (UI §3); the boxes draw at 100×30 too, so they
-/// follow the setting alone.
-fn org_replies(settings: &Settings, l: &crate::focus::Layout, area: Rect) -> bool {
-    match org_pane::drawn_layout(settings.org_layout, l.compact) {
-        duohive_core::settings::OrgLayout::Boxes => settings.show_last_reply,
-        duohive_core::settings::OrgLayout::Tree => settings.show_last_reply && shows_replies(area),
-    }
+/// Whether the pane shows last replies: the setting, except in the 32-column pane (UI §3).
+fn org_replies(settings: &Settings, l: &crate::focus::Layout) -> bool {
+    settings.show_last_reply && !l.compact
 }
 
 /// One wheel tick over the org tree: it scrolls, the selection stays.
@@ -189,7 +183,7 @@ pub(crate) fn org_wheel(m: &mut UiModel, up: bool, lines: usize) {
         return;
     };
     let l = l.with_needs_you(m.needs_you.len());
-    let replies = org_replies(&m.settings, &l, m.screen);
+    let replies = org_replies(&m.settings, &l);
     org_pane::wheel(&l, m, replies, up, lines);
 }
 
@@ -260,15 +254,15 @@ pub fn pane_areas(m: &UiModel) -> Option<PaneAreas> {
     })
 }
 
-/// The tree node drawn on screen row `y` of the org pane, as drawn now.
-pub(crate) fn org_key_at(m: &UiModel, y: u16) -> Option<duohive_core::org::NodeKey> {
+/// What the org pane has under `at`, as drawn now.
+pub(crate) fn org_hit(m: &UiModel, at: ratatui::layout::Position) -> Option<OrgHit> {
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
     let l =
         layout_below(m.screen, rows, m.chat_rows_extra, typing)?.with_needs_you(m.needs_you.len());
-    let replies = org_replies(&m.settings, &l, m.screen);
-    org_pane::key_at(&l, m, replies, y)
+    let replies = org_replies(&m.settings, &l);
+    org_pane::hit(&l, m, replies, at)
 }
 
 /// The Needs you item drawn on screen row `y`, as drawn now.
@@ -483,7 +477,7 @@ mod menu_tests;
 #[cfg(test)]
 mod move_tests;
 #[cfg(test)]
-mod org_boxes_tests;
+mod org_pane_tests;
 #[cfg(test)]
 mod pane_tests;
 #[cfg(test)]

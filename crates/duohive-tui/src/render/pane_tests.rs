@@ -111,22 +111,20 @@ fn below_80x24_shows_too_small_with_needs_you_count() {
 }
 
 #[test]
-fn shrink_order_drops_replies_then_connectors() {
-    let reply = "\"Running go test ./...\"";
+fn shrink_order_drops_replies_in_the_narrow_pane() {
+    let reply = "Running go test ./...";
     let at = |w, h| render_lines(&spec_model(), &ctx(), w, h).join("\n");
-    // ≥ 120×36: connectors and last replies.
-    let large = at(120, 36);
-    assert!(large.contains("├─ auth-service"), "{large}");
-    assert!(large.contains(reply), "{large}");
-    // 100–119 × 30: the replies go first.
-    let medium = at(100, 30);
-    assert!(medium.contains("├─ auth-service"), "{medium}");
-    assert!(!medium.contains(reply), "{medium}");
-    // 80–99 × 24: then the connectors.
+    // 100×30 and up: the 50-column pane shows the replies.
+    for (w, h) in [(120, 36), (100, 30)] {
+        let wide = at(w, h);
+        assert!(wide.contains(reply), "{w}×{h}\n{wide}");
+        assert!(wide.contains("   ● auth-service"), "{wide}");
+    }
+    // 80–99 × 24: the 32-column pane keeps glyph, name and time, and loses the replies.
     let compact = at(80, 24);
-    assert!(!compact.contains("├─"), "{compact}");
-    assert!(compact.contains("    auth-service"), "{compact}");
-    // The agent pane loses detail before any of that: a role summary drops its
+    assert!(!compact.contains(reply), "{compact}");
+    assert!(compact.contains("   ● auth-service"), "{compact}");
+    // The agent pane loses detail before that: a role summary drops its
     // defaults and prompt when its pane is short, and keeps its counts and keys.
     let mut m = spec_model();
     m.selected = NodeKey::Role(RoleKey {
@@ -150,7 +148,7 @@ fn fold_hides_children_and_shows_count() {
     let lines = render_lines(&m, &ctx(), 80, 24);
     let tree: Vec<String> = lines[1..=12].iter().map(|l| cols(l, 32)).collect();
     assert!(
-        tree.contains(&"┃   ▸ QA (1)           ○       ┃".to_owned()),
+        tree.contains(&"┃   ▸ QA                   (1) ┃".to_owned()),
         "{tree:#?}"
     );
     assert!(!lines.join("\n").contains("pay-qa"));
@@ -437,7 +435,7 @@ fn empty_org_and_role_ask_duo() {
     let lines = render_lines(&model_for(org), &ctx(), 100, 30);
     let tree: Vec<String> = lines.iter().map(|l| cols(l, 50)).collect();
     assert!(
-        tree.contains(&"┃ │      no agents yet · n to add one or ask Duo ┃".to_owned()),
+        tree.contains(&"┃      no agents yet · n to add one or ask Duo   ┃".to_owned()),
         "{tree:#?}"
     );
 }
@@ -591,14 +589,4 @@ fn selected_footer_adds_r_resume_for_stopped_and_errored() {
         footer(AgentState::Stopped, NodeKey::Duo),
         " z zoom · space give work"
     );
-}
-
-#[test]
-fn drawn_layout_is_boxes_only_when_set_and_not_compact() {
-    use super::org_pane::drawn_layout;
-    use duohive_core::settings::OrgLayout::{Boxes, Tree};
-    assert_eq!(drawn_layout(Boxes, false), Boxes);
-    assert_eq!(drawn_layout(Boxes, true), Tree);
-    assert_eq!(drawn_layout(Tree, false), Tree);
-    assert_eq!(drawn_layout(Tree, true), Tree);
 }

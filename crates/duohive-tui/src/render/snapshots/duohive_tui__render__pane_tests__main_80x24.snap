@@ -4,17 +4,17 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ---
  DuoHive  ● 2 · ◆ 2 · ? help                                                    
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ◇ Backend · in Payments ────────────────────┐
-┃ ⬢ Duo                ◦   1m  ┃│ 2 agents · ● 1 working · ◆ 1 waiting         │
-┃ ▾ Payments           ● 1 ◆ 1 ┃│ Defaults  CLI inherit: Claude Code           │
-┃▌  ▾ Backend          ● 1 ◆ 1 ┃│           model (none)                       │
-┃     auth-service     ●   2m  ┃│           worktrees inherit: off             │
-┃     billing-api      ◆   4m  ┃│ Prompt    (none)                             │
+┃ ⬢ Duo  ◦ idle     2 need you ┃│ 2 agents · ● 1 working · ◆ 1 waiting         │
+┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│ Defaults  CLI inherit: Claude Code           │
+┃▌  ▾ Backend                  ┃│           model (none)                       │
+┃    ● auth-service         2m ┃│           worktrees inherit: off             │
+┃    ◆ billing-api          4m ┃│ Prompt    (none)                             │
 ┃   ▾ QA                       ┃│                                              │
-┃     pay-qa           ○   1d  ┃│ space give work to this role · e edit        │
-┃ ▾ Generalist        ~● 1 ◷ 1 ┃│                                              │
-┃     squad-1         ~●   1m  ┃│                                              │
-┃     squad-2          ✓   3m  ┃│                                              │
-┃     squad-3          ◷   6m  ┃│                                              │
+┃    ○ pay-qa               1d ┃│ space give work to this role · e edit        │
+┃ ▾ Generalist ────── ~● 1 ◷ 1 ┃│                                              │
+┃ ~● squad-1                1m ┃│                                              │
+┃  ✓ squad-2                3m ┃│                                              │
+┃  ◷ squad-3                6m ┃│                                              │
 ┃                              ┃│                                              │
 ┃                              ┃│                                              │
 ┣━ Needs you (2) ━━━━━━━━━━━━━━┫│                                              │
