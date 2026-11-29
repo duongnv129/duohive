@@ -8,7 +8,7 @@ expression: "screen_text_at(ui, 100, 30)"
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
 ┃   ▾ Backend                                    ┃│                                                │
 ┃    ○ auth-service   1d                         ┃│                                                │
-┃    ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃▌   ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
 ┃   ▾ QA  │                                                                              │         │
 ┃    ○ pay│  Name        [ billing-api_________ ]                                        │         │
 ┃ ▾ Genera│  CLI         [ inherit: Claude Code ▾ ]                                      │         │

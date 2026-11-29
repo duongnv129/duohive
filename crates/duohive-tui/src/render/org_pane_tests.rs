@@ -88,7 +88,7 @@ fn the_tree_matches_the_spec_mock_at_50_columns() {
             "┃ ⬢ Duo  ◦ idle                       2 need you ┃",
             "┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃",
             "┃   ▾ Backend                                    ┃",
-            "┃    ● auth-service ✉1   2m  Running go test ./… ┃",
+            "┃▌   ● auth-service ✉1   2m  Running go test ./… ┃",
             "┃    ◆ billing-api       4m  Allow edit to api.… ┃",
             "┃   ▾ QA                                         ┃",
             "┃    ○ pay-qa            1d                      ┃",
@@ -110,7 +110,7 @@ fn the_32_column_pane_has_no_replies_and_the_time_at_the_edge() {
             "┃ ⬢ Duo  ◦ idle     2 need you ┃",
             "┃ ▾ Payments ───────── ● 1 ◆ 1 ┃",
             "┃   ▾ Backend                  ┃",
-            "┃    ● auth-service ✉1      2m ┃",
+            "┃▌   ● auth-service ✉1      2m ┃",
         ]
     );
     assert!(rows.iter().all(|r| !r.contains("Running")));
@@ -148,14 +148,18 @@ fn a_team_name_is_bold_in_its_hue_and_the_rule_is_the_hue_at_65_percent() {
 }
 
 #[test]
-fn a_selected_team_has_a_30_percent_wash_and_a_bold_emphasised_name() {
+fn a_selected_team_has_the_bar_a_30_percent_wash_and_a_bold_emphasised_name() {
     let mut m = mock_model();
     m.selected = NodeKey::Team(NodeName::parse("Payments").unwrap());
     let buf = render_buffer(&m, &ctx(), 100, 30);
     let lines = lines_of(&buf);
     let y = find_row(&lines[2..], "▾ Payments") + 2;
     let p = Palette::dark();
-    assert_eq!(buf[(1, u16::try_from(y).unwrap())].symbol(), " ", "no bar");
+    assert_eq!(buf[(1, u16::try_from(y).unwrap())].symbol(), "▌");
+    assert_eq!(
+        buf[(1, u16::try_from(y).unwrap())].fg,
+        p.hue(TeamColour::Teal)
+    );
     for c in org_cells(&buf, y) {
         assert_eq!(c.bg, p.tint(TeamColour::Teal, 30));
     }
@@ -176,6 +180,7 @@ fn duos_selected_row_has_the_manager_wash() {
     for c in org_cells(&buf, 2) {
         assert_eq!(c.bg, p.tint_manager(26));
     }
+    assert_eq!(buf[(1, 2)].fg, p.manager);
 }
 
 #[test]
@@ -375,7 +380,7 @@ fn an_empty_org_draws_duo_alone() {
     let rows = pane(&m, 100, 30, 50);
     assert_eq!(
         rows[0],
-        "┃ ⬢ Duo  ◦ idle                nothing needs you ┃"
+        "┃▌⬢ Duo  ◦ idle                nothing needs you ┃"
     );
     assert!(rows[1].trim_matches(['┃', ' ']).is_empty(), "{rows:#?}");
 }

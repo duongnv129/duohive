@@ -8,7 +8,7 @@ expression: open_model_screen(many(117))
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
 ┃   ▾ Backend                                    ┃│                                                │
 ┃    ○ auth-service   1d                         ┃│                                                │
-┃    ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃▌   ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
 ┃   ▾ QA  │                                                                              │         │
 ┃    ○ pay│  Name        [ billing-api_________ ]                                        │         │
 ┃ ▾ Genera│  CLI         [ inherit: Claude Code ▾ ]                                      │         │

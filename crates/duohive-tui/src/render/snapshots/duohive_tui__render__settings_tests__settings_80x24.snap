@@ -7,7 +7,7 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃ ⬢ Duo  ◦ idle     2 need you ┃│                                              │
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│    ● working                                 │
 ┃ ┌─ Settings · saved to settings.toml ──────────────────────────────────────┐ │
-┃ │                                                                          │ │
+┃▌│                                                                          │ │
 ┃ │  You                                                                     │ │
 ┃ │    Your name          ▌[ Duong ]                                         │ │
 ┃ │  Attention                                                               │ │

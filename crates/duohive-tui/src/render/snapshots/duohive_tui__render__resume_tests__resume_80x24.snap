@@ -10,7 +10,7 @@ expression: "text(&m, w, h)"
 ┃ │                                                                          │ │
 ┃ │ ▌ Retry loop for failed payouts                                          │ │
 ┃ │   3 minutes ago · fix/payout-retry · 4.2MB · may be open elsewhere       │ │
-┃ │                                                                          │ │
+┃▌│                                                                          │ │
 ┃ │   Payout ledger migration                                                │ │
 ┃ │   1 day ago · main · 7.2MB · in use by squad-2                           │ │
 ┃ │                                                                          │ │

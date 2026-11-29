@@ -407,10 +407,12 @@ mod tree_hue {
     }
 
     #[test]
-    fn the_selected_tree_row_has_a_30_percent_wash() {
+    fn the_selected_tree_row_has_the_bar_and_a_30_percent_wash() {
         for theme in [Theme::Dark, Theme::Light] {
             let p = palette_for(theme, false);
             let buf = shown(theme, payments(), 160, 48);
+            let bar = cell_at(&buf, "▾ Payments", "▌");
+            assert_eq!(bar.fg, p.hue(TeamColour::Teal), "{theme:?}");
             for c in row_cells(&buf, "▾ Payments") {
                 assert_eq!(c.bg, p.tint(TeamColour::Teal, 30), "{theme:?}");
             }
@@ -472,7 +474,7 @@ mod tree_hue {
     }
 
     #[test]
-    fn auto_and_mono_paint_no_wash_and_keep_the_bold_name() {
+    fn auto_and_mono_paint_no_wash_and_keep_the_bar_and_bold() {
         for (theme, no_color) in [(Theme::Auto, false), (Theme::Dark, true)] {
             let mut m = spec_model();
             m.focus.pane = Pane::Org;
@@ -485,6 +487,7 @@ mod tree_hue {
             for c in row_cells(&buf, "▾ Payments") {
                 assert_eq!(c.bg, Color::Reset, "{theme:?}/{no_color}");
             }
+            assert_eq!(cell_at(&buf, "▾ Payments", "▌").symbol(), "▌");
             assert!(
                 cell_at(&buf, "▾ Payments", "Payments")
                     .modifier
@@ -511,6 +514,8 @@ mod tree_hue {
             for c in row_cells(&buf, "● auth-service") {
                 assert_eq!(c.bg, solid, "{theme:?}");
             }
+            let bar = cell_at(&buf, "● auth-service", "▌");
+            assert_eq!(bar.fg, white, "{theme:?}");
             let glyph = cell_at(&buf, "● auth-service", "●");
             assert_eq!(glyph.fg, white, "{theme:?}");
             let name = cell_at(&buf, "● auth-service", "auth-service");

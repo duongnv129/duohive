@@ -100,6 +100,7 @@ fn draw_tree(buf: &mut Buffer, l: &Layout, m: &UiModel, ctx: &RenderCtx, replies
             if let Some(fill) = paint.fill {
                 buf.set_style(inner, fill);
             }
+            put(buf, inner.x, y, "▌", 1, fg(paint.bar));
         }
         let slot = Slot {
             x: r.x + 2,
@@ -110,11 +111,13 @@ fn draw_tree(buf: &mut Buffer, l: &Layout, m: &UiModel, ctx: &RenderCtx, replies
     }
 }
 
-/// How a row is painted (UI §4.1.5): selected, a wash and a bold name; typed into, solid.
+/// How a row is painted (UI §4.1.5): selected, a wash, the `▌` bar and bold name; typed into, solid.
 struct Paint {
     selected: bool,
     /// The wash or the solid fill across the row; none under `auto` and `NO_COLOR` unless typed.
     fill: Option<Style>,
+    /// The `▌` bar's colour.
+    bar: Color,
     /// Every text on the row in this colour, when the row is selected or typed into.
     flat: Option<Color>,
     /// The node's hue (`manager` for Duo), none without one.
@@ -131,6 +134,7 @@ impl Paint {
             Some((_, None)) => (None, p.tint_manager(26)),
             Some((_, Some(c))) => (Some(p.hue(c)), p.tint(c, 30)),
         };
+        let bar = hue.unwrap_or(p.fg);
         let fill_hue = hue.unwrap_or(p.fg);
         if typed {
             // The whole row solid with white text: the hue itself on `light`, the hue deepened
@@ -152,6 +156,7 @@ impl Paint {
             return Self {
                 selected,
                 fill: Some(fill),
+                bar: text,
                 flat: Some(text),
                 hue,
                 name: text,
@@ -160,6 +165,7 @@ impl Paint {
         Self {
             selected,
             fill: (selected && paints).then(|| Style::default().bg(wash)),
+            bar,
             flat: selected.then_some(p.fg),
             hue,
             name: p.emphasis(),

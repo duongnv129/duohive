@@ -7,7 +7,7 @@ expression: "lines.join(\"\\n\")"
 │ ⬢ Duo  ◦ idle     2 need you │┃ ✓ go test ./... (14 passed)                  ┃
 │ ▾ Payments ───────── ● 1 ◆ 1 │┃ ✓ Ready for review · 3 files changed         ┃
 │   ▾ Backend                  │┃                                              ┃
-│    ● auth-service         2m │┃ ❯ also add a test for the third retry        ┃
+│▌   ● auth-service         2m │┃ ❯ also add a test for the third retry        ┃
 │    ◆ billing-api          4m │┃                                              ┃
 │   ▾ QA                       │┃                                              ┃
 │    ○ pay-qa               1d │┃                                              ┃

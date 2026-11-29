@@ -11,7 +11,7 @@ expression: "lines.join(\"\\n\")"
 ┃    ● billing-api    2m                         ┃│                                                                                                            │
 ┃   ▾ QA                                         ┃│ space give work to this role · e edit                                                                      │
 ┃    ○ pay-qa         1d                         ┃│                                                                                                            │
-┃ ▾ Generalist ───────────────────────────── ● 2 ┃│                                                                                                            │
+┃▌▾ Generalist ───────────────────────────── ● 2 ┃│                                                                                                            │
 ┃  ● squad-1          1m                         ┃│                                                                                                            │
 ┃  ✓ squad-2          3m                         ┃│                                                                                                            │
 ┃  ● squad-3          5m                         ┃│                                                                                                            │

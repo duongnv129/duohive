@@ -7,7 +7,7 @@ expression: text
 ┃ ⬢ Duo  ◦ idle     3 need you ┃│                                              │
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│    ● working                                 │
 ┃   ▾ Backend                  ┃│                                              │
-┃    ● auth-service         2m ┃│                                              │
+┃▌   ● auth-service         2m ┃│                                              │
 ┃    ◆ billing-api          4m ┃│                                              │
 ┃   ▾ Q┌─ ◆ Proposed change ────────────────────────────────────────────┐      │
 ┃    ○ │                                                                │      │

@@ -17,7 +17,7 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 ┃ ⬢ Duo  ◦ idle                       2 need you ┃│ ✓ go test ./... (14 passed)          │
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│ ✓ Ready for review · 3 files changed │
 ┃   ▾ Backend                                    ┃│ ❯                                    │
-┃    ● auth-service ✉1   2m  Running go test ./… ┃│   (live terminal of the selected     │
+┃▌   ● auth-service ✉1   2m  Running go test ./… ┃│   (live terminal of the selected     │
 ┃    ◆ billing-api       4m  Allow edit to api.… ┃│    agent)                            │
 ┃   ▾ QA                                         ┃│                                      │
 ┃    ○ pay-qa            1d                      ┃│                                      │

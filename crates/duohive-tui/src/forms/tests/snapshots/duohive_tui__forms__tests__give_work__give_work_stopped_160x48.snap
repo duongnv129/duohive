@@ -8,7 +8,7 @@ expression: "lines.join(\"\\n\")"
 ┃ ▾ Payments ─────────────────────────────────── ┃│   ○ stopped · space to give work                                                                           │
 ┃   ▾ Backend                                    ┃│                                                                                                            │
 ┃    ○ auth-service   1d                         ┃│                                                                                                            │
-┃    ○ billing-api    3m                         ┃│                                                                                                            │
+┃▌   ○ billing-api    3m                         ┃│                                                                                                            │
 ┃   ▾ QA                                         ┃│                                                                                                            │
 ┃    ○ pay-qa         1d                         ┃│                                                                                                            │
 ┃ ▾ Generalist ───────────────────────────────── ┃│                                                                                                            │

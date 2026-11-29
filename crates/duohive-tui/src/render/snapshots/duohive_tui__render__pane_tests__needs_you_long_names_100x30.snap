@@ -7,7 +7,7 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃ ⬢ Duo  ◦ idle                       4 need you ┃│                                                │
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│    ● working                                   │
 ┃   ▾ Backend                                    ┃│                                                │
-┃    ● auth-service   2m  Running go test ./...  ┃│                                                │
+┃▌   ● auth-service   2m  Running go test ./...  ┃│                                                │
 ┃    ◆ billing-api    4m  Allow edit to api.go?  ┃│                                                │
 ┃   ▾ QA                                         ┃│                                                │
 ┃    ○ pay-qa         1d                         ┃│                                                │
