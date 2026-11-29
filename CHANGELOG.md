@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.6] - 2026-11-30
+
 ### Added
 
 - Each team has a **colour** (teal, violet, slate or orchid), saved as `color` in `org.toml` and chosen in the team and top-level role forms (a `Colour` row). The team's name and rule in the org pane take it, and so do the bar and the wash of a selected row of that team.
