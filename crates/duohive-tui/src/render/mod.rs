@@ -17,6 +17,7 @@ pub(crate) mod menu;
 mod move_to;
 mod needs_you;
 mod org_pane;
+pub(crate) use org_pane::OrgHit;
 mod resume;
 mod screens;
 mod settings;
@@ -253,15 +254,15 @@ pub fn pane_areas(m: &UiModel) -> Option<PaneAreas> {
     })
 }
 
-/// The tree node drawn on screen row `y` of the org pane, as drawn now.
-pub(crate) fn org_key_at(m: &UiModel, y: u16) -> Option<duohive_core::org::NodeKey> {
+/// What the org pane has under `at`, as drawn now.
+pub(crate) fn org_hit(m: &UiModel, at: ratatui::layout::Position) -> Option<OrgHit> {
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
     let l =
         layout_below(m.screen, rows, m.chat_rows_extra, typing)?.with_needs_you(m.needs_you.len());
     let replies = org_replies(&m.settings, &l);
-    org_pane::key_at(&l, m, replies, y)
+    org_pane::hit(&l, m, replies, at)
 }
 
 /// The Needs you item drawn on screen row `y`, as drawn now.

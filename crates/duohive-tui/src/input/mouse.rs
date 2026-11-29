@@ -15,7 +15,7 @@ use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
 use crate::model::{ClickIntent, UiModel};
 use crate::render::{
-    PaneAreas, chat_extra_limit, header_count_at, needs_you_item_at, needs_you_wheel, org_key_at,
+    PaneAreas, chat_extra_limit, header_count_at, needs_you_item_at, needs_you_wheel, org_hit,
     org_wheel, pane_areas,
 };
 
@@ -160,8 +160,9 @@ fn on_press(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEffect> {
     let key = areas
         .org
         .contains(at)
-        .then(|| org_key_at(m, at.y))
-        .flatten();
+        .then(|| org_hit(m, at))
+        .flatten()
+        .map(|h| h.key);
     let target = press_target(m, areas, at);
     let out = on_click(m, areas, at);
     m.click = target.map(|agent| ClickIntent {
@@ -209,7 +210,7 @@ fn on_right_click(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEff
     if !areas.org.contains(at) {
         return Vec::new();
     }
-    let Some(key) = org_key_at(m, at.y) else {
+    let Some(key) = org_hit(m, at).map(|h| h.key) else {
         return Vec::new();
     };
     let out = select(m, key.clone());
@@ -229,8 +230,9 @@ fn on_drag(m: &mut UiModel, areas: &PaneAreas, at: Position) {
         let over = areas
             .org
             .contains(at)
-            .then(|| org_key_at(m, at.y))
-            .flatten();
+            .then(|| org_hit(m, at))
+            .flatten()
+            .map(|h| h.key);
         drag::hover(m, over);
     }
 }
@@ -245,7 +247,12 @@ fn on_click(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEffect> {
         return agent::view_if_finished(m);
     }
     let (pane, key, item) = if areas.org.contains(at) {
-        (Pane::Org, org_key_at(m, at.y), None)
+        let hit = org_hit(m, at);
+        // A click on a group's `▾` `▸` folds or unfolds it, then selects it like any click.
+        if let Some(h) = hit.as_ref().filter(|h| h.on_mark) {
+            panes::toggle_fold(m, &h.key);
+        }
+        (Pane::Org, hit.map(|h| h.key), None)
     } else if areas.needs_you.contains(at) {
         (Pane::NeedsYou, None, needs_you_item_at(m, at.y))
     } else if areas.chat.contains(at) {

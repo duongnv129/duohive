@@ -2,7 +2,7 @@
 
 use duohive_core::org::{NodeKey, Org};
 use ratatui::buffer::Buffer;
-use ratatui::layout::Rect;
+use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 
 use super::{
@@ -225,26 +225,42 @@ fn agent_cols(rows: &[TreeRow], content: usize, replies: bool) -> AgentCols {
     }
 }
 
-/// The node drawn on screen row `y` of the tree, as [`draw`] lays it out; a detail line
-/// (a reply, a problem) belongs to the node above it.
-pub(super) fn key_at(l: &Layout, m: &UiModel, replies: bool, y: u16) -> Option<NodeKey> {
+/// What a pointer press on the org tree landed on (OIT-D5).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct OrgHit {
+    /// The node of the row, or of the node above when the press is on a line under it.
+    pub key: NodeKey,
+    /// The press is on a team's or role's `▾` `▸` mark.
+    pub on_mark: bool,
+}
+
+/// What is under `at` in the tree, as [`draw`] lays it out; a line under a node (a problem, a
+/// notice) belongs to the node above it.
+pub(super) fn hit(l: &Layout, m: &UiModel, replies: bool, at: Position) -> Option<OrgHit> {
     let r = l.org;
-    if r.width < 6 || r.height < 2 || y <= r.y {
+    if r.width < 6 || r.height < 2 || at.y <= r.y {
         return None;
     }
     let tree_h = usize::from(r.height - 1);
-    let row = usize::from(y - r.y - 1);
+    let row = usize::from(at.y - r.y - 1);
     if row >= tree_h {
         return None;
     }
     let content = usize::from(r.width - 4);
     let rows = wrap_problems(tree_rows(m, l.compact, replies, m.now), content);
     let skip = top_row(&rows, m, tree_h);
-    rows.iter()
+    let under = rows.get(skip + row)?;
+    let key = rows
+        .iter()
         .take(skip + row + 1)
         .skip(skip)
         .rev()
-        .find_map(|r| r.key.clone())
+        .find_map(|r| r.key.clone())?;
+    let mark_x = usize::from(r.x) + 2 + width(&under.prefix);
+    let on_mark = under.key.is_some()
+        && matches!(under.kind, TreeRowKind::Team | TreeRowKind::Role)
+        && (mark_x..mark_x + 2).contains(&usize::from(at.x));
+    Some(OrgHit { key, on_mark })
 }
 
 /// Problems and notices wrap onto up to three lines rather than lose their hint (UI §4.12:

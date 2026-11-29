@@ -409,6 +409,45 @@ fn click_team_and_role_select_without_folding() {
 }
 
 #[test]
+fn a_click_on_the_fold_mark_folds_and_selects() {
+    let mut m = model();
+    let (x, y) = cell_of(&m, areas(&m).org, "▾ Payments");
+    on_mouse(&mut m, press(x, y));
+    assert!(matches!(m.selected, NodeKey::Team(_)), "{:?}", m.selected);
+    assert!(m.folded.contains(&m.selected));
+    // The mark now reads `▸`; a click on it unfolds.
+    let (x, y) = cell_of(&m, areas(&m).org, "▸ Payments");
+    on_mouse(&mut m, press(x, y));
+    assert!(m.folded.is_empty());
+    // The second cell of the label (the space) is not the mark's glyph but still on it.
+    let (x, y) = cell_of(&m, areas(&m).org, "▾ Backend");
+    on_mouse(&mut m, press(x + 1, y));
+    assert_eq!(m.folded.len(), 1);
+}
+
+#[test]
+fn a_click_elsewhere_on_a_group_only_selects() {
+    let mut m = model();
+    let (x, y) = cell_of(&m, areas(&m).org, "▾ Payments");
+    // On the name, and on the rule after it.
+    for dx in [3, 14] {
+        on_mouse(&mut m, press(x + dx, y));
+        assert!(matches!(m.selected, NodeKey::Team(_)), "{:?}", m.selected);
+        assert!(m.folded.is_empty(), "dx {dx}");
+    }
+}
+
+#[test]
+fn a_click_on_a_problem_line_selects_its_agent() {
+    let mut m = model();
+    m.agents.get_mut(&n("billing-api")).unwrap().problem = Some("not found".to_owned());
+    let (x, y) = cell_of(&m, areas(&m).org, "✕ not found");
+    on_mouse(&mut m, press(x, y));
+    assert_eq!(m.selected, NodeKey::Agent(n("billing-api")));
+    assert!(m.folded.is_empty());
+}
+
+#[test]
 fn click_needs_you_row_selects_and_views_the_agent() {
     let mut m = model();
     let a = areas(&m);

@@ -290,3 +290,38 @@ fn the_glyph_of_a_working_agent_spins_and_stands_still_with_reduce_motion() {
     let lines = render_lines(&m, &c, 100, 30);
     assert!(lines.iter().any(|l| l.contains("● auth-service")));
 }
+
+/// A model whose tree is taller than the 80×24 pane, the last agent with a problem line.
+fn tall_model() -> UiModel {
+    let mut m = mock_model();
+    let names: Vec<String> = (1..=14).map(|i| format!("extra-{i}")).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    m.org.roles.push(role("Many", &refs));
+    for name in &names {
+        m.agents
+            .insert(n(name), view(status(AgentState::Idle, mins(3))));
+    }
+    m.agents.get_mut(&n("extra-14")).unwrap().problem = Some("not found".to_owned());
+    m.screen = ratatui::layout::Rect::new(0, 0, 80, 24);
+    m
+}
+
+#[test]
+fn the_selected_row_and_its_problem_lines_stay_on_screen_in_a_short_pane() {
+    let mut m = tall_model();
+    m.selected = NodeKey::Agent(n("extra-14"));
+    let rows = pane(&m, 80, 24, 32);
+    let at = find_row(&rows, "extra-14");
+    assert!(rows[at + 1].contains("✕ not found"), "{rows:#?}");
+}
+
+#[test]
+fn the_wheel_scrolls_the_tree_and_the_selection_stays() {
+    let mut m = tall_model();
+    m.selected = NodeKey::Agent(n("auth-service"));
+    crate::render::org_wheel(&mut m, false, 3);
+    assert_eq!(m.selected, NodeKey::Agent(n("auth-service")));
+    let rows = pane(&m, 80, 24, 32);
+    assert!(rows[..10].iter().all(|r| !r.contains("⬢ Duo")), "{rows:#?}");
+    assert!(m.org_scroll.is_some());
+}
