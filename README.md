@@ -14,32 +14,32 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 ```text
  DuoHive   5 agents · ● 2 working · ◆ 2 need you                                  ? help
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ──────────────┐
-┃ ┌─ ⬢ Manager ────────────────────────────────┐ ┃│ ✓ go test ./... (14 passed)          │
-┃ │  █▀▄ █ █ ▄▀▄   Duo                  ◦ idle │ ┃│ ✓ Ready for review · 3 files changed │
-┃ │  █▄▀ █▄█ ▀▄▀   2 need you · 1 card         │ ┃│ ❯                                    │
-┃ └────────────────────────────────────────────┘ ┃│   (live terminal of the selected     │
-┃ ┌─ ▣ Payments ───────────────────── ● 1 ◆ 1 ─┐ ┃│    agent)                            │
-┃ │ ╭────────────── ◇ Backend ───────────────╮ │ ┃│                                      │
-┃ │ │▌auth-service ✉ 1                     ● │ │ ┃│                                      │
-┃ │ │  working 2m · "Running go test ./..."  │ │ ┃│                                      │
-┃ │ │ billing-api                          ◆ │ │ ┃│                                      │
-┃ │ ╰────────────────────────────────────────╯ │ ┃│                                      │
-┃ │ ╭───────────────── ◇ QA ─────────────────╮ │ ┃│                                      │
-┃ │ │ pay-qa                               ○ │ │ ┃│                                      │
-┃ │ ╰────────────────────────────────────────╯ │ ┃│                                      │
-┃ └────────────────────────────────────────────┘ ┃│                                      │
-┃ ┌─ ▣ Platform ───────────────────────── ● 1 ─┐ ┃│                                      │
-┃ │ ╭─────────────── ◇ Infra ────────────────╮ │ ┃│                                      │
-┃ │ │ infra-1                              ✓ │ │ ┃│                                      │
-┃ │ │ infra-2                              ● │ │ ┃│                                      │
-┃ │ ╰────────────────────────────────────────╯ │ ┃│                                      │
-┃ └────────────────────────────────────────────┘ ┃│                                      │
+┃ ⬢ Duo  ◦ idle                       2 need you ┃│ ✓ go test ./... (14 passed)          │
+┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│ ✓ Ready for review · 3 files changed │
+┃   ▾ Backend                                    ┃│ ❯                                    │
+┃▌   ● auth-service ✉1   2m  Running go test ./… ┃│   (live terminal of the selected     │
+┃    ◆ billing-api       4m  Allow edit to api.… ┃│    agent)                            │
+┃   ▾ QA                                         ┃│                                      │
+┃    ○ pay-qa            1d                      ┃│                                      │
+┃ ▾ Platform ─────────────────────────────── ● 1 ┃│                                      │
+┃   ▾ Infra                                      ┃│                                      │
+┃    ✓ infra-1           1h  Deployed v2         ┃│                                      │
+┃    ● infra-2           9m  Applying plan…      ┃│                                      │
+┃ ▸ Design ───────────────────────────────── (2) ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
+┃                                                ┃│                                      │
 ┃                                                ┃│                                      │
 ┃                                                ┃│                                      │
 ┃                                                ┃│                                      │
 ┣━ Needs you (2) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫│                                      │
-┃ ◆  billing-api  "Allow edit to api.go?"        ┃│                                      │
-┃ ◆  Duo  approval  Add pay-web                  ┃│                                      │
+┃ ◆ billing-api  waiting   4m  Allow edit to a…  ┃│                                      │
+┃ ◆ Duo  approval  1m  Add pay-web               ┃│                                      │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
 ┌─ ⬢ Duo · ◦ idle ────────────────────────────────────────────────────────────────────────┐
 │ you   what's blocking the Payments team?                                                │

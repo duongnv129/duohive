@@ -31,7 +31,7 @@ Choose the CLI and the directories, then select *Create org*. Everything can be 
 ## 3. The daily loop
 
 1. Select an agent and press **`space`**. Type the task. For a stopped agent, choose where it runs: its own directory or a fresh git worktree. A finished or idle agent takes the task as the next turn of its current session, where it already runs; to start in a fresh worktree, stop it first.
-2. Watch the status. A click only selects a row, so the arrows keep working. Press **`enter`** to type into the agent, `ctrl+q` to stop typing, `z` to zoom.
+2. Watch the status. A click on a row selects it, so the arrows keep working; a click on its `▾` or `▸` folds or unfolds it. Press **`enter`** to type into the agent, `ctrl+q` to stop typing, `z` to zoom.
 3. When something is waiting, it appears in **Needs you** and you get a desktop alert. Select it, answer, move on.
 4. Quit with `q`. Agents keep running in tmux; the next start reconnects.
 
