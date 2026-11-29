@@ -22,7 +22,6 @@ use duohive_core::cli_kind::CliKind;
 use duohive_core::command::Command as CoreCommand;
 use duohive_core::event::Event;
 use duohive_core::ports::{NoGit, NoNotifier};
-use duohive_core::settings::OrgLayout;
 use duohive_core::templates::TemplateInput;
 use duohive_store::Paths;
 
@@ -169,7 +168,6 @@ async fn first_run_shows_wizard_and_create_org_starts_no_agent() {
             template: TemplateInput::Blank,
             your_name: Some("Duong".to_owned()),
             duo_cli: CliKind::Claude,
-            org_layout: OrgLayout::Boxes,
         })
         .await
         .unwrap();
@@ -241,7 +239,7 @@ async fn a_second_instance_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_chosen_layout_is_saved_and_survives_a_later_settings_save() {
+async fn create_org_writes_no_layout_and_a_later_settings_save_takes_the_change() {
     use duohive_core::settings::Settings;
     let tmp = tempfile::tempdir().unwrap();
     let paths = paths(tmp.path());
@@ -268,7 +266,6 @@ async fn the_chosen_layout_is_saved_and_survives_a_later_settings_save() {
             template: TemplateInput::Blank,
             your_name: None,
             duo_cli: CliKind::Claude,
-            org_layout: OrgLayout::Boxes,
         })
         .await
         .unwrap();
@@ -278,12 +275,9 @@ async fn the_chosen_layout_is_saved_and_survives_a_later_settings_save() {
         }
     }
     let text = std::fs::read_to_string(paths.settings_toml()).unwrap();
-    assert!(text.contains("org_layout = \"boxes\""), "{text}");
-    // The TUI sends the whole `Settings`, carrying the layout it set itself, so a later
-    // change (`v`, or a row in Settings) leaves the layout alone.
+    assert!(!text.contains("org_layout"), "{text}");
     h.commands
         .send(CoreCommand::UpdateSettings(Settings {
-            org_layout: OrgLayout::Boxes,
             show_last_reply: false,
             ..Settings::default()
         }))
@@ -293,13 +287,13 @@ async fn the_chosen_layout_is_saved_and_survives_a_later_settings_save() {
     let mut ok = false;
     for _ in 0..50 {
         let text = std::fs::read_to_string(paths.settings_toml()).unwrap_or_default();
-        if text.contains("org_layout = \"boxes\"") && text.contains("show_last_reply = false") {
+        if text.contains("show_last_reply = false") {
             ok = true;
             break;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    assert!(ok, "settings.toml keeps the layout and takes the change");
+    assert!(ok, "settings.toml takes the change");
     h.shutdown().await;
     drop(server);
 }

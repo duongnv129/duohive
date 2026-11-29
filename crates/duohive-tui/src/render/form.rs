@@ -7,9 +7,7 @@ use ratatui::style::{Color, Modifier, Style};
 use super::{LIGHT, draw_box, fg, put};
 use crate::dir_suggest::DirSuggest;
 use crate::format::{one_line, pad_right, truncate_end, width};
-use crate::forms::{
-    Chooser, Field, FieldId, FieldKind, Form, PROMPT_MAX_ROWS, Target, VISIBLE_ROWS,
-};
+use crate::forms::{Chooser, Field, FieldId, FieldKind, Form, PROMPT_MAX_ROWS, VISIBLE_ROWS};
 use crate::input::Action;
 use crate::theme::Palette;
 
@@ -177,16 +175,6 @@ fn rows<'a>(f: &'a Form, p: &Palette) -> Vec<Row<'a>> {
             .collect();
         out.push(Row::Fields(group.clone()));
         out.extend(extra);
-        // The wordmark's second row, under the Name field of Edit org.
-        let named = group
-            .iter()
-            .filter_map(|i| f.fields.get(*i))
-            .find(|x| x.id == FieldId::Name);
-        if let (Some(name), Target::Org { .. }) = (named, &f.target) {
-            let mark = crate::wordmark::wordmark(name.edit.text());
-            let at = name.look.indent + name.look.label_w + 2 + name.look.inner + 2 + 3;
-            out.push(Row::Text(at, mark[1].clone(), p.fg_muted));
-        }
         out.extend(lines);
     }
     out.push(Row::Blank);
@@ -276,12 +264,6 @@ fn draw_fields<'a>(
         };
         cursor = cursor.or(at);
         cx = next;
-        if fld.id == FieldId::Name && matches!(f.target, Target::Org { .. }) {
-            // The wordmark the new name will draw on the Manager card, as you type (UI §4.4.1).
-            let mark = crate::wordmark::wordmark(fld.edit.text());
-            let text = format!("{}   its mark on the card", mark[0]);
-            cx = line.put(cx + 3, &text, fg(p.fg_muted), buf);
-        }
         if let Some(s) = &fld.suffix {
             let color = match s.chars().next() {
                 Some('✓') => p.done,

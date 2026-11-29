@@ -24,12 +24,7 @@ fn new_role_and_edit_org_follow_spec_4_4_1() {
     org.duo.cli = CliKind::Opencode;
     m.dialog = Some(Dialog::Form(Box::new(Form::edit_org(&org, &stopped()))));
     // Model and effort are text (D14), so only the CLI row differs.
-    // The Name row also carries the wordmark preview (its own mock-up, below the first).
-    follows_mock(
-        &box_rows(&m, 80),
-        &mock("Edit org"),
-        &["CLI ", "    Name  "],
-    );
+    follows_mock(&box_rows(&m, 80), &mock("Edit org"), &["CLI "]);
 }
 
 #[test]

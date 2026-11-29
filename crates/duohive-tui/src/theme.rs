@@ -64,25 +64,6 @@ pub(crate) enum Look {
     Mono,
 }
 
-/// A state the Manager card's status pill can show (UI §2.3).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Pill {
-    /// Idle.
-    Idle,
-    /// Starting.
-    Starting,
-    /// Working.
-    Working,
-    /// Waiting.
-    Waiting,
-    /// Quiet.
-    Quiet,
-    /// Errored.
-    Errored,
-    /// Stopped.
-    Stopped,
-}
-
 #[expect(
     clippy::cast_possible_truncation,
     reason = "each cast keeps one byte of the 0xRRGGBB value on purpose"
@@ -235,44 +216,6 @@ impl Palette {
             u8::try_from(v).unwrap_or(u8::MAX)
         };
         Color::Rgb(mix(tr, br), mix(tg, bg), mix(tb, bb))
-    }
-
-    /// The Manager card's status pill: its background and its text. Under `auto` and
-    /// `NO_COLOR` the background is the status's ANSI colour (or none) and the painter
-    /// reverses it. Typed into, the card's fill is solid `manager`, so the pill takes a
-    /// tint that stands apart from it (UI §2.3).
-    pub fn pill(&self, pill: Pill, typed_into: bool) -> (Color, Color) {
-        let white = hex(0xFFFFFF);
-        let dark = self.look == Look::Dark;
-        let on_status = if dark { self.bg } else { white };
-        let status = |c: Color| (c, on_status);
-        match self.look {
-            Look::Mono => return (Color::Reset, Color::Reset),
-            Look::Auto => {
-                return match pill {
-                    Pill::Waiting | Pill::Quiet => (self.attention, Color::Reset),
-                    Pill::Errored => (self.error, Color::Reset),
-                    _ => (Color::Reset, Color::Reset),
-                };
-            }
-            Look::Dark | Look::Light => {}
-        }
-        match (pill, typed_into) {
-            (Pill::Waiting | Pill::Quiet, _) => status(self.attention),
-            (Pill::Errored, _) => status(self.error),
-            (Pill::Working, false) => (self.fg, self.bg),
-            (Pill::Working, true) => (white, if dark { self.bg } else { self.manager }),
-            (Pill::Idle | Pill::Starting, false) => (self.tint_manager(28), self.manager),
-            (Pill::Stopped, false) => (self.tint_manager(16), self.manager),
-            (Pill::Idle | Pill::Starting, true) => {
-                let tint = if dark { 0xC9C1AB } else { 0xE4DFD0 };
-                (hex(tint), if dark { self.bg } else { self.manager })
-            }
-            (Pill::Stopped, true) => {
-                let tint = if dark { 0xCFC8B6 } else { 0xD8D2C0 };
-                (hex(tint), if dark { self.bg } else { self.manager })
-            }
-        }
     }
 
     /// `NO_COLOR`: the terminal's own colours; glyphs, words and borders carry the meaning.

@@ -2,14 +2,13 @@
 
 use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, Org};
-use duohive_core::settings::OrgLayout;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
 use super::{
-    At, RenderCtx, draw_box, fg, focus_title, glyph_color, needs_you, org_boxes, pane_style, put,
-    put_pieces, state_color,
+    At, RenderCtx, draw_box, fg, focus_title, glyph_color, needs_you, pane_style, put, put_pieces,
+    state_color,
 };
 use crate::focus::{Layout, Pane};
 use crate::format::{quoted, truncate_end, truncate_middle, width, wrap_capped};
@@ -34,25 +33,12 @@ struct Slot {
     label_width: usize,
 }
 
-/// The layout actually drawn: the boxes only when chosen and the screen is not compact
-/// (UI §3); every other case is the tree.
-pub(crate) fn drawn_layout(setting: OrgLayout, compact: bool) -> OrgLayout {
-    if setting == OrgLayout::Boxes && !compact {
-        OrgLayout::Boxes
-    } else {
-        OrgLayout::Tree
-    }
-}
-
-/// Draws the org pane in the layout [`drawn_layout`] picks.
+/// Draws the org pane: the inline tree (UI §4.1.5).
 pub(super) fn draw(buf: &mut Buffer, l: &Layout, m: &UiModel, ctx: &RenderCtx, replies: bool) {
-    match drawn_layout(ctx.settings.org_layout, l.compact) {
-        OrgLayout::Tree => draw_tree(buf, l, m, ctx, replies),
-        OrgLayout::Boxes => org_boxes::draw(buf, l, m, ctx, replies),
-    }
+    draw_tree(buf, l, m, ctx, replies);
 }
 
-/// The pane's frame, its title and Needs you, which both layouts share: the whole pane's
+/// The pane's frame, its title and Needs you, which the tree and Needs you share: the whole pane's
 /// rectangle and how many rows of it are the org's own, or `None` when it is too small.
 pub(super) fn draw_frame(
     buf: &mut Buffer,
@@ -138,13 +124,6 @@ fn selection_colours(p: &Palette, org: &Org, key: &NodeKey) -> (Color, Option<Co
 /// The node drawn on screen row `y` of the tree, as [`draw`] lays it out; a detail line
 /// (a reply, a problem) belongs to the node above it.
 pub(super) fn key_at(l: &Layout, m: &UiModel, replies: bool, y: u16) -> Option<NodeKey> {
-    match drawn_layout(m.settings.org_layout, l.compact) {
-        OrgLayout::Tree => key_at_tree(l, m, replies, y),
-        OrgLayout::Boxes => org_boxes::key_at(l, m, replies, y),
-    }
-}
-
-fn key_at_tree(l: &Layout, m: &UiModel, replies: bool, y: u16) -> Option<NodeKey> {
     let r = l.org;
     if r.width < 6 || r.height < 2 || y <= r.y {
         return None;
@@ -195,13 +174,6 @@ fn top_row(rows: &[TreeRow], m: &UiModel, height: usize) -> usize {
 
 /// The tree after one wheel tick: the top row moves by `lines`, the selection stays.
 pub(super) fn wheel(l: &Layout, m: &mut UiModel, replies: bool, up: bool, lines: usize) {
-    match drawn_layout(m.settings.org_layout, l.compact) {
-        OrgLayout::Tree => wheel_tree(l, m, replies, up, lines),
-        OrgLayout::Boxes => org_boxes::wheel(l, m, replies, up, lines),
-    }
-}
-
-fn wheel_tree(l: &Layout, m: &mut UiModel, replies: bool, up: bool, lines: usize) {
     let r = l.org;
     if r.width < 6 || r.height < 2 {
         return;

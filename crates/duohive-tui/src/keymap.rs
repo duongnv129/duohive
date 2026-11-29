@@ -26,8 +26,6 @@ pub enum ActionId {
     Zoom,
     /// Last reply on or off.
     LastReply,
-    /// Org layout: tree or boxes.
-    OrgLayout,
     /// Open `org.toml` in `$EDITOR`.
     OpenOrg,
     /// Open Settings.
@@ -48,7 +46,7 @@ pub enum ActionId {
 
 impl ActionId {
     /// Every action, in the order the key map and the editor list them.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 17] = [
         Self::GiveWork,
         Self::StartStop,
         Self::Resume,
@@ -58,7 +56,6 @@ impl ActionId {
         Self::Delete,
         Self::Zoom,
         Self::LastReply,
-        Self::OrgLayout,
         Self::OpenOrg,
         Self::Settings,
         Self::Worktrees,
@@ -81,7 +78,6 @@ impl ActionId {
             Self::Delete => "delete",
             Self::Zoom => "zoom",
             Self::LastReply => "last_reply",
-            Self::OrgLayout => "org_layout",
             Self::OpenOrg => "open_org",
             Self::Settings => "settings",
             Self::Worktrees => "worktrees",
@@ -110,7 +106,6 @@ impl ActionId {
             Self::Delete => "Delete",
             Self::Zoom => "Zoom",
             Self::LastReply => "Last reply",
-            Self::OrgLayout => "Org layout",
             Self::OpenOrg => "Open org.toml",
             Self::Settings => "Settings",
             Self::Worktrees => "Worktrees",
@@ -337,7 +332,6 @@ fn defaults() -> BTreeMap<ActionId, Binding> {
         (ActionId::Delete, "d"),
         (ActionId::Zoom, "z"),
         (ActionId::LastReply, "v"),
-        (ActionId::OrgLayout, "l"),
         (ActionId::OpenOrg, "o"),
         (ActionId::Settings, ","),
         (ActionId::Worktrees, "w"),
@@ -354,9 +348,13 @@ fn defaults() -> BTreeMap<ActionId, Binding> {
     out
 }
 
+/// The id of the removed Org layout action: a saved binding for it is skipped without a notice
+/// (OIT-D4).
+const LEGACY_ORG_LAYOUT: &str = "org_layout";
+
 /// Actions whose default key arrived after some users saved their own bindings: Resume (v1.1)
-/// and Org layout. A saved binding on the same key wins over the default.
-const NEW_DEFAULTS: [ActionId; 2] = [ActionId::Resume, ActionId::OrgLayout];
+/// A saved binding on the same key wins over the default.
+const NEW_DEFAULTS: [ActionId; 1] = [ActionId::Resume];
 
 impl Keymap {
     /// The default bindings with `saved`'s overrides applied; a notice for each entry
@@ -366,6 +364,9 @@ impl Keymap {
         let mut notices = Vec::new();
         let mut saved_actions = Vec::new();
         for (id, text) in saved {
+            if id == LEGACY_ORG_LAYOUT {
+                continue;
+            }
             let Some(action) = ActionId::from_id(id) else {
                 notices.push(format!(
                     "ignored in settings.toml: {id} · using the default"
@@ -498,7 +499,6 @@ pub fn contexts(action: ActionId) -> &'static [Context] {
         | ActionId::Move
         | ActionId::Delete
         | ActionId::LastReply
-        | ActionId::OrgLayout
         | ActionId::OpenOrg => &[Context::OrgPane],
         ActionId::Settings | ActionId::Worktrees | ActionId::Filter | ActionId::KeyMap => {
             &[Context::Everywhere]
@@ -587,64 +587,21 @@ mod tests {
     }
 
     #[test]
-    fn org_layout_defaults_to_l() {
-        assert_eq!(Keymap::default().key(ActionId::OrgLayout).label(), "l");
-        assert_eq!(ActionId::OrgLayout.id(), "org_layout");
-        assert_eq!(ActionId::OrgLayout.label(), "Org layout");
-        let at = ActionId::ALL
-            .iter()
-            .position(|a| *a == ActionId::OrgLayout)
-            .unwrap();
-        assert_eq!(ActionId::ALL[at - 1], ActionId::LastReply);
+    fn a_legacy_org_layout_binding_is_ignored_without_a_notice() {
+        let saved = BTreeMap::from([("org_layout".to_owned(), "x".to_owned())]);
+        let (k, notices) = Keymap::from_settings(&saved);
+        assert!(notices.is_empty(), "{notices:?}");
+        assert_eq!(k.action_for(Context::OrgPane, &key('x')), None);
+        assert!(k.overrides().is_empty());
     }
 
     #[test]
-    fn a_saved_binding_on_l_wins_over_the_new_org_layout_default() {
-        for holder in ["worktrees", "filter", "open_org", "settings", "key_map"] {
-            let saved = BTreeMap::from([(holder.to_owned(), "l".to_owned())]);
-            let (k, notices) = Keymap::from_settings(&saved);
-            assert_eq!(
-                k.action_for(Context::OrgPane, &key('l')).map(ActionId::id),
-                Some(holder),
-                "{holder}"
-            );
-            assert_eq!(
-                notices,
-                [format!(
-                    "org_layout: l is taken by {holder} · rebind it in Keys"
-                )]
-            );
-        }
-        // A saved Org layout binding of its own is kept, with no notice.
-        let saved = BTreeMap::from([("org_layout".to_owned(), "l".to_owned())]);
-        assert!(Keymap::from_settings(&saved).1.is_empty());
-    }
-
-    #[test]
-    fn l_clashes_are_reported_like_any_key() {
-        let mut k = Keymap::default();
+    fn l_is_free() {
         assert_eq!(
-            k.rebind(ActionId::Edit, bind("l")),
-            Err(RebindError::Conflict {
-                key: "l".to_owned(),
-                action: ActionId::OrgLayout,
-            })
+            Keymap::default().action_for(Context::OrgPane, &key('l')),
+            None
         );
-    }
-
-    #[test]
-    fn org_layout_is_rebindable_and_listed_on_the_keys_screen() {
-        let mut k = Keymap::default();
-        assert_eq!(k.rebind(ActionId::OrgLayout, bind("x")), Ok(()));
-        assert_eq!(
-            k.action_for(Context::OrgPane, &key('x')),
-            Some(ActionId::OrgLayout)
-        );
-        assert_eq!(
-            k.overrides().get("org_layout").map(String::as_str),
-            Some("x")
-        );
-        assert!(ActionId::ALL.contains(&ActionId::OrgLayout));
+        assert!(ActionId::from_id("org_layout").is_none());
     }
 
     #[test]
@@ -660,7 +617,6 @@ mod tests {
             (ActionId::Delete, "d"),
             (ActionId::Zoom, "z"),
             (ActionId::LastReply, "v"),
-            (ActionId::OrgLayout, "l"),
             (ActionId::OpenOrg, "o"),
             (ActionId::Settings, ","),
             (ActionId::Worktrees, "w"),

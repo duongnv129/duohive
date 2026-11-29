@@ -1,5 +1,4 @@
-//! The Colour row of the team and top-level role forms, and the wordmark preview in Edit org
-//! (UI §4.4.1).
+//! The Colour row of the team and top-level role forms (UI §4.4.1).
 
 use duohive_core::colour::TeamColour;
 use ratatui::style::Modifier;
@@ -137,22 +136,6 @@ fn a_card_edit_form_has_the_colour_row() {
     assert!(f.field(FieldId::Colour).is_some());
     // Duo's tool carries no colour: the form starts on the next free one.
     assert_eq!(colour(&f), TeamColour::Slate);
-}
-
-#[test]
-fn edit_org_shows_the_wordmark_of_the_typed_name() {
-    let o = org();
-    let mut f = Form::edit_org(&o, &stopped());
-    f.focus_field(FieldId::Name);
-    clear(&mut f, &o);
-    typed(&mut f, &o, "queen-bee");
-    let mut m = model();
-    m.dialog = Some(Dialog::Form(Box::new(f)));
-    let text = box_rows(&m, 80).join("\n");
-    // `QUE`: Q, U and E on two rows.
-    assert!(text.contains("▄▀▄ █ █ ██▀"), "{text}");
-    assert!(text.contains("▀▄█ █▄█ █▄▄"), "{text}");
-    assert!(text.contains("its mark on the card"));
 }
 
 #[test]

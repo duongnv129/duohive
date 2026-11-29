@@ -149,6 +149,10 @@ pub fn spec_model() -> UiModel {
 /// UI §4.1's diagram: Payments (Backend with auth-service and billing-api, QA with pay-qa),
 /// Platform (Infra with infra-1 and infra-2), Duo idle with a pending approval card, and
 /// auth-service (selected, with `✉ 1`) running a test.
+#[expect(
+    dead_code,
+    reason = "the inline tree tests of OIT.4 draw it; remove this then"
+)]
 pub fn five_agent_org() -> UiModel {
     let role = |name: &str, agents: &[&str]| duohive_core::org::Role {
         name: NodeName::parse(name).unwrap(),

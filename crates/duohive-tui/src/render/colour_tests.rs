@@ -136,13 +136,13 @@ fn one_surface_colour() {
     }
 }
 
-// ---- team hues, the Manager colour and the pill table (UI §2.3, §6) ----
+// ---- team hues and the Manager colour (UI §2.3, §6) ----
 
 mod tokens {
     use duohive_core::colour::TeamColour;
     use ratatui::style::Color;
 
-    use crate::theme::{Palette, Pill, palette_for};
+    use crate::theme::{Palette, palette_for};
     use duohive_core::settings::Theme;
 
     fn rgb(c: Color) -> (f64, f64, f64) {
@@ -220,33 +220,13 @@ mod tokens {
     }
 
     #[test]
-    fn manager_and_pills_meet_4_5() {
+    fn the_manager_colour_meets_4_5() {
         near(contrast(dark().manager, dark().bg), 15.17, "dark manager");
         near(
             contrast(light().bg, light().manager),
             7.00,
             "light manager chip",
         );
-        // The lowest of the five pills: errored on dark, idle on its 28% fill on light.
-        let low = |p: &Palette| {
-            [
-                Pill::Idle,
-                Pill::Starting,
-                Pill::Working,
-                Pill::Waiting,
-                Pill::Quiet,
-                Pill::Errored,
-                Pill::Stopped,
-            ]
-            .into_iter()
-            .map(|k| {
-                let (bg, text) = p.pill(k, false);
-                contrast(text, bg)
-            })
-            .fold(f64::MAX, f64::min)
-        };
-        near(low(&dark()), 6.50, "dark pills");
-        near(low(&light()), 4.56, "light pills");
     }
 
     #[test]
@@ -282,38 +262,6 @@ mod tokens {
     }
 
     #[test]
-    fn typed_into_attention_and_error_pills_keep_their_usual_text() {
-        let l = light();
-        for k in [Pill::Waiting, Pill::Quiet, Pill::Errored] {
-            let (bg, text) = l.pill(k, true);
-            assert_eq!(text, WHITE, "{k:?}");
-            assert_eq!(bg, l.pill(k, false).0, "{k:?}");
-        }
-        near(contrast(WHITE, l.attention), 6.05, "white on #835B10");
-        near(contrast(WHITE, l.error), 6.6, "white on #A8323A");
-        let d = dark();
-        for k in [Pill::Waiting, Pill::Quiet, Pill::Errored] {
-            assert_eq!(d.pill(k, true).1, d.bg, "{k:?}");
-        }
-        // The tints that stand apart from the solid fill (UI §2.3).
-        assert_eq!(d.pill(Pill::Idle, true).0, Color::Rgb(0xC9, 0xC1, 0xAB));
-        assert_eq!(d.pill(Pill::Stopped, true).0, Color::Rgb(0xCF, 0xC8, 0xB6));
-        assert_eq!(d.pill(Pill::Working, true).0, WHITE);
-        assert_eq!(l.pill(Pill::Idle, true).0, Color::Rgb(0xE4, 0xDF, 0xD0));
-        assert_eq!(l.pill(Pill::Stopped, true).0, Color::Rgb(0xD8, 0xD2, 0xC0));
-        near(
-            contrast(d.bg, d.pill(Pill::Idle, true).0),
-            10.51,
-            "dark typed idle",
-        );
-        near(
-            contrast(l.manager, l.pill(Pill::Stopped, true).0),
-            4.84,
-            "light typed stopped",
-        );
-    }
-
-    #[test]
     fn auto_maps_hues_to_ansi() {
         let p = palette_for(Theme::Auto, false);
         assert_eq!(p.hue(TeamColour::Teal), Color::Cyan);
@@ -334,7 +282,6 @@ mod tokens {
         }
         assert_eq!(p.manager, Color::Reset);
         assert_eq!(p.tint_manager(26), Color::Reset);
-        assert_eq!(p.pill(Pill::Errored, false), (Color::Reset, Color::Reset));
     }
 
     #[test]

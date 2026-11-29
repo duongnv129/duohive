@@ -1,4 +1,4 @@
-use duohive_core::settings::{OrgLayout, Settings, Theme};
+use duohive_core::settings::{Settings, Theme};
 use duohive_store::{load_settings, save_settings};
 
 #[test]
@@ -59,20 +59,14 @@ fn keys_round_trip() {
 }
 
 #[test]
-fn org_layout_round_trips_and_an_old_file_means_tree() {
+fn a_legacy_org_layout_line_loads_and_is_not_written_back() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("settings.toml");
-    std::fs::write(&path, "theme = \"dark\"\n").unwrap();
-    assert_eq!(load_settings(&path).unwrap().org_layout, OrgLayout::Tree);
-    let s = Settings {
-        org_layout: OrgLayout::Boxes,
-        ..Default::default()
-    };
+    std::fs::write(&path, "theme = \"dark\"\norg_layout = \"boxes\"\n").unwrap();
+    let mut s = load_settings(&path).unwrap();
+    s.theme = Theme::Light;
     save_settings(&path, &s).unwrap();
-    assert!(
-        std::fs::read_to_string(&path)
-            .unwrap()
-            .contains("org_layout = \"boxes\"")
-    );
-    assert_eq!(load_settings(&path).unwrap(), s);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(!text.contains("org_layout"), "{text}");
+    assert!(text.contains("theme = \"light\""), "{text}");
 }
