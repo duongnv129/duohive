@@ -325,3 +325,61 @@ fn the_wheel_scrolls_the_tree_and_the_selection_stays() {
     assert!(rows[..10].iter().all(|r| !r.contains("⬢ Duo")), "{rows:#?}");
     assert!(m.org_scroll.is_some());
 }
+
+#[test]
+fn a_filter_that_keeps_nothing_still_draws_duo_and_says_so() {
+    let mut m = mock_model();
+    m.filter = crate::filter::Filter::Finished;
+    m.agents
+        .insert(n("infra-1"), view(status(AgentState::Stopped, mins(3))));
+    let rows = pane(&m, 100, 30, 50);
+    assert!(rows[0].contains("⬢ Duo"), "{rows:#?}");
+    assert!(
+        rows[1].contains("no agent is finished · esc clears the filter"),
+        "{rows:#?}"
+    );
+}
+
+#[test]
+fn a_filter_keeps_folded_groups_with_their_roll_up() {
+    let mut m = mock_model();
+    m.filter = crate::filter::Filter::NeedYou;
+    let rows = pane(&m, 100, 30, 50);
+    assert!(rows.iter().any(|r| r.contains("▾ Payments ─")), "{rows:#?}");
+    assert!(
+        rows.iter().all(|r| !r.contains("auth-service")),
+        "{rows:#?}"
+    );
+}
+
+#[test]
+fn a_role_directly_under_duo_alone_draws_with_its_rule_and_roll_up() {
+    let mut m = mock_model();
+    m.org.teams.clear();
+    m.org.roles.push(role("Solo", &["solo-1"]));
+    m.agents
+        .insert(n("solo-1"), view(status(AgentState::Working, mins(1))));
+    m.selected = NodeKey::Duo;
+    let rows = pane(&m, 100, 30, 50);
+    assert_eq!(
+        rows[1], "┃ ▾ Solo ─────────────────────────────────── ● 1 ┃",
+        "{rows:#?}"
+    );
+    assert_eq!(
+        rows[2], "┃  ● solo-1   1m                                 ┃",
+        "{rows:#?}"
+    );
+}
+
+#[test]
+fn an_empty_org_draws_duo_alone() {
+    let m = crate::fixtures::model_for(duohive_core::org::Org::blank(
+        duohive_core::cli_kind::CliKind::Claude,
+    ));
+    let rows = pane(&m, 100, 30, 50);
+    assert_eq!(
+        rows[0],
+        "┃▌⬢ Duo  ◦ idle                nothing needs you ┃"
+    );
+    assert!(rows[1].trim_matches(['┃', ' ']).is_empty(), "{rows:#?}");
+}
