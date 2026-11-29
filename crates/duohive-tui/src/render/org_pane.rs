@@ -96,8 +96,10 @@ fn draw_tree(buf: &mut Buffer, l: &Layout, m: &UiModel, ctx: &RenderCtx, replies
         }
         let selected = row.key.as_ref() == Some(&m.selected);
         let paint = Paint::of(p, &m.org, row.key.as_ref(), selected, selected && typing);
-        if let (true, Some(fill)) = (selected, paint.fill) {
-            buf.set_style(inner, fill);
+        if selected {
+            if let Some(fill) = paint.fill {
+                buf.set_style(inner, fill);
+            }
         }
         let slot = Slot {
             x: r.x + 2,
