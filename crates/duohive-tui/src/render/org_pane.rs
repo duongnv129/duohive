@@ -143,7 +143,9 @@ impl Paint {
                 };
                 (Style::default().bg(bg), white)
             } else {
-                (Style::default().add_modifier(Modifier::REVERSED), fill_hue)
+                // The fill carries the colour too, so the cells no text lands on (the gaps
+                // between columns, the padding) reverse to the same colour as the text.
+                (fg(fill_hue).add_modifier(Modifier::REVERSED), fill_hue)
             };
             return Self {
                 selected,

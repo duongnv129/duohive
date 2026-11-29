@@ -533,11 +533,14 @@ mod tree_hue {
                 ..ctx()
             };
             let buf = render_buffer(&m, &ctx, 160, 48);
-            for c in row_cells(&buf, "● auth-service") {
+            let cells = row_cells(&buf, "● auth-service");
+            for c in &cells {
                 assert!(
                     c.modifier.contains(Modifier::REVERSED),
                     "{theme:?}/{no_color}: {c:?}"
                 );
+                // One colour across the row: no grey gaps between the columns.
+                assert_eq!(c.fg, cells[0].fg, "{theme:?}/{no_color}: {c:?}");
             }
             let name = cell_at(&buf, "● auth-service", "auth-service");
             assert!(name.modifier.contains(Modifier::BOLD));
