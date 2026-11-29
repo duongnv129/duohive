@@ -45,7 +45,7 @@ fn is_muted(theme: Theme, cell: &Cell) -> bool {
 }
 
 #[test]
-fn working_glyph_is_fg_and_word_is_muted() {
+fn working_glyph_is_fg_and_time_is_muted() {
     for theme in THEMES {
         // Select Duo: the selected row's text is all `fg` (UI §4.1.6), so not auth-service.
         let mut m = spec_model();
@@ -53,10 +53,10 @@ fn working_glyph_is_fg_and_word_is_muted() {
         m.selected = NodeKey::Duo;
         let buf = render_buffer(&m, &ctx_for(theme), 160, 48);
         let p = palette_for(theme, false);
-        let glyph = cell_at(&buf, "├─ auth-service", "●");
+        let glyph = cell_at(&buf, "● auth-service", "●");
         assert_eq!(glyph.fg, p.fg, "{theme:?}");
-        let word = cell_at(&buf, "├─ auth-service", "working");
-        assert!(is_muted(theme, word), "{theme:?}: {word:?}");
+        let time = cell_at(&buf, "● auth-service", "2m");
+        assert!(is_muted(theme, time), "{theme:?}: {time:?}");
     }
 }
 
@@ -65,9 +65,13 @@ fn attention_colours_only_its_glyph() {
     for theme in THEMES {
         let buf = screen(theme, Pane::NeedsYou);
         let p = palette_for(theme, false);
-        assert_eq!(cell_at(&buf, "◆ waiting", "◆").fg, p.attention, "{theme:?}");
-        let word = cell_at(&buf, "◆ waiting", "waiting");
-        assert!(is_muted(theme, word), "{theme:?}: {word:?}");
+        assert_eq!(
+            cell_at(&buf, "◆ billing-api", "◆").fg,
+            p.attention,
+            "{theme:?}"
+        );
+        let time = cell_at(&buf, "◆ billing-api", "4m");
+        assert!(is_muted(theme, time), "{theme:?}: {time:?}");
     }
 }
 
@@ -104,7 +108,7 @@ fn focused_border_is_border_and_its_title_is_the_accent() {
 fn the_selected_tree_row_has_a_wash_of_its_hue_and_a_bold_name() {
     for theme in THEMES {
         let buf = screen(theme, Pane::Org);
-        let row = cell_at(&buf, "├─ auth-service", "auth-service");
+        let row = cell_at(&buf, "● auth-service", "auth-service");
         assert!(row.modifier.contains(Modifier::BOLD), "{theme:?}");
         let p = palette_for(theme, false);
         match theme {
@@ -353,21 +357,21 @@ mod tree_hue {
             let p = palette_for(theme, false);
             let teal = p.hue(TeamColour::Teal);
             for (row, needle) in [
-                ("▣ Payments", "▣"),
-                ("▣ Payments", "Payments"),
-                ("◇ Backend", "◇"),
-                ("◇ Backend", "Backend"),
+                ("▾ Payments", "▾"),
+                ("▾ Payments", "Payments"),
+                ("▾ Backend", "▾"),
+                ("▾ Backend", "Backend"),
             ] {
                 let c = cell_at(&buf, row, needle);
                 assert_eq!(c.fg, teal, "{theme:?} {needle}");
                 assert!(c.modifier.contains(Modifier::BOLD), "{theme:?} {needle}");
             }
             // The root role is the second sibling: violet.
-            let g = cell_at(&buf, "◇ Generalist", "Generalist");
+            let g = cell_at(&buf, "▾ Generalist", "Generalist");
             assert_eq!(g.fg, p.hue(TeamColour::Violet), "{theme:?}");
-            // Connectors keep their colour, and Duo's row stays bold fg.
-            let connector = cell_at(&buf, "▣ Payments", "├");
-            assert_ne!(connector.fg, teal, "{theme:?}");
+            // The rule is the hue at 65%, and Duo's row stays bold fg.
+            let rule = cell_at(&buf, "▾ Payments", "─");
+            assert_eq!(rule.fg, p.tint_with(teal, 65), "{theme:?}");
             let duo = cell_at(&buf, "⬢ Duo", "Duo");
             assert_eq!(duo.fg, p.fg, "{theme:?}");
             assert!(duo.modifier.contains(Modifier::BOLD));
@@ -395,9 +399,9 @@ mod tree_hue {
         for theme in [Theme::Dark, Theme::Light] {
             let p = palette_for(theme, false);
             let buf = shown(theme, payments(), 160, 48);
-            let bar = cell_at(&buf, "▣ Payments", "▌");
+            let bar = cell_at(&buf, "▾ Payments", "▌");
             assert_eq!(bar.fg, p.hue(TeamColour::Teal), "{theme:?}");
-            for c in row_cells(&buf, "▣ Payments") {
+            for c in row_cells(&buf, "▾ Payments") {
                 assert_eq!(c.bg, p.tint(TeamColour::Teal, 30), "{theme:?}");
             }
             let buf = shown(theme, NodeKey::Duo, 160, 48);
@@ -417,11 +421,11 @@ mod tree_hue {
                 160,
                 48,
             );
-            let glyph = cell_at(&buf, "├─ auth-service", "●");
+            let glyph = cell_at(&buf, "● auth-service", "●");
             assert_eq!(glyph.fg, p.fg, "{theme:?}");
-            let word = cell_at(&buf, "├─ auth-service", "working");
-            assert_eq!(word.fg, p.fg, "{theme:?}");
-            let name = cell_at(&buf, "├─ auth-service", "auth-service");
+            let time = cell_at(&buf, "● auth-service", "2m");
+            assert_eq!(time.fg, p.fg, "{theme:?}");
+            let name = cell_at(&buf, "● auth-service", "auth-service");
             let white = if theme == Theme::Dark {
                 Color::Rgb(255, 255, 255)
             } else {
@@ -431,8 +435,8 @@ mod tree_hue {
             assert!(name.modifier.contains(Modifier::BOLD));
             // A team row: glyph fg, name bold.
             let buf = shown(theme, payments(), 160, 48);
-            assert_eq!(cell_at(&buf, "▣ Payments", "▣").fg, p.fg, "{theme:?}");
-            let team = cell_at(&buf, "▣ Payments", "Payments");
+            assert_eq!(cell_at(&buf, "▾ Payments", "▾").fg, p.fg, "{theme:?}");
+            let team = cell_at(&buf, "▾ Payments", "Payments");
             assert_eq!(team.fg, white, "{theme:?}");
             assert!(team.modifier.contains(Modifier::BOLD));
         }
@@ -448,7 +452,7 @@ mod tree_hue {
                 m.org.teams[0].color = Some(colour);
                 m.selected = payments();
                 let buf = render_buffer(&m, &ctx_for(theme), 160, 48);
-                for c in row_cells(&buf, "▣ Payments") {
+                for c in row_cells(&buf, "▾ Payments") {
                     let clash = c.fg == p.hue(colour) && c.bg == p.tint(colour, 30);
                     // Only the bar `▌` is the hue; it is a block, not text.
                     assert!(!clash || c.symbol() == "▌", "{theme:?} {colour:?}: {c:?}");
@@ -468,12 +472,12 @@ mod tree_hue {
                 ..ctx()
             };
             let buf = render_buffer(&m, &ctx, 160, 48);
-            for c in row_cells(&buf, "▣ Payments") {
+            for c in row_cells(&buf, "▾ Payments") {
                 assert_eq!(c.bg, Color::Reset, "{theme:?}/{no_color}");
             }
-            assert_eq!(cell_at(&buf, "▣ Payments", "▌").symbol(), "▌");
+            assert_eq!(cell_at(&buf, "▾ Payments", "▌").symbol(), "▌");
             assert!(
-                cell_at(&buf, "▣ Payments", "Payments")
+                cell_at(&buf, "▾ Payments", "Payments")
                     .modifier
                     .contains(Modifier::BOLD)
             );
@@ -481,19 +485,49 @@ mod tree_hue {
     }
 
     #[test]
-    fn typing_leaves_the_tree_selection_unchanged() {
-        let theme = Theme::Dark;
-        let mut m = spec_model();
-        m.focus.pane = Pane::Org;
-        let before = render_buffer(&m, &ctx_for(theme), 160, 48);
-        m.focus.pane = Pane::Agent;
-        m.focus.agent_mode = AgentMode::Typing;
-        let after = render_buffer(&m, &ctx_for(theme), 160, 48);
-        for (a, b) in row_cells(&before, "├─ auth-service")
-            .into_iter()
-            .zip(row_cells(&after, "├─ auth-service"))
-        {
-            assert_eq!((a.fg, a.bg, a.modifier), (b.fg, b.bg, b.modifier));
+    fn the_row_typed_into_is_solid_in_its_hue_with_bg_text() {
+        for theme in [Theme::Dark, Theme::Light] {
+            let p = palette_for(theme, false);
+            let mut m = spec_model();
+            m.focus.pane = Pane::Agent;
+            m.focus.agent_mode = AgentMode::Typing;
+            let buf = render_buffer(&m, &ctx_for(theme), 160, 48);
+            let teal = p.hue(TeamColour::Teal);
+            for c in row_cells(&buf, "● auth-service") {
+                assert_eq!(c.bg, teal, "{theme:?}");
+            }
+            let bar = cell_at(&buf, "● auth-service", "▌");
+            assert_eq!(bar.fg, p.bg, "{theme:?}");
+            let glyph = cell_at(&buf, "● auth-service", "●");
+            assert_eq!(glyph.fg, p.bg, "{theme:?}");
+            let name = cell_at(&buf, "● auth-service", "auth-service");
+            assert_eq!(name.fg, p.bg, "{theme:?}");
+            assert!(name.modifier.contains(Modifier::BOLD), "{theme:?}");
+            // The row above is not solid: only the typed row is.
+            let above = cell_at(&buf, "▾ Backend", "Backend");
+            assert_ne!(above.bg, teal, "{theme:?}");
+        }
+    }
+
+    #[test]
+    fn without_colour_the_typed_row_is_reverse_video() {
+        for (theme, no_color) in [(Theme::Auto, false), (Theme::Dark, true)] {
+            let mut m = spec_model();
+            m.focus.pane = Pane::Agent;
+            m.focus.agent_mode = AgentMode::Typing;
+            let ctx = RenderCtx {
+                palette: palette_for(theme, no_color),
+                ..ctx()
+            };
+            let buf = render_buffer(&m, &ctx, 160, 48);
+            for c in row_cells(&buf, "● auth-service") {
+                assert!(
+                    c.modifier.contains(Modifier::REVERSED),
+                    "{theme:?}/{no_color}: {c:?}"
+                );
+            }
+            let name = cell_at(&buf, "● auth-service", "auth-service");
+            assert!(name.modifier.contains(Modifier::BOLD));
         }
     }
 }

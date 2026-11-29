@@ -390,7 +390,7 @@ fn click_agent_selects_and_shows_terminal() {
 #[test]
 fn click_duo_selects() {
     let mut m = model();
-    let (x, y) = cell_of(&m, areas(&m).org, "your manager agent");
+    let (x, y) = cell_of(&m, areas(&m).org, "⬢ Duo");
     on_mouse(&mut m, press(x, y));
     assert_eq!(m.selected, NodeKey::Duo);
 }

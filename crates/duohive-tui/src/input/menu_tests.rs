@@ -335,7 +335,8 @@ fn click_worktree_rows() {
     let mut m = model();
     m.worktrees = spec_worktrees();
     update(&mut m, Action::Worktrees);
-    click_text(&mut m, "squad-2");
+    // Squad-2's row in the dialog, by its branch: its name also draws in the tree behind.
+    click_text(&mut m, "flaky-date");
     assert!(m.dialog.is_none());
     assert_eq!(m.selected, NodeKey::Agent(n("squad-2")));
 }

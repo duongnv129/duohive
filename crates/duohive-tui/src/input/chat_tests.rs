@@ -99,8 +99,11 @@ fn at_agent_routes_by_state() {
             text.contains(&format!("→ @pay-qa \"hi\"   {result}")),
             "{text}"
         );
-        let row = text.lines().find(|l| l.contains("─ pay-qa")).unwrap();
-        assert_eq!(row.contains("pay-qa ✉ 1"), inbox == 1, "{row}");
+        let row = text
+            .lines()
+            .find(|l| l.contains("pay-qa") && !l.contains("→"))
+            .unwrap();
+        assert_eq!(row.contains("pay-qa ✉1"), inbox == 1, "{row}");
     }
     // The compact tree: `✉1`.
     let mut m = spec_model();
@@ -262,7 +265,7 @@ fn messages_between_agents_not_in_chat() {
     assert!(m.chat.entries.is_empty());
     assert!(m.queued.is_empty());
     let text = screen(&m);
-    assert!(text.contains("pay-qa ✉ 1"), "{text}");
+    assert!(text.contains("pay-qa ✉1"), "{text}");
 }
 
 #[test]

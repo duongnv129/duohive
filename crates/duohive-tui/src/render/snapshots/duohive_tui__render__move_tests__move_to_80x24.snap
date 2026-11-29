@@ -4,17 +4,17 @@ expression: text
 ---
  DuoHive  ● 0 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ⬢ Duo · Claude · your manager agent ────────┐
-┃▌⬢ Duo                ◦   1m  ┃│                                              │
-┃ ▾ Payments                   ┃│    ◦ idle                                    │
+┃▌⬢ Duo  ◦ i nothing needs you ┃│                                              │
+┃ ▾ Payments ───────────────── ┃│    ◦ idle                                    │
 ┃   ▾ Backend                  ┃│                                              │
-┃     auth-service     ○   1d  ┃│                                              │
-┃     bill┌─ Move pay-qa to… ────────────────────────────────────────┐         │
+┃    ○ auth-service         1d ┃│                                              │
+┃    ○ bil┌─ Move pay-qa to… ────────────────────────────────────────┐         │
 ┃   ▾ QA  │                                                          │         │
-┃     pay-│  Payments › Backend                                      │         │
+┃    ○ pay│  Payments › Backend                                      │         │
 ┃ ▾ Genera│  Payments › QA                                  current  │         │
-┃     squa│▌ Generalist                                              │         │
-┃     squa│                                                          │         │
-┃     squa│  Moving changes what pay-qa inherits:                    │         │
+┃  ○ squad│▌ Generalist                                              │         │
+┃  ○ squad│                                                          │         │
+┃  ○ squad│  Moving changes what pay-qa inherits:                    │         │
 ┃         │    worktrees     off → on                                │         │
 ┃         │    role prompt   QA → Generalist                         │         │
 ┃         │                                                          │         │

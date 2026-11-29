@@ -1,6 +1,5 @@
-//! The org pane: the tree with state cells and roll-ups, Needs you pinned at its bottom.
+//! The org pane: the inline tree (UI §4.1.5), Needs you pinned at its bottom.
 
-use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, Org};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -10,19 +9,26 @@ use super::{
     At, RenderCtx, draw_box, fg, focus_title, glyph_color, needs_you, pane_style, put, put_pieces,
     state_color,
 };
-use crate::focus::{Layout, Pane};
-use crate::format::{quoted, truncate_end, truncate_middle, width, wrap_capped};
+use crate::focus::{AgentMode, Layout, Pane};
+use crate::format::{
+    marker, status_glyph, status_word, truncate_end, truncate_middle, width, wrap_capped,
+};
 use crate::model::UiModel;
 use crate::theme::{Look, Palette};
-use crate::tree::{TreeRow, TreeRowKind, agent_right, tree_rows};
+use crate::tree::{TreeRow, TreeRowKind, tree_rows};
 
-/// The right column: the 16-cell state cell plus one blank, or 7 + 1 when compact.
-const WIDE_RIGHT: usize = 17;
-const COMPACT_RIGHT: usize = 8;
-/// An error or problem wraps onto at most this many lines.
-const MAX_PROBLEM_LINES: usize = 3;
-/// The age's cells at the end of a state cell.
-const AGE_CELLS: usize = 4;
+/// An error, a problem or a notice wraps onto at most this many lines.
+const MAX_LINES: usize = 3;
+/// The time's cells at the end of an agent's row, right-aligned.
+const TIME_CELLS: usize = 4;
+/// The name and `✉ n` column is at most this wide (UI §4.1.5).
+const NAME_COLUMN_MAX: usize = 18;
+/// A reply needs at least this many cells.
+const REPLY_MIN: usize = 8;
+/// Cells between the time and the reply, and between the name column and the time.
+const REPLY_GAP: usize = 2;
+/// The rule between a team's name and its roll-up, as a share of the hue over `bg`.
+const RULE_PERCENT: u8 = 65;
 
 /// Where one tree row goes.
 struct Slot {
@@ -30,7 +36,6 @@ struct Slot {
     y: u16,
     /// Content width: the inside less the padding cell on each side.
     width: usize,
-    label_width: usize,
 }
 
 /// Draws the org pane: the inline tree (UI §4.1.5).
@@ -62,62 +67,161 @@ pub(super) fn draw_frame(
 
 fn draw_tree(buf: &mut Buffer, l: &Layout, m: &UiModel, ctx: &RenderCtx, replies: bool) {
     let p = &ctx.palette;
-    let compact = l.compact;
     let Some((r, tree_h)) = draw_frame(buf, l, m, ctx) else {
         return;
     };
     let tree_h = u16::try_from(tree_h).unwrap_or(u16::MAX);
     let content = usize::from(r.width - 4);
-    let rows = wrap_problems(tree_rows(m, compact, replies, ctx.now), content);
-    let right = if compact { COMPACT_RIGHT } else { WIDE_RIGHT };
+    let rows = wrap_problems(tree_rows(m, l.compact, replies, ctx.now), content);
+    let cols = agent_cols(&rows, content, replies && !l.compact);
     let skip = top_row(&rows, m, usize::from(tree_h));
+    let typing = m.focus.pane == Pane::Agent && m.focus.agent_mode == AgentMode::Typing;
     for (i, row) in rows.iter().skip(skip).take(usize::from(tree_h)).enumerate() {
         let y = r.y + 1 + u16::try_from(i).unwrap_or(u16::MAX);
+        let inner = Rect {
+            x: r.x + 1,
+            y,
+            width: r.width - 2,
+            height: 1,
+        };
         if let (Some(d), Some(key)) = (&m.drag, &row.key) {
             // A valid target while dragging: marked in the bar column too, not by colour alone.
             if crate::input::drop_valid(m, &d.node, key) {
-                let bar = Rect {
-                    x: r.x + 1,
-                    y,
-                    width: r.width - 2,
-                    height: 1,
-                };
-                buf.set_style(bar, p.selected());
-                put(buf, r.x + 1, y, "▹", 1, fg(p.fg));
+                buf.set_style(inner, p.selected());
+                put(buf, inner.x, y, "▹", 1, fg(p.fg));
             }
         }
         let selected = row.key.as_ref() == Some(&m.selected);
-        if let (true, Some(key)) = (selected, &row.key) {
-            let (bar_colour, wash) = selection_colours(p, &m.org, key);
-            let bar = Rect {
-                x: r.x + 1,
-                y,
-                width: r.width - 2,
-                height: 1,
-            };
-            if let Some(wash) = wash {
-                buf.set_style(bar, Style::default().bg(wash));
+        let paint = Paint::of(p, &m.org, row.key.as_ref(), selected, selected && typing);
+        if selected {
+            if let Some(fill) = paint.fill {
+                buf.set_style(inner, fill);
             }
-            put(buf, r.x + 1, y, "▌", 1, fg(bar_colour));
+            put(buf, inner.x, y, "▌", 1, fg(paint.bar));
         }
         let slot = Slot {
             x: r.x + 2,
             y,
             width: content,
-            label_width: content.saturating_sub(right),
         };
-        draw_row(buf, &slot, row, m, ctx, (compact, selected));
+        draw_row(buf, &slot, row, (m, ctx), &cols, &paint);
     }
 }
 
-/// The `▌` bar's colour and the wash behind a selected tree row (UI §4.1.6): the node's hue
-/// and the hue at 30% over `bg`; Duo's `manager` colour and 26%. Under `auto` and `NO_COLOR`
-/// no background is painted, so there is no wash.
-fn selection_colours(p: &Palette, org: &Org, key: &NodeKey) -> (Color, Option<Color>) {
-    let paints = matches!(p.look, Look::Dark | Look::Light);
-    match (key, org.colour_of(key)) {
-        (NodeKey::Duo, _) | (_, None) => (p.manager, paints.then(|| p.tint_manager(26))),
-        (_, Some(c)) => (p.hue(c), paints.then(|| p.tint(c, 30))),
+/// How a row is painted (UI §4.1.5): selected, a wash, the `▌` bar and bold name; typed into, solid.
+struct Paint {
+    selected: bool,
+    /// The wash or the solid fill across the row; none under `auto` and `NO_COLOR` unless typed.
+    fill: Option<Style>,
+    /// The `▌` bar's colour.
+    bar: Color,
+    /// Every text on the row in this colour, when the row is selected or typed into.
+    flat: Option<Color>,
+    /// The node's hue (`manager` for Duo), none without one.
+    hue: Option<Color>,
+    /// The bold name's colour on a selected row.
+    name: Color,
+}
+
+impl Paint {
+    fn of(p: &Palette, org: &Org, key: Option<&NodeKey>, selected: bool, typed: bool) -> Self {
+        let paints = matches!(p.look, Look::Dark | Look::Light);
+        let (hue, wash) = match key.map(|k| (k, org.colour_of(k))) {
+            Some((NodeKey::Duo, _)) | None => (Some(p.manager), p.tint_manager(26)),
+            Some((_, None)) => (None, p.tint_manager(26)),
+            Some((_, Some(c))) => (Some(p.hue(c)), p.tint(c, 30)),
+        };
+        let bar = hue.unwrap_or(p.fg);
+        let fill_hue = hue.unwrap_or(p.fg);
+        if typed {
+            // The whole row solid in its hue with `bg` text; reverse video without colour.
+            let (fill, text) = if paints {
+                (Style::default().bg(fill_hue), p.bg)
+            } else {
+                (Style::default().add_modifier(Modifier::REVERSED), fill_hue)
+            };
+            return Self {
+                selected,
+                fill: Some(fill),
+                bar: text,
+                flat: Some(text),
+                hue,
+                name: text,
+            };
+        }
+        Self {
+            selected,
+            fill: (selected && paints).then(|| Style::default().bg(wash)),
+            bar,
+            flat: selected.then_some(p.fg),
+            hue,
+            name: p.emphasis(),
+        }
+    }
+
+    /// `base`, or the row's flat colour when it is selected or typed into.
+    fn colour(&self, base: Color) -> Color {
+        self.flat.unwrap_or(base)
+    }
+
+    /// The row's name: bold; at rest in `rest`, selected in the emphasis colour (typed into: the
+    /// row's text colour).
+    fn name_style(&self, rest: Color) -> Style {
+        let c = if self.selected { self.name } else { rest };
+        fg(c).add_modifier(Modifier::BOLD)
+    }
+}
+
+/// The widths the agent rows share (UI §4.1.5): their name column, and where the time and the
+/// reply start.
+struct AgentCols {
+    /// The cells from the end of a name's start to the time column: the longest `name ✉n`,
+    /// at most [`NAME_COLUMN_MAX`].
+    name: usize,
+    /// Where the names start on the deepest rows.
+    name_x: usize,
+    /// Where the time cell starts, counted from the start of the content.
+    time_x: usize,
+    /// The cells the reply has, or 0 when the pane draws none.
+    reply: usize,
+}
+
+fn envelope(waiting: u32) -> String {
+    if waiting == 0 {
+        String::new()
+    } else {
+        format!(" ✉{waiting}")
+    }
+}
+
+/// The agent columns for `rows` in `content` cells. With `replies` on and room for one
+/// ([`REPLY_MIN`] cells) the time follows the name column and the reply fills the rest; otherwise
+/// the time is right-aligned at the edge.
+fn agent_cols(rows: &[TreeRow], content: usize, replies: bool) -> AgentCols {
+    let agents = || rows.iter().filter(|r| r.kind == TreeRowKind::Agent);
+    let name_x = agents().map(|r| width(&r.prefix) + 2).max().unwrap_or(2);
+    let longest = agents()
+        .map(|r| width(&r.label) + width(&envelope(r.inbox)))
+        .max()
+        .unwrap_or(0);
+    let edge = content.saturating_sub(TIME_CELLS);
+    let wanted = longest.min(NAME_COLUMN_MAX);
+    let time_x = name_x + wanted + 1;
+    let reply = content.saturating_sub(time_x + TIME_CELLS + REPLY_GAP);
+    if replies && reply >= REPLY_MIN {
+        return AgentCols {
+            name: wanted,
+            name_x,
+            time_x,
+            reply,
+        };
+    }
+    let room = edge.saturating_sub(name_x + 1);
+    AgentCols {
+        name: wanted.min(room),
+        name_x,
+        time_x: edge,
+        reply: 0,
     }
 }
 
@@ -143,16 +247,16 @@ pub(super) fn key_at(l: &Layout, m: &UiModel, replies: bool, y: u16) -> Option<N
         .find_map(|r| r.key.clone())
 }
 
-/// Errors and problems wrap onto more lines rather than lose their hint (UI §4.12: errors
-/// show how to fix them); replies and notices are cut at the pane edge instead.
+/// Problems and notices wrap onto up to three lines rather than lose their hint (UI §4.12:
+/// errors show how to fix them).
 fn wrap_problems(rows: Vec<TreeRow>, content: usize) -> Vec<TreeRow> {
     rows.into_iter()
         .flat_map(|row| {
-            if row.kind != TreeRowKind::Problem {
+            if !matches!(row.kind, TreeRowKind::Problem | TreeRowKind::Notice) {
                 return vec![row];
             }
             let room = content.saturating_sub(width(&row.prefix));
-            wrap_capped(&row.label, room, MAX_PROBLEM_LINES)
+            wrap_capped(&row.label, room, MAX_LINES)
                 .into_iter()
                 .map(|label| TreeRow {
                     label,
@@ -209,189 +313,196 @@ fn draw_row(
     buf: &mut Buffer,
     s: &Slot,
     row: &TreeRow,
-    m: &UiModel,
-    ctx: &RenderCtx,
-    (compact, selected): (bool, bool),
+    (m, ctx): (&UiModel, &RenderCtx),
+    cols: &AgentCols,
+    paint: &Paint,
 ) {
     let p = &ctx.palette;
-    // On the selected row every text is `fg`, which holds 4.5:1 on the wash (UI §6).
-    let quiet = if selected { p.fg } else { p.fg_muted };
-    let x = put(buf, s.x, s.y, &row.prefix, s.width, fg(p.fg_muted));
-    let used = width(&row.prefix);
-    let detail_room = s.width.saturating_sub(used);
-    // Leave one blank cell before the right column.
-    let label_room = s.label_width.saturating_sub(used + 1);
+    let x0 = s.x + u16::try_from(width(&row.prefix)).unwrap_or(0);
+    let room = s.width.saturating_sub(width(&row.prefix));
     match row.kind {
-        TreeRowKind::Duo => {
-            let name = m.org.duo.name.to_string();
-            let head = format!("⬢ {name}");
-            let x = put(
-                buf,
-                x,
-                s.y,
-                &head,
-                label_room,
-                fg(p.accent_duo).add_modifier(Modifier::BOLD),
-            );
-            let rest = label_room.saturating_sub(width(&head));
-            let tail = row.label.strip_prefix(head.as_str()).unwrap_or_default();
-            put(buf, x, s.y, tail, rest, fg(quiet));
-        }
-        TreeRowKind::Team | TreeRowKind::Role => {
-            let colours = GroupColours::of(row, m, p, selected);
-            draw_group(buf, (x, s.y), &row.label, label_room, &colours);
-        }
-        TreeRowKind::Agent => {
-            let inbox = envelope(row.inbox, compact);
-            let name_room = label_room.saturating_sub(width(&inbox));
-            let name = truncate_middle(&row.label, name_room);
-            let name_style = if selected {
-                fg(p.emphasis()).add_modifier(Modifier::BOLD)
-            } else {
-                fg(p.fg)
-            };
-            let x = put(buf, x, s.y, &name, name_room, name_style);
-            put(buf, x, s.y, &inbox, label_room - width(&name), fg(p.fg));
-        }
-        TreeRowKind::Reply => {
-            let text = match row
-                .label
-                .strip_prefix('"')
-                .and_then(|t| t.strip_suffix('"'))
-            {
-                Some(inner) => quoted(inner, detail_room),
-                None => truncate_end(&row.label, detail_room),
-            };
-            put(buf, x, s.y, &text, detail_room, fg(p.fg_muted));
-        }
+        TreeRowKind::Duo => draw_duo_row(buf, s, row, (m, ctx), paint),
+        TreeRowKind::Team | TreeRowKind::Role => draw_group_row(buf, s, row, ctx, paint),
+        TreeRowKind::Agent => draw_agent_row(buf, s, row, (m, ctx), cols, paint),
         TreeRowKind::Problem => {
-            put(
-                buf,
-                x,
-                s.y,
-                &truncate_end(&row.label, detail_room),
-                detail_room,
-                fg(p.error),
-            );
+            let text = truncate_end(&row.label, room);
+            put(buf, x0, s.y, &text, room, fg(p.error));
         }
-        TreeRowKind::EmptyRole | TreeRowKind::EmptyOrg | TreeRowKind::FilterEmpty => {
-            put(
-                buf,
-                x,
-                s.y,
-                &truncate_end(&row.label, detail_room),
-                detail_room,
-                fg(p.fg_muted),
-            );
-        }
-    }
-    let at = At {
-        x: s.x + u16::try_from(s.label_width).unwrap_or(u16::MAX),
-        y: s.y,
-        room: s.width.saturating_sub(s.label_width),
-    };
-    match (&row.kind, &row.key) {
-        (TreeRowKind::Duo, _) => draw_state(buf, at, &m.org.duo.name, m, ctx, (compact, selected)),
-        (TreeRowKind::Agent, Some(NodeKey::Agent(a))) => {
-            draw_state(buf, at, a, m, ctx, (compact, selected));
-        }
-        _ => draw_roll_up(buf, at, &row.right, &ctx.palette, selected),
-    }
-}
-
-/// The colours of a team's or role's glyph and name (UI §2.3, §4.1.6).
-struct GroupColours {
-    glyph: Style,
-    name: Style,
-}
-
-impl GroupColours {
-    /// Not selected: the glyph and name in the node's hue, bold. Selected: the glyph in `fg`
-    /// and the name bold, white on `dark`, so the hue stays in the bar and the wash.
-    fn of(row: &TreeRow, m: &UiModel, p: &Palette, selected: bool) -> Self {
-        let bold = Modifier::BOLD;
-        if selected {
-            return Self {
-                glyph: fg(p.fg),
-                name: fg(p.emphasis()).add_modifier(bold),
-            };
-        }
-        let hue = row
-            .key
-            .as_ref()
-            .and_then(|k| m.org.colour_of(k))
-            .map_or(p.fg, |c| p.hue(c));
-        Self {
-            glyph: fg(hue).add_modifier(bold),
-            name: fg(hue).add_modifier(bold),
+        TreeRowKind::Notice
+        | TreeRowKind::EmptyRole
+        | TreeRowKind::EmptyOrg
+        | TreeRowKind::FilterEmpty => {
+            let text = truncate_end(&row.label, room);
+            put(buf, x0, s.y, &text, room, fg(p.fg_muted));
         }
     }
 }
 
-/// A team or role row's label: the glyph, then the name cut in the middle to fit.
-fn draw_group(buf: &mut Buffer, (x, y): (u16, u16), label: &str, room: usize, c: &GroupColours) {
-    let (glyph, name) = label.split_at(label.find(' ').map_or(0, |i| i + 1));
-    let x = put(buf, x, y, glyph, room, c.glyph);
-    let left = room.saturating_sub(width(glyph));
-    put(buf, x, y, &truncate_middle(name, left), left, c.name);
-}
-
-/// ` ✉ 1` after an agent's name, ` ✉1` in the compact tree (UI §4.1); empty with none.
-fn envelope(waiting: u32, compact: bool) -> String {
-    match (waiting, compact) {
-        (0, _) => String::new(),
-        (n, true) => format!(" ✉{n}"),
-        (n, false) => format!(" ✉ {n}"),
-    }
-}
-
-/// The state cell, redrawn with the spinner: marker, glyph and word in the state's colour,
-/// age muted.
-fn draw_state(
+/// `⬢ Duo  ◦ idle` and, at the right edge, `2 need you` (UI §4.1.5).
+fn draw_duo_row(
     buf: &mut Buffer,
-    at: At,
-    agent: &AgentName,
-    m: &UiModel,
-    ctx: &RenderCtx,
-    (compact, selected): (bool, bool),
+    s: &Slot,
+    row: &TreeRow,
+    (m, ctx): (&UiModel, &RenderCtx),
+    paint: &Paint,
 ) {
     let p = &ctx.palette;
-    let status = &m.view(agent).status;
-    let cell: Vec<char> = agent_right(status, ctx.now, compact, ctx.spinner())
-        .chars()
-        .collect();
-    let (marker, rest) = cell.split_at(1.min(cell.len()));
-    let (state, age) = rest.split_at(rest.len().saturating_sub(AGE_CELLS));
-    let text = |chars: &[char]| chars.iter().collect::<String>();
-    let colour = if selected {
-        p.fg
+    let status = &m.view(&m.org.duo.name).status;
+    let right = width(&row.right);
+    let left = s.width.saturating_sub(right + 1);
+    let head = fg(paint.colour(p.accent_duo)).add_modifier(Modifier::BOLD);
+    let x = put(buf, s.x, s.y, &row.label, left, head);
+    let x = put(buf, x, s.y, " ", 1, fg(p.fg));
+    let mark = marker(status).to_string();
+    let x = put(buf, x, s.y, &mark, 1, fg(paint.colour(p.fg)));
+    let glyph = status_glyph(status, ctx.spinner()).to_string();
+    let state = if paint.flat.is_some() {
+        paint.colour(p.fg)
     } else {
         state_color(p, status)
     };
-    // Under `auto` only the glyph carries the state's colour; the word is muted.
-    let (glyph, word) = state.split_at(if p.glyph_only { 1.min(state.len()) } else { 0 });
-    let word_colour = if p.glyph_only && !selected {
-        p.fg_muted
-    } else {
-        colour
-    };
-    let parts = [
-        (text(marker), p.fg),
-        (text(glyph), colour),
-        (text(word), word_colour),
-        (text(age), if selected { p.fg } else { p.fg_muted }),
-    ];
-    put_pieces(buf, at, parts);
+    let x = put(buf, x, s.y, &glyph, 1, fg(state));
+    let word = format!(" {}", status_word(status));
+    let used = usize::from(x - s.x);
+    put(
+        buf,
+        x,
+        s.y,
+        &word,
+        left.saturating_sub(used),
+        fg(paint.colour(p.fg_muted)),
+    );
+    let rx = s.x + u16::try_from(s.width.saturating_sub(right)).unwrap_or(0);
+    put(
+        buf,
+        rx,
+        s.y,
+        &row.right,
+        right,
+        fg(paint.colour(p.fg_muted)),
+    );
 }
 
-/// A roll-up, each `glyph count` pair in its glyph's colour; the `~` marker in plain text.
-fn draw_roll_up(buf: &mut Buffer, at: At, text: &str, p: &Palette, selected: bool) {
+/// A team or role: `▾ name`, its rule (a team and a root role) and its roll-up or `(n)`.
+fn draw_group_row(buf: &mut Buffer, s: &Slot, row: &TreeRow, ctx: &RenderCtx, paint: &Paint) {
+    let p = &ctx.palette;
+    let x0 = s.x + u16::try_from(width(&row.prefix)).unwrap_or(0);
+    let room = s.width.saturating_sub(width(&row.prefix));
+    let hue = paint.hue.unwrap_or(p.fg);
+    let mark_style = fg(paint.colour(hue)).add_modifier(Modifier::BOLD);
+    let (mark, name) = row.label.split_at(row.label.find(' ').map_or(0, |i| i + 1));
+    let x = put(buf, x0, s.y, mark, room, mark_style);
+    let roll = row.right.trim_start();
+    let roll_w = width(roll);
+    let reserved = if roll_w == 0 { 0 } else { roll_w + 1 };
+    let name_room = room.saturating_sub(width(mark) + reserved);
+    let name = truncate_middle(name, name_room);
+    let x = put(buf, x, s.y, &name, name_room, paint.name_style(hue));
+    if roll_w > 0 {
+        let at = At {
+            x: s.x + u16::try_from(s.width.saturating_sub(roll_w)).unwrap_or(0),
+            y: s.y,
+            room: roll_w,
+        };
+        draw_roll_up(buf, at, roll, p, paint.flat);
+    }
+    if row.prefix.is_empty() && row.kind != TreeRowKind::Agent {
+        let start = usize::from(x - s.x) + 1;
+        let end = s.width.saturating_sub(reserved);
+        if end > start {
+            let rule = "─".repeat(end - start);
+            let colour = paint.flat.unwrap_or_else(|| p.tint_with(hue, RULE_PERCENT));
+            put(
+                buf,
+                s.x + u16::try_from(start).unwrap_or(0),
+                s.y,
+                &rule,
+                end - start,
+                fg(colour),
+            );
+        }
+    }
+}
+
+/// An agent: the state glyph, the name, `✉n`, the time and the reply (UI §4.1.5).
+fn draw_agent_row(
+    buf: &mut Buffer,
+    s: &Slot,
+    row: &TreeRow,
+    (m, ctx): (&UiModel, &RenderCtx),
+    cols: &AgentCols,
+    paint: &Paint,
+) {
+    let p = &ctx.palette;
+    let Some(NodeKey::Agent(agent)) = &row.key else {
+        return;
+    };
+    let status = &m.view(agent).status;
+    let pw = width(&row.prefix);
+    let gx = s.x + u16::try_from(pw).unwrap_or(0);
+    if pw > 0 {
+        let mark = marker(status).to_string();
+        put(buf, gx - 1, s.y, &mark, 1, fg(paint.colour(p.fg)));
+    }
+    let glyph = status_glyph(status, ctx.spinner()).to_string();
+    put(
+        buf,
+        gx,
+        s.y,
+        &glyph,
+        1,
+        fg(paint.colour(state_color(p, status))),
+    );
+    let env = envelope(row.inbox);
+    let cap = (cols.name_x + cols.name).saturating_sub(pw + 2);
+    let name = truncate_middle(&row.label, cap.saturating_sub(width(&env)));
+    let name_style = if paint.selected {
+        paint.name_style(p.fg)
+    } else {
+        fg(p.fg)
+    };
+    let nx = put(buf, gx + 2, s.y, &name, cap, name_style);
+    put(
+        buf,
+        nx,
+        s.y,
+        &env,
+        cap.saturating_sub(width(&name)),
+        fg(paint.colour(p.fg)),
+    );
+    let time = format!("{:>TIME_CELLS$}", row.time);
+    let tx = s.x + u16::try_from(cols.time_x).unwrap_or(0);
+    put(
+        buf,
+        tx,
+        s.y,
+        &time,
+        TIME_CELLS,
+        fg(paint.colour(p.fg_muted)),
+    );
+    if let Some(reply) = row.reply.as_deref().filter(|_| cols.reply > 0) {
+        let rx = tx + u16::try_from(TIME_CELLS + REPLY_GAP).unwrap_or(0);
+        let text = truncate_end(reply, cols.reply);
+        put(
+            buf,
+            rx,
+            s.y,
+            &text,
+            cols.reply,
+            fg(paint.colour(p.fg_muted)),
+        );
+    }
+}
+
+/// A roll-up, each `glyph count` pair in its glyph's colour; the `~` marker in plain text. With
+/// `flat` every cell takes that colour.
+fn draw_roll_up(buf: &mut Buffer, at: At, text: &str, p: &Palette, flat: Option<Color>) {
     let mut current = p.fg;
     let pieces = text.chars().map(|c| {
-        if matches!(c, '●' | '◆' | '◷' | '✕') && !selected {
+        if matches!(c, '●' | '◆' | '◷' | '✕') {
             current = glyph_color(p, c);
         }
-        let color = if c == '~' { p.fg } else { current };
+        let color = flat.unwrap_or(if c == '~' { p.fg } else { current });
         (c.to_string(), color)
     });
     put_pieces(buf, at, pieces.collect::<Vec<_>>());

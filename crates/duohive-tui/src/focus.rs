@@ -160,11 +160,6 @@ impl Size {
     }
 }
 
-/// Whether the tree shows last replies at `area`: only at ≥ 120×36 (UI §3's shrink order).
-pub fn shows_replies(area: Rect) -> bool {
-    Size::of(area) == Some(Size::Large)
-}
-
 /// The panes for a terminal of `area`, or `None` below 80×24.
 pub fn layout(area: Rect, chat_rows_extra: i16, chat_typing: bool) -> Option<Layout> {
     layout_below(area, 0, chat_rows_extra, chat_typing)

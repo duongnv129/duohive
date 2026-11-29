@@ -140,11 +140,12 @@ fn fold_hides_children_and_shows_count() {
     let rows = tree_rows(&m, true, false, NOW);
     assert!(rows.iter().all(|r| r.label != "pay-qa"));
     let qa = rows.iter().find(|r| r.key == Some(qa_role())).unwrap();
-    assert_eq!(qa.label, "▸ QA (1)");
+    assert_eq!(qa.label, "▸ QA");
+    assert_eq!(qa.right, "(1)");
     // The wide tree hides the children too, and keeps the count.
     let wide = tree_rows(&m, false, true, NOW);
     assert!(wide.iter().all(|r| r.label != "pay-qa"));
-    assert!(wide.iter().any(|r| r.label == "◇ QA (1)"));
+    assert!(wide.iter().any(|r| r.label == "▸ QA" && r.right == "(1)"));
     assert_eq!(press(&mut m, code(KeyCode::Right)), []);
     assert!(!m.folded.contains(&qa_role()));
     // `enter` on a group toggles.

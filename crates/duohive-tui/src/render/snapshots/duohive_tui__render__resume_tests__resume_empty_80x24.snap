@@ -4,13 +4,13 @@ expression: "text(&empty, 80, 24)"
 ---
  DuoHive  ● 2 · ◆ 2                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ pay-qa · Claude ────────────────────────────┐
-┃ ⬢ Duo                ◦   1m  ┃│                                              │
-┃ ▾ Payments           ● 1 ◆ 1 ┃│   ○ stopped · space to give work             │
-┃   ▾ Backend          ● 1 ◆ 1 ┃│                                              │
-┃     auth-service     ●   2m  ┃│                                              │
-┃     billing-api      ◆   4m  ┃│                                              │
+┃ ⬢ Duo  ◦ idle     2 need you ┃│                                              │
+┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│   ○ stopped · space to give work             │
+┃   ▾ Backend                  ┃│                                              │
+┃    ● auth-service         2m ┃│                                              │
+┃    ◆ billing-api          4m ┃│                                              │
 ┃   ▾ QA                       ┃│                                              │
-┃▌    pay-qa           ○  30m  ┃│                                              │
+┃▌   ○ pay-qa              30m ┃│                                              │
 ┃ ┌─ Resume pay-qa ──────────────────────────────────────────────────────────┐ │
 ┃ │                                                                          │ │
 ┃ │ No Claude Code sessions for its directory                                │ │

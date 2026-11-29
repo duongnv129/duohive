@@ -4,12 +4,12 @@ expression: text
 ---
  DuoHive   6 agents · ● 2 working · ◆ 2 need you   filtered: ◆ · esc clears · ? help                
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ────────────────────────┐
-┃ ⬢ Duo · your manager agent    ◦ idle       1m  ┃│                                                │
-┃ ├─ ▣ Payments                 ● 1 ◆ 1          ┃│    ● working                                   │
-┃ │  └─ ◇ Backend               ● 1 ◆ 1          ┃│                                                │
-┃ │     └─ billing-api          ◆ waiting    4m  ┃│                                                │
-┃ └─ ◇ Generalist              ~● 1 ◷ 1          ┃│                                                │
-┃    └─ squad-3                 ◷ quiet      6m  ┃│                                                │
+┃ ⬢ Duo  ◦ idle                       2 need you ┃│                                                │
+┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│    ● working                                   │
+┃   ▾ Backend                                    ┃│                                                │
+┃    ◆ billing-api   4m  Allow edit to api.go?   ┃│                                                │
+┃ ▾ Generalist ──────────────────────── ~● 1 ◷ 1 ┃│                                                │
+┃  ◷ squad-3         6m                          ┃│                                                │
 ┃                                                ┃│                                                │
 ┃                                                ┃│                                                │
 ┃                                                ┃│                                                │
