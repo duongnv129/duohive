@@ -219,10 +219,10 @@ impl Ctx<'_> {
         let m = self.m;
         let duo = &m.org.duo;
         let need = m.needs_you.len();
-        let right = if need == 0 {
-            "nothing needs you".to_owned()
-        } else {
-            format!("{need} need you")
+        let right = match need {
+            0 => "nothing needs you".to_owned(),
+            1 => "1 needs you".to_owned(),
+            n => format!("{n} need you"),
         };
         self.rows.push(TreeRow::node(
             TreeRowKind::Duo,
@@ -451,6 +451,13 @@ mod tests {
             tree_rows(&m, false, true, NOW)[0].right,
             "nothing needs you"
         );
+    }
+
+    #[test]
+    fn one_item_needs_you_in_the_singular() {
+        let mut m = spec_model();
+        m.needs_you.truncate(1);
+        assert_eq!(tree_rows(&m, false, true, NOW)[0].right, "1 needs you");
     }
 
     #[test]

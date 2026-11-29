@@ -12,7 +12,10 @@ pub fn load_settings(path: &Path) -> Result<Settings, OrgFileError> {
     let Some(text) = read_text(path)? else {
         return Ok(Settings::default());
     };
-    toml::from_str(&text).map_err(|e| parse_error(&text, &e))
+    let mut settings: Settings = toml::from_str(&text).map_err(|e| parse_error(&text, &e))?;
+    // A binding for the removed Org layout action is dropped, so the next save does not write it.
+    settings.keys.remove("org_layout");
+    Ok(settings)
 }
 
 /// Saves the settings atomically.

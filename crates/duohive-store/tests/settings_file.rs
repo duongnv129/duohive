@@ -62,11 +62,19 @@ fn keys_round_trip() {
 fn a_legacy_org_layout_line_loads_and_is_not_written_back() {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("settings.toml");
-    std::fs::write(&path, "theme = \"dark\"\norg_layout = \"boxes\"\n").unwrap();
+    std::fs::write(
+        &path,
+        "theme = \"dark\"\norg_layout = \"boxes\"\n\n[keys]\norg_layout = \"f8\"\nzoom = \"ctrl+g\"\n",
+    )
+    .unwrap();
     let mut s = load_settings(&path).unwrap();
     s.theme = Theme::Light;
     save_settings(&path, &s).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(!text.contains("org_layout"), "{text}");
     assert!(text.contains("theme = \"light\""), "{text}");
+    assert!(
+        text.contains("zoom = \"ctrl+g\""),
+        "other bindings stay: {text}"
+    );
 }

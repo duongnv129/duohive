@@ -1,10 +1,11 @@
 ---
 source: crates/duohive-tui/src/render/move_tests.rs
+assertion_line: 23
 expression: text
 ---
  DuoHive  ● 0 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ⬢ Duo · Claude · your manager agent ────────┐
-┃▌⬢ Duo  ◦ i nothing needs you ┃│                                              │
+┃▌⬢ Duo  ◦ idle                ┃│                                              │
 ┃ ▾ Payments ───────────────── ┃│    ◦ idle                                    │
 ┃   ▾ Backend                  ┃│                                              │
 ┃    ○ auth-service         1d ┃│                                              │

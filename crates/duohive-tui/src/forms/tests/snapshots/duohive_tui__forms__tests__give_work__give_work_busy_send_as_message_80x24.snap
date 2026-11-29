@@ -4,7 +4,7 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 1 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ──────┐
-┃ ⬢ Duo  ◦ i nothing needs you ┃│                                              │
+┃ ⬢ Duo  ◦ idle                ┃│                                              │
 ┃ ▾ Payments ───────────── ● 1 ┃│    ● working                                 │
 ┃   ▾ Backend                  ┃│                                              │
 ┃    ○ auth-service         1d ┃│                                              │

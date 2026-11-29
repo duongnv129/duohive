@@ -384,3 +384,34 @@ fn an_empty_org_draws_duo_alone() {
     );
     assert!(rows[1].trim_matches(['┃', ' ']).is_empty(), "{rows:#?}");
 }
+
+#[test]
+fn a_click_on_a_notice_scrolled_to_the_top_still_selects_its_agent() {
+    let mut m = tall_model();
+    m.agents.get_mut(&n("pay-qa")).unwrap().notice = Some("notice: untested".to_owned());
+    m.selected = NodeKey::Agent(n("auth-service"));
+    // The wheel left the notice as the first row on screen, its agent's row just above it.
+    let rows = crate::tree::tree_rows(&m, true, false, crate::fixtures::NOW);
+    let notice = rows
+        .iter()
+        .position(|r| r.kind == crate::tree::TreeRowKind::Notice)
+        .unwrap();
+    m.org_scroll = Some((notice, m.selected.clone()));
+    let first = &pane(&m, 80, 24, 32)[0];
+    assert!(first.contains("notice: untested"), "{first}");
+    let at = ratatui::layout::Position { x: 8, y: 2 };
+    let hit = crate::render::org_hit(&m, at).expect("the visible notice belongs to an agent");
+    assert_eq!(hit.key, NodeKey::Agent(n("pay-qa")));
+    assert!(!hit.on_mark);
+}
+
+#[test]
+fn duos_status_is_not_overwritten_in_a_narrow_pane_with_a_long_name() {
+    let mut org = duohive_core::org::Org::blank(duohive_core::cli_kind::CliKind::Claude);
+    org.duo.name = n("coordinator");
+    let m = crate::fixtures::model_for(org);
+    let rows = pane(&m, 80, 24, 32);
+    assert!(rows[0].contains("◦ idle"), "{}", rows[0]);
+    assert!(rows[0].contains("⬢ coordinator"), "{}", rows[0]);
+    assert_eq!(rows[0].chars().count(), 32, "{}", rows[0]);
+}

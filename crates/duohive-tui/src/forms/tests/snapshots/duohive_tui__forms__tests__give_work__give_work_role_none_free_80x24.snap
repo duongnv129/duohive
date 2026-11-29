@@ -4,7 +4,7 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 1 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ◇ Backend · in Payments ────────────────────┐
-┃ ⬢ Duo  ◦ i nothing needs you ┃│ 2 agents · ● 1 working · ◆ 1 waiting         │
+┃ ⬢ Duo  ◦ idle                ┃│ 2 agents · ● 1 working · ◆ 1 waiting         │
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│ Defaults  CLI inherit: Claude Code           │
 ┃▌  ▾ Backend                  ┃│           model inherit: sonnet              │
 ┃    ● auth-service         2m ┃│           worktrees inherit: off             │

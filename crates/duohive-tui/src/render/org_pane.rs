@@ -263,10 +263,10 @@ pub(super) fn hit(l: &Layout, m: &UiModel, replies: bool, at: Position) -> Optio
     let rows = wrap_problems(tree_rows(m, l.compact, replies, m.now), content);
     let skip = top_row(&rows, m, tree_h);
     let under = rows.get(skip + row)?;
+    // The owner of a line under a node may itself be above the first row on screen.
     let key = rows
         .iter()
         .take(skip + row + 1)
-        .skip(skip)
         .rev()
         .find_map(|r| r.key.clone())?;
     let mark_x = usize::from(r.x) + 2 + width(&under.prefix);
@@ -377,10 +377,13 @@ fn draw_duo_row(
 ) {
     let p = &ctx.palette;
     let status = &m.view(&m.org.duo.name).status;
-    let right = width(&row.right);
-    let left = s.width.saturating_sub(right + 1);
+    let word = format!(" {}", status_word(status));
+    // The status (a space, the marker, the glyph and the word) is reserved before the name is
+    // cut; the need-you text then takes what is left, right-aligned, or is dropped.
+    let state_w = 3 + width(&word);
     let head = fg(paint.colour(p.accent_duo)).add_modifier(Modifier::BOLD);
-    let x = put(buf, s.x, s.y, &row.label, left, head);
+    let label = truncate_middle(&row.label, s.width.saturating_sub(state_w).max(1));
+    let x = put(buf, s.x, s.y, &label, s.width, head);
     let x = put(buf, x, s.y, " ", 1, fg(p.fg));
     let mark = marker(status).to_string();
     let x = put(buf, x, s.y, &mark, 1, fg(paint.colour(p.fg)));
@@ -391,25 +394,28 @@ fn draw_duo_row(
         state_color(p, status)
     };
     let x = put(buf, x, s.y, &glyph, 1, fg(state));
-    let word = format!(" {}", status_word(status));
     let used = usize::from(x - s.x);
-    put(
+    let x = put(
         buf,
         x,
         s.y,
         &word,
-        left.saturating_sub(used),
+        s.width.saturating_sub(used),
         fg(paint.colour(p.fg_muted)),
     );
-    let rx = s.x + u16::try_from(s.width.saturating_sub(right)).unwrap_or(0);
-    put(
-        buf,
-        rx,
-        s.y,
-        &row.right,
-        right,
-        fg(paint.colour(p.fg_muted)),
-    );
+    let right = width(&row.right);
+    let used = usize::from(x - s.x);
+    if used + 1 + right <= s.width {
+        let rx = s.x + u16::try_from(s.width - right).unwrap_or(0);
+        put(
+            buf,
+            rx,
+            s.y,
+            &row.right,
+            right,
+            fg(paint.colour(p.fg_muted)),
+        );
+    }
 }
 
 /// A team or role: `▾ name`, its rule (a team and a root role) and its roll-up or `(n)`.

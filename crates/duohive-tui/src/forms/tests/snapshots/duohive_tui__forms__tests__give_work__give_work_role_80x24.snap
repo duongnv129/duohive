@@ -1,10 +1,11 @@
 ---
 source: crates/duohive-tui/src/forms/tests/give_work.rs
+assertion_line: 851
 expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 3 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ◇ Generalist ───────────────────────────────┐
-┃ ⬢ Duo  ◦ i nothing needs you ┃│ 3 agents · ● 2 working                       │
+┃ ⬢ Duo  ◦ idle                ┃│ 3 agents · ● 2 working                       │
 ┃ ▾ Payments ───────────── ● 1 ┃│ Defaults  CLI inherit: Claude Code           │
 ┃   ▾ Backend                  ┃│           model inherit: sonnet              │
 ┃    ○ auth-service         1d ┃│           worktrees inherit: off             │
