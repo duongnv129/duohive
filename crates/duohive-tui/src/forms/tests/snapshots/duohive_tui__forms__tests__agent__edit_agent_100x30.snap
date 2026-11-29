@@ -8,7 +8,7 @@ expression: screen_text(&m)
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
 ┃   ▾ Backend                                    ┃│                                                │
 ┃    ○ aut┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃▌   ● bil│                                                                              │         │
+┃    ● bil│                                                                              │         │
 ┃   ▾ QA  │  Name        [ billing-api_________ ]                                        │         │
 ┃    ○ pay│              rename only while stopped with no worktrees                     │         │
 ┃ ▾ Genera│  CLI        ▌[ inherit: Claude Code ▾ ]                                      │         │

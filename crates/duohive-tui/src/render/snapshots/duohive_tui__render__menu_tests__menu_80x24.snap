@@ -10,7 +10,7 @@ expression: text
 ┃    ○ auth-service         1d ┃│                                              │
 ┃    ○ billing-api  ┌─ pay-qa ──────────┐                                      │
 ┃   ▾ QA            │ Give work   space │                                      │
-┃▌   ○ pay-qa       │ Start       s     │                                      │
+┃    ○ pay-qa       │ Start       s     │                                      │
 ┃ ▾ Generalist ─────│ Resume…     r     │                                      │
 ┃  ○ squad-1        │ Edit        e     │                                      │
 ┃  ○ squad-2        │ New here…   n     │                                      │

@@ -7,7 +7,7 @@ expression: "render_lines(&m, &ctx(), 80, 24).join(\"\\n\")"
 ┃ │                                                                          │ │
 ┃ │  Action                  Key                                             │ │
 ┃ │▌ Give work               s is already Start / stop · rebind that first   │ │
-┃▌│  Start / stop            s                                               │ │
+┃ │  Start / stop            s                                               │ │
 ┃ │  Resume                  r                                               │ │
 ┃ │  New                     n                                               │ │
 ┃ │  Edit                    e                                               │ │

@@ -7,7 +7,7 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃ ⬢ Duo  ◦ idle     2 need you ┃│                                              │
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│    ● working                                 │
 ┃   ▾ Backend                  ┃│                                              │
-┃▌   ● auth-service         2m ┃│                                              │
+┃    ● auth-service         2m ┃│                                              │
 ┃┌─ Worktrees · 5 · removed automatically once merged and clean ──────────────┐│
 ┃│   Agent         Branch                  State                              ││
 ┃│▌  auth-service  duohive/aut…retry-loop  in use                             ││

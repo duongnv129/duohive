@@ -6,7 +6,7 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ◇ Backend · in Payments ──────────────────────────────────────────┐
 ┃ ⬢ Duo  ◦ idle                       2 need you ┃│ 2 agents · ● 1 working · ◆ 1 waiting                               │
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│ Defaults  CLI inherit: Claude Code · model (none)                  │
-┃▌  ▾ Backend                                    ┃│           worktrees inherit: off                                   │
+┃   ▾ Backend                                    ┃│           worktrees inherit: off                                   │
 ┃    ● auth-service   2m  Running go test ./...  ┃│ Prompt    (none)                                                   │
 ┃    ◆ billing-api    4m  Allow edit to api.go?  ┃│                                                                    │
 ┃   ▾ QA                                         ┃│ space give work to this role · e edit                              │

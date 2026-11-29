@@ -6,7 +6,7 @@ expression: "lines.join(\"\\n\")"
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ◇ Backend · in Payments ──────────────────────────────────────────────────────────────────────────────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│ 2 agents · ● 1 working · ◆ 1 waiting                                                                       │
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│ Defaults  CLI inherit: Claude Code · model inherit: sonnet                                                 │
-┃▌  ▾ Backend                                    ┃│           worktrees inherit: off                                                                           │
+┃   ▾ Backend                                    ┃│           worktrees inherit: off                                                                           │
 ┃    ● auth-service   2m                         ┃│ Prompt    API URLs use hyphens. Run make test before done.                                                 │
 ┃    ◆ billing-api    4m                         ┃│                                                                                                            │
 ┃   ▾ QA                                         ┃│ space give work to this role · e edit                                                                      │

@@ -18,7 +18,7 @@ const SPEC_4_1_ORG: [&str; 13] = [
     "┃ ⬢ Duo  ◦ idle                       2 need you ┃",
     "┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃",
     "┃   ▾ Backend                                    ┃",
-    "┃▌   ● auth-service   2m  Running go test ./...  ┃",
+    "┃    ● auth-service   2m  Running go test ./...  ┃",
     "┃    ◆ billing-api    4m  Allow edit to api.go?  ┃",
     "┃   ▾ QA                                         ┃",
     "┃    ○ pay-qa         1d                         ┃",
@@ -76,7 +76,7 @@ fn compact_org_pane_matches_spec() {
             "┃ ⬢ Duo  ◦ idle     2 need you ┃",
             "┃ ▾ Payments ───────── ● 1 ◆ 1 ┃",
             "┃   ▾ Backend                  ┃",
-            "┃▌   ● auth-service         2m ┃",
+            "┃    ● auth-service         2m ┃",
             "┃    ◆ billing-api          4m ┃",
             "┃   ▾ QA                       ┃",
             "┃    ○ pay-qa               1d ┃",
@@ -169,7 +169,7 @@ fn errors_on_rows_match_spec_4_12() {
     let lines = render_lines(&m, &ctx(), 100, 40);
     assert_eq!(
         cols(&lines[2], 50),
-        "┃▌⬢ Duo  ✕ errored             nothing needs you ┃"
+        "┃ ⬢ Duo  ✕ errored             nothing needs you ┃"
     );
     assert_eq!(
         line_under(&lines, "⬢ Duo"),
@@ -211,7 +211,7 @@ fn no_color_keeps_heavy_border_and_bar() {
     );
     let lines = lines_of(&buf);
     assert!(lines[1].starts_with("┏━ Org"));
-    assert!(lines.iter().any(|l| l.starts_with("┃▌   ● auth-service")));
+    assert!(lines.iter().any(|l| l.starts_with("┃    ● auth-service")));
     assert_eq!(
         palette_for(Theme::Auto, false),
         crate::theme::Palette::auto()
@@ -227,7 +227,7 @@ fn spinner_animates_only_without_reduce_motion() {
     let row = |c: &RenderCtx| -> String {
         render_lines(&spec_model(), c, 100, 30)
             .into_iter()
-            .find(|l| l.starts_with("┃▌") && l.contains("auth-service"))
+            .find(|l| l.starts_with("┃") && l.contains("auth-service"))
             .unwrap()
     };
     let mut c = ctx();

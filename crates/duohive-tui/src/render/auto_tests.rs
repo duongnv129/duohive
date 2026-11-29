@@ -104,14 +104,14 @@ fn auto_muted_and_borders_are_dim() {
 }
 
 #[test]
-fn auto_selected_row_is_bar_and_bold() {
+fn auto_selected_row_is_bold() {
     let mut m = spec_model();
     m.focus.pane = Pane::Org;
     let buf = render_buffer(&m, &auto_ctx(), 160, 48);
     let lines = crate::fixtures::lines_of(&buf);
     let y = lines
         .iter()
-        .position(|l| l.contains("▌") && l.contains("auth-service"))
+        .position(|l| l.starts_with("┃") && l.contains("● auth-service"))
         .unwrap();
     let y = u16::try_from(y).unwrap();
     let x = u16::try_from(

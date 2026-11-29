@@ -4,7 +4,7 @@ expression: "lines.join(\"\\n\")"
 ---
  DuoHive   6 agents · ● 2 working · ◆ 2 need you · ? help                                                                                                       
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ ⬢ Duo · OpenCode · your manager agent ────────────────────────────────────────────────────────────────────┐
-┃▌⬢ Duo  ◆ waiting                    2 need you ┃│ opencode wants to run: gh pr list --state open                                                             │
+┃ ⬢ Duo  ◆ waiting                    2 need you ┃│ opencode wants to run: gh pr list --state open                                                             │
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│ Allow? (y) yes  (n) no                                                                                     │
 ┃   ▾ Backend                                    ┃│                                                                                                            │
 ┃    ● auth-service   2m  Running go test ./...  ┃│                                                                                                            │

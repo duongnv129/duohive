@@ -11,7 +11,7 @@ expression: "lines.join(\"\\n\")"
 ┃    ● billing-api          2m ┃│ Prompt    (none)                             │
 ┃   ▾ QA                       ┃│                                              │
 ┃    ○ pay-qa               1d ┃│ space give work to this role · e edit        │
-┃▌┌─ Give work · role Generalist (1 of 3 free) ──────────────────────────────┐ │
+┃ ┌─ Give work · role Generalist (1 of 3 free) ──────────────────────────────┐ │
 ┃ │ Task     [ Fix the flaky date test in billing/time_test.go____________ ] │ │
 ┃ │ Goes to  ▌squad-2 (finished 3m)          ↑↓ pick another                 │ │
 ┃ │ Run      in ~/code/my-app, as the next turn of squad-2's session         │ │

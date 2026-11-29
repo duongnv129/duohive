@@ -10,7 +10,7 @@ expression: t
 ┃    ● auth-service         2m ┃│                                              │
 ┃    ◆ billing-api          4m ┃│                                              │
 ┃ ┌─ Resume pay-qa (1 of 1) ─────────────────────────────────────────────────┐ │
-┃▌│ ⌕ Search…                                                                │ │
+┃ │ ⌕ Search…                                                                │ │
 ┃ │                                                                          │ │
 ┃ │ ▌ Long one                                                               │ │
 ┃ │   3 minutes ago · feat… · in use by squad-holder1 · may be open elsewhere│ │

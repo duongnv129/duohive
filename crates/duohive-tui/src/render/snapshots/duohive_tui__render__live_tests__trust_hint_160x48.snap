@@ -8,7 +8,7 @@ expression: "lines.join(\"\\n\")"
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃│                                                                                                            │
 ┃   ▾ Backend                                    ┃│  ❯ No, exit                                                                                                │
 ┃    ● auth-service   2m  Running go test ./...  ┃│    Yes, I trust this folder                                                                                │
-┃▌   ◆ billing-api    4m  Allow edit to api.go?  ┃│                                                                                                            │
+┃    ◆ billing-api    4m  Allow edit to api.go?  ┃│                                                                                                            │
 ┃   ▾ QA                                         ┃│  Enter to confirm · Esc to cancel                                                                          │
 ┃    ○ pay-qa         1d                         ┃│                                                                                                            │
 ┃ ▾ Generalist ──────────────────────── ~● 1 ◷ 1 ┃│                                                                                                            │

@@ -8,7 +8,7 @@ expression: "lines.join(\"\\n\")"
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│ reated or one you trust?                     │
 ┃   ▾ Backend                  ┃│                                              │
 ┃    ● auth-service         2m ┃│  ❯ No, exit                                  │
-┃▌   ◆ billing-api          4m ┃│    Yes, I trust this folder                  │
+┃    ◆ billing-api          4m ┃│    Yes, I trust this folder                  │
 ┃   ▾ QA                       ┃│                                              │
 ┃    ○ pay-qa               1d ┃│  Enter to confirm · Esc to cancel            │
 ┃ ▾ Generalist ────── ~● 1 ◷ 1 ┃│                                              │

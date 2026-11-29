@@ -10,7 +10,7 @@ expression: "text(&empty, 80, 24)"
 ┃    ● auth-service         2m ┃│                                              │
 ┃    ◆ billing-api          4m ┃│                                              │
 ┃   ▾ QA                       ┃│                                              │
-┃▌   ○ pay-qa              30m ┃│                                              │
+┃    ○ pay-qa              30m ┃│                                              │
 ┃ ┌─ Resume pay-qa ──────────────────────────────────────────────────────────┐ │
 ┃ │                                                                          │ │
 ┃ │ No Claude Code sessions for its directory                                │ │

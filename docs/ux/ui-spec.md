@@ -51,7 +51,6 @@ Each state has a glyph and a word, so it reads without colour. In the org tree (
 | (none) | Agent: just its name |
 | `▾` `▸` | Unfolded / folded group. Used for folding only |
 | `───` | The rule after a team's or top-level role's name, filling the row up to its roll-up: the divider between teams (§4.1.5) |
-| `▌` | The selected row of the org pane: a bar in its team's hue, plus a wash across the row (§4.1.5) |
 | `✉ 1` | Messages waiting for this agent |
 
 - **Focused pane:** always drawn with a heavy border (`┏━┓`); other panes use a light one (`┌─┐`). Both are `border`; the focused pane's title takes the accent (`border.focus`), which is added, never relied on.
@@ -67,7 +66,7 @@ The screen exists to show the agents' code, so DuoHive's own chrome stays quiet:
 
 There are three themes:
 
-- **`auto`, the default, follows the terminal.** DuoHive paints no background: the screen, the focused pane and the selected row show the terminal's own background, and text is the terminal's own foreground. The other tokens are the terminal's ANSI colours, so the terminal's theme decides their exact shades and DuoHive never clashes with it. The selected row is its `▌` bar and bold text, with no background.
+- **`auto`, the default, follows the terminal.** DuoHive paints no background: the screen, the focused pane and the selected row show the terminal's own background, and text is the terminal's own foreground. The other tokens are the terminal's ANSI colours, so the terminal's theme decides their exact shades and DuoHive never clashes with it. The selected row is its bold text, with no background.
 - **`dark` and `light`** paint their own palettes. Every text token meets 4.5:1 on `bg` and `selection` in both (§6 lists the ratios).
 
 | Token | Use | `auto` (default) | `dark` | `light` |
@@ -82,7 +81,7 @@ There are three themes:
 | `status.error` | ✕ glyph, error lines, the `org.toml` banner | ANSI red | #E07A7A | #A8323A |
 | Duo (tree row at either size, chat title) | ⬢ and Duo's name | bold `fg` | bold `fg` | bold `fg` |
 | `manager` | The wash behind Duo's selected row (§4.1.5) | terminal foreground | #EDE6D6 | #5C5646 |
-| `selection` | Selected row background in lists other than the org pane (the org pane uses the hue washes below) | none: `▌` and bold | #1F2430 | #ECEFF5 |
+| `selection` | Selected row background in lists other than the org pane (the org pane uses the hue washes below) | none: bold | #1F2430 | #ECEFF5 |
 
 **Team hues.** A team, or a role directly under Duo, has one hue from this palette, and the roles inside a team use their team's. The teams and the roles directly under Duo (the *siblings*) take the colours in turn, teams first and each kind in file order: the first takes `teal`, the next `violet`, then `slate`, then `orchid`, and the fifth wraps to `teal` again. A new team or top-level role takes the first colour no sibling uses, or, when all four are used, the colour at index `n` of the palette, counted round from `teal`, where `n` is the number of siblings it joins (the fifth sibling takes `teal`, the sixth `violet`, and so on round the palette, wherever it sorts). `org.toml` can set one (`color`, TD §7). Every use of a hue is derived from it:
 
@@ -90,7 +89,7 @@ There are three themes:
 |---|---|
 | Name (a team's or a role's) and its `▾` `▸` mark | the hue, bold |
 | Rule after a team's or top-level role's name | the hue at 65% over `bg` (never relied on: the name and the roll-up say the same) |
-| Selected row (§4.1.5; an agent's, a team's, a role's or Duo's) | `▌` in the hue and the hue at 30% over `bg` across the row (Duo's row: `manager` at 26%). The name is bold (white on `dark`; Duo's is bold `fg`) and the glyph and every other text on it is `fg`, never the hue, `fg.muted` or a status colour: they would fall below 4.5:1 on the wash (§6) |
+| Selected row (§4.1.5; an agent's, a team's, a role's or Duo's) | The hue at 30% over `bg` across the row (Duo's row: `manager` at 26%). The name is bold (white on `dark`; Duo's is bold `fg`) and the glyph and every other text on it is `fg`, never the hue, `fg.muted` or a status colour: they would fall below 4.5:1 on the wash (§6) |
 | Typing row | the hue as background and `bg` as text, the state icon included: the glyph keeps its shape but takes the row's text colour, with no cell of its own |
 
 | Hue | `dark` | `light` | `auto` (the terminal's colour, and reverse video for solid rows) |
@@ -100,7 +99,7 @@ There are three themes:
 | `slate` | #8b93a7 | #4F566B | `fg.muted` |
 | `orchid` | #d48ac0 | #9B3F86 | ANSI bright magenta |
 
-Under `auto` DuoHive paints no background, so the 65% rule, the wash and the white text on a hue are not available: a rule is the hue's ANSI colour, the wash is dropped (the bar and the bold name remain), and a solid row is the colour reversed.
+Under `auto` DuoHive paints no background, so the 65% rule, the wash and the white text on a hue are not available: a rule is the hue's ANSI colour, the wash is dropped (the bold name remains), and a solid row is the colour reversed.
 
 **The Manager colour.** Duo is not a team, so it takes no team hue: it has its own warm neutral, `manager`, `#EDE6D6` (ivory) on `dark` and `#5C5646` on `light`, and the terminal's foreground under `auto`. It is used for one thing: the wash behind Duo's selected row (26%). It is kept apart from the status colours, so ivory never reads as amber.
 
@@ -136,7 +135,7 @@ Below 80×24, DuoHive shows only "Make the window at least 80×24" and the curre
 
 - **Shrink order:** on a small terminal, the agent pane loses detail first; below 100 columns the org pane narrows to 32 columns and its rows lose the last reply (it is the first thing to go; the glyph, name, `✉` and time stay). Needs you and the chat input never go.
 - **Focus:** the focused pane has a heavy border and is named in the footer. `tab` moves focus: org → Needs you → agent → chat.
-- **Padding:** 1 cell inside every pane border. In the org tree the selected-row bar `▌` sits in that cell.
+- **Padding:** 1 cell inside every pane border. In the org tree that cell is part of the selected row's wash.
 - **Resizing:** drag the chat pane's top edge, or use `ctrl+↑` / `ctrl+↓`.
 
 ## 4. Screens
@@ -151,7 +150,7 @@ Five agents plus Duo, drawn in the `dark` theme. The agent pane has focus (Typin
 │ ⬢ Duo  ◦ idle                       2 need you │┃  > add exponential backoff to the retry loop, max 5 attempts       ┃
 │ ▾ Payments ─────────────────────────── ● 1 ◆ 1 │┃                                                                    ┃
 │   ▾ Backend                                    │┃  ● I'll add backoff in retry/loop.go and cover it with tests.      ┃
-│▌   ● auth-service ✉1   2m  Running go test ./… │┃                                                                    ┃
+│    ● auth-service ✉1   2m  Running go test ./… │┃                                                                    ┃
 │    ◆ billing-api       4m  Allow edit to api.… │┃  ● Update(internal/retry/loop.go)                                  ┃
 │   ▾ QA                                         │┃    ⎿  Added 14 lines, removed 3 lines                              ┃
 │    ○ pay-qa            1d                      │┃                                                                    ┃
@@ -206,7 +205,7 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
 ┃ ⬢ Duo  ◦ idle     2 need you ┃│ ✓ go test ./... (14 passed)                  │
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│ ✓ Ready for review                           │
 ┃   ▾ Backend                  ┃│                                              │
-┃▌   ● auth-service ✉1      2m ┃│ ❯                                            │
+┃    ● auth-service ✉1      2m ┃│ ❯                                            │
 ┃    ◆ billing-api          4m ┃│                                              │
 ┃   ▸ QA (1)                   ┃│                                              │
 ┃ ▾ Generalist ────── ~● 1 ◷ 1 ┃│                                              │
@@ -395,7 +394,7 @@ The org is a hierarchy, and the pane draws it as a tree you fold: one line per t
 │ ⬢ Duo  ◦ idle                       2 need you │
 │ ▾ Payments ─────────────────────────── ● 1 ◆ 1 │
 │   ▾ Backend                                    │
-│▌   ● auth-service ✉1   2m  Running go test ./… │
+│    ● auth-service ✉1   2m  Running go test ./… │
 │    ◆ billing-api       4m  Allow edit to api.… │
 │   ▾ QA                                         │
 │    ○ pay-qa            1d                      │
@@ -413,9 +412,9 @@ The org is a hierarchy, and the pane draws it as a tree you fold: one line per t
   - **A role** inside a team is `▾ Backend`, indented 2, the name bold in the team's hue, with no rule and no roll-up (its team's covers it) while it is unfolded; folded (`▸ QA`) it shows its own roll-up, or its agent count `(1)`, at the right edge. A **role directly under Duo** is drawn like a team: at the left edge, with a rule and a roll-up, and its own hue.
   - **An agent** is indented to put its state glyph (with a `~` before it when the state is read from the screen) one cell right of its role's fold mark, then its name (cut in the middle with `…` when too long, §2.4), `✉ n` when messages wait, the time in that state right-aligned in 4 cells (`2m`, `1h`, `1d`), and the last reply in `fg.muted` filling the rest of the row, without quotes and cut with `…`. The name and the `✉ n` share a column as wide as the longest of them among the visible agents (at most 18 cells), so the times and replies line up. The reply is left out when the last-reply setting `v` is off (§4.11), always in the 32-column pane (§3), when fewer than 8 cells are left for it, when the agent has no reply, and when the agent has a problem.
   - **A problem** (an error, a missing directory, a failed worktree) or a notice (an untested CLI version) is a line under the agent's row, indented under its name, in `status.error` (`fg.muted` for a notice), wrapped at the pane's edge onto up to three lines with the last cut by `…` so the fix hint is kept (§4.12). It is there whether or not the agent is selected, so selecting never moves a row.
-- **Selection.** One row is selected at a time, and every level has the same single signal: a `▌` bar in the padding cell in the row's hue, a **wash** across the row (30% of the hue; Duo's row `manager` at 26%), the name in bold (white on `dark`, `fg` on `light`) and every other text on the row in `fg`: never the hue, `fg.muted` or a status colour, which would fall below 4.5:1 on the wash (§6). A selected row is still one line, so nothing below it moves.
-- **Typing.** The row of the agent you are typing into (or Duo's) is **solid**: the hue as the background (on `dark`, the hue at 45% over `bg`, and `manager` at 30% for Duo, so white keeps 4.5:1) and **white** as the text, the `▌` and the state glyph in white too (the glyph's shape still says the state), and the agent pane takes the heavy border. It is the only solid row on the screen, so you can see where your keystrokes go.
-- **Without colour:** the solid row is reverse video; the `▌` bar and the bold name always show. Under `auto` the washes are not painted (§2.3), leaving those.
+- **Selection.** One row is selected at a time, and every level has the same signal: a **wash** across the row (30% of the hue; Duo's row `manager` at 26%), the name in bold (white on `dark`, `fg` on `light`) and every other text on the row in `fg`: never the hue, `fg.muted` or a status colour, which would fall below 4.5:1 on the wash (§6). A selected row is still one line, so nothing below it moves.
+- **Typing.** The row of the agent you are typing into (or Duo's) is **solid**: the hue as the background (on `dark`, the hue at 45% over `bg`, and `manager` at 30% for Duo, so white keeps 4.5:1) and **white** as the text, the state glyph in white too (the glyph's shape still says the state), and the agent pane takes the heavy border. It is the only solid row on the screen, so you can see where your keystrokes go.
+- **Without colour:** the solid row is reverse video; the bold name always shows. Under `auto` the washes are not painted (§2.3), leaving the bold name alone.
 - **Folding:** `enter` on a team or role folds and unfolds it. `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks). A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
 - **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32.
 - **Filter, drag and drop and the right-click menu** work on the rows as before (§4.1.1, §4.4.2).
@@ -1235,7 +1234,7 @@ Not in v1; built for v1.1 on the branch `feat/resume-session`, not released, wit
 ## 6. Accessibility
 
 - **State without colour:** every state has a glyph, and its word shows in the Needs you reason and in help (§2.1); `~` is a glyph, not a dimmed colour. Colour-blind safety is tested by the rule that no state is shown by colour alone. A team hue never carries a state.
-- **Monochrome (`NO_COLOR`):** the focused pane keeps its heavy border; a selected row keeps its `▌` bar and bold name, and the typing row stays solid as reverse video.
+- **Monochrome (`NO_COLOR`):** the focused pane keeps its heavy border; a selected row keeps its bold name, and the typing row stays solid as reverse video.
 - **Contrast:** under `auto`, the terminal's theme sets every colour, so its contrast is the terminal theme's; `dim` and the ANSI colours are what terminal themes are designed to keep readable. For `dark` and `light`, computed with the WCAG formula; the lowest ratio of each text token across `bg` and `selection` (`status.working` and Duo are `fg`):
 
 | Token | Dark | Light |
