@@ -29,6 +29,9 @@ const REPLY_MIN: usize = 8;
 const REPLY_GAP: usize = 2;
 /// The rule between a team's name and its roll-up, as a share of the hue over `bg`.
 const RULE_PERCENT: u8 = 65;
+/// On `dark`, the typed row's background: the hue's share over `bg` (Duo's `manager` is lighter).
+const TYPED_TEAM: u8 = 45;
+const TYPED_DUO: u8 = 30;
 
 /// Where one tree row goes.
 struct Slot {
@@ -134,9 +137,17 @@ impl Paint {
         let bar = hue.unwrap_or(p.fg);
         let fill_hue = hue.unwrap_or(p.fg);
         if typed {
-            // The whole row solid in its hue with `bg` text; reverse video without colour.
+            // The whole row solid with white text: the hue itself on `light`, the hue deepened
+            // over `bg` on `dark` (Duo's lighter `manager` deeper still) so white holds 4.5:1;
+            // reverse video without colour.
+            let white = Color::Rgb(255, 255, 255);
             let (fill, text) = if paints {
-                (Style::default().bg(fill_hue), p.bg)
+                let bg = match (p.look, key) {
+                    (Look::Dark, Some(NodeKey::Duo) | None) => p.tint_with(fill_hue, TYPED_DUO),
+                    (Look::Dark, _) => p.tint_with(fill_hue, TYPED_TEAM),
+                    _ => fill_hue,
+                };
+                (Style::default().bg(bg), white)
             } else {
                 (Style::default().add_modifier(Modifier::REVERSED), fill_hue)
             };

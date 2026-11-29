@@ -204,7 +204,8 @@ fn the_typed_row_is_the_only_solid_row() {
     m.focus.agent_mode = AgentMode::Typing;
     let buf = render_buffer(&m, &ctx(), 100, 30);
     let lines = lines_of(&buf);
-    let solid = Palette::dark().hue(TeamColour::Teal);
+    let p = Palette::dark();
+    let solid = p.tint_with(p.hue(TeamColour::Teal), 45);
     let y = find_row(&lines[2..], "auth-service") + 2;
     for c in org_cells(&buf, y) {
         assert_eq!(c.bg, solid);

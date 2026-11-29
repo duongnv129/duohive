@@ -289,6 +289,18 @@ mod tokens {
     }
 
     #[test]
+    fn white_on_the_typed_row_meets_4_5() {
+        for c in TeamColour::ALL {
+            let deep = dark().tint_with(dark().hue(c), 45);
+            assert!(contrast(WHITE, deep) >= 4.5, "dark {c:?}");
+            assert!(contrast(WHITE, light().hue(c)) >= 4.5, "light {c:?}");
+        }
+        let duo = dark().tint_with(dark().manager, 30);
+        assert!(contrast(WHITE, duo) >= 4.5, "dark Duo");
+        assert!(contrast(WHITE, light().manager) >= 4.5, "light Duo");
+    }
+
+    #[test]
     fn blends_round_to_nearest_with_ties_up() {
         // 50% of black over white is 127.5, which rounds up to 128.
         let p = Palette {
@@ -485,7 +497,7 @@ mod tree_hue {
     }
 
     #[test]
-    fn the_row_typed_into_is_solid_in_its_hue_with_bg_text() {
+    fn the_row_typed_into_is_solid_with_white_text() {
         for theme in [Theme::Dark, Theme::Light] {
             let p = palette_for(theme, false);
             let mut m = spec_model();
@@ -493,19 +505,25 @@ mod tree_hue {
             m.focus.agent_mode = AgentMode::Typing;
             let buf = render_buffer(&m, &ctx_for(theme), 160, 48);
             let teal = p.hue(TeamColour::Teal);
+            let solid = if theme == Theme::Dark {
+                p.tint_with(teal, 45)
+            } else {
+                teal
+            };
+            let white = Color::Rgb(255, 255, 255);
             for c in row_cells(&buf, "● auth-service") {
-                assert_eq!(c.bg, teal, "{theme:?}");
+                assert_eq!(c.bg, solid, "{theme:?}");
             }
             let bar = cell_at(&buf, "● auth-service", "▌");
-            assert_eq!(bar.fg, p.bg, "{theme:?}");
+            assert_eq!(bar.fg, white, "{theme:?}");
             let glyph = cell_at(&buf, "● auth-service", "●");
-            assert_eq!(glyph.fg, p.bg, "{theme:?}");
+            assert_eq!(glyph.fg, white, "{theme:?}");
             let name = cell_at(&buf, "● auth-service", "auth-service");
-            assert_eq!(name.fg, p.bg, "{theme:?}");
+            assert_eq!(name.fg, white, "{theme:?}");
             assert!(name.modifier.contains(Modifier::BOLD), "{theme:?}");
             // The row above is not solid: only the typed row is.
             let above = cell_at(&buf, "▾ Backend", "Backend");
-            assert_ne!(above.bg, teal, "{theme:?}");
+            assert_ne!(above.bg, solid, "{theme:?}");
         }
     }
 
