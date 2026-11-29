@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Changed
 
 - The org pane is **one inline tree** at every size: a line per team, role and agent, folded with `▾` `▸`, with no boxes and no connector lines. A team's name is followed by a rule in its colour and its roll-up; an agent's row is its state glyph, name, `✉n`, the time in that state and its last reply, so you read the whole org without opening an agent. A problem or a notice is a line under the agent's row, wrapped to three lines, whether or not the agent is selected, so selecting never moves a row. The row you type into is solid in its colour.
+- `ctrl+q` in Typing mode now moves focus to the org pane with the agent still selected, so `↑` `↓` pick another agent at once (zoomed, focus stays in the zoomed pane).
 - `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` folds and unfolds it; a click elsewhere only selects.
 - The last reply shows at 50 columns (100×30 and up); the 32-column pane keeps the glyph, name and time. The Settings row reads `Last reply`, its right-click row `Hide reply` / `Show reply`, and Settings' Org note reads `e on the Duo row (Edit org)`.
 - A `settings.toml` that has an `org_layout` line from a build that offered an Org layout setting still loads; the line is ignored and not written back, and so is an `org_layout` key binding.

@@ -74,9 +74,35 @@ fn typing_forwards_every_key_but_ctrl_q() {
     let ctrl_q = with(KeyCode::Char('q'), KeyModifiers::CONTROL);
     assert_eq!(press(&mut m, ctrl_q), []);
     assert_eq!(m.focus.agent_mode, AgentMode::Selected);
-    assert_eq!(m.focus.pane, Pane::Agent);
+    assert_eq!(
+        m.focus.pane,
+        Pane::Org,
+        "ctrl+q hands focus to the org pane"
+    );
     // In Selected mode `q` quits again.
     assert_eq!(press(&mut m, plain(KeyCode::Char('q'))), [UiEffect::Quit]);
+}
+
+#[test]
+fn ctrl_q_keeps_the_agent_selected_and_the_arrows_move_the_selection() {
+    let ctrl_q = with(KeyCode::Char('q'), KeyModifiers::CONTROL);
+    let mut m = typing();
+    press(&mut m, ctrl_q);
+    assert_eq!(m.focus.pane, Pane::Org);
+    assert_eq!(m.selected, NodeKey::Agent(n("auth-service")));
+    press(&mut m, plain(KeyCode::Down));
+    assert_eq!(m.selected, NodeKey::Agent(n("billing-api")));
+    press(&mut m, plain(KeyCode::Up));
+    assert_eq!(m.selected, NodeKey::Agent(n("auth-service")));
+}
+
+#[test]
+fn ctrl_q_while_zoomed_stays_in_the_zoomed_pane() {
+    let mut m = typing();
+    m.zoomed = true;
+    press(&mut m, with(KeyCode::Char('q'), KeyModifiers::CONTROL));
+    assert_eq!(m.focus.agent_mode, AgentMode::Selected);
+    assert_eq!(m.focus.pane, Pane::Agent, "the org pane is not on screen");
 }
 
 #[test]

@@ -259,16 +259,16 @@ The agent pane has two modes.
 
 | Mode | Enter / leave | Keys |
 |---|---|---|
-| **Selected** | The pane has focus without typing: reached with `tab`, with `ctrl+q` from Typing, by a click on any agent's row (org pane or Needs you; the pane clicked keeps focus), and by a click or `enter` on a stopped or errored agent | DuoHive's keys work: `z` zoom, `tab`, `space` Give work, `PgUp` / `PgDn` or the wheel scroll the agent's scrollback, `enter` starts typing (not for a stopped or errored agent), `esc` goes back to the org pane |
-| **Typing** | `enter` in the pane, `enter` on a running agent's row, or one click inside the pane while it shows a running agent starts it; `ctrl+q` leaves it (a click on an agent's row only selects it, so `↑` `↓` keep moving the selection) | Every key goes to the agent, `ctrl+c` included (it interrupts the agent), except while scrolled back (below). The wheel still scrolls. The title shows `TYPING` and the border is heavy |
+| **Selected** | The pane has focus without typing: reached with `tab`, by a click on any agent's row (org pane or Needs you; the pane clicked keeps focus), and by a click or `enter` on a stopped or errored agent | DuoHive's keys work: `z` zoom, `tab`, `space` Give work, `PgUp` / `PgDn` or the wheel scroll the agent's scrollback, `enter` starts typing (not for a stopped or errored agent), `esc` goes back to the org pane |
+| **Typing** | `enter` in the pane, `enter` on a running agent's row, or one click inside the pane while it shows a running agent starts it; `ctrl+q` leaves it and moves focus to the org pane with the agent still selected, so `↑` `↓` pick another agent (a click on an agent's row only selects it, so `↑` `↓` keep moving the selection) | Every key goes to the agent, `ctrl+c` included (it interrupts the agent), except while scrolled back (below). The wheel still scrolls. The title shows `TYPING` and the border is heavy |
 
-To zoom while typing, press `ctrl+q`, then `z`.
+To zoom while typing, press `ctrl+q`, then `z`. Zoomed, `ctrl+q` stops typing and keeps focus in the zoomed pane, since the org pane is not on screen.
 
 **Scrolling back:** the wheel (a touchpad's two-finger scroll) goes to the pane under the pointer, without moving focus or changing mode.
 
 - **When the agent's CLI turns on mouse reporting** (Claude Code full-screen does), the wheel and `PgUp` / `PgDn` go to the agent, in Selected and Typing modes alike, and the CLI scrolls its own view. DuoHive takes no snapshot of it.
 - **Otherwise,** the wheel, or `PgUp` in Selected mode, freezes a snapshot of the agent's scrollback (up to 2 000 lines), 3 lines per wheel tick, and the title gains `· scrolled`; the agent keeps running. `PgDn` or the wheel past the bottom, or `enter` to type, returns to the live terminal.
-- **Scrolled while typing** (snapshot only): Typing stays, and the title reads `· TYPING · scrolled`. `PgUp` / `PgDn` page the snapshot, `ctrl+q` leaves Typing and stays scrolled, the wheel or `PgDn` past the bottom returns to live (Typing stays), and any other key returns to live and goes to the agent.
+- **Scrolled while typing** (snapshot only): Typing stays, and the title reads `· TYPING · scrolled`. `PgUp` / `PgDn` page the snapshot, `ctrl+q` leaves Typing (focus to the org pane) and the pane stays scrolled, the wheel or `PgDn` past the bottom returns to live (Typing stays), and any other key returns to live and goes to the agent.
 - **A stopped agent, or one not shown live yet:** the wheel does nothing. A horizontal wheel does nothing anywhere.
 
 **Right-click and drag in Typing mode** are ignored (P4-Q4's default); the wheel and clicks are as below.
