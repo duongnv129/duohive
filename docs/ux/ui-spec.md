@@ -41,7 +41,7 @@ Each state has a glyph and a word, so it reads without colour. In the org tree (
 
 - **Duo:** goes straight to idle after a turn; it is never shown as finished.
 - **Working spinner:** the `●` cycles `◐◓◑◒` at 4 frames a second, only on rows on screen. The word stays fixed. With **Reduce motion** on (Settings), it stays `●`. Mock-ups draw the static `●`.
-- **State cell:** in the org tree (§4.1.5) the `~` marker (or a space) and the glyph lead the row and the time follows the name, right-aligned in 4 cells (`2m`, `4h`, `3d`). A Needs you row (§4.1.3) keeps the word: marker, glyph, the word padded to 9 cells, then the time (`● working    2m`).
+- **State cell:** in the org tree (§4.1.5) the `~` marker (or a space) and the glyph lead the row and the time follows the name, right-aligned in 4 cells (`2m`, `4h`, `3d`). A Needs you row (§4.1.3) keeps the word: glyph, name, the word padded to 9 cells, then the time (`billing-api  waiting    4m`).
 
 ### 2.2 Tree glyphs
 
@@ -52,7 +52,7 @@ Each state has a glyph and a word, so it reads without colour. In the org tree (
 | `▾` `▸` | Unfolded / folded group. Used for folding only |
 | `───` | The rule after a team's or top-level role's name, filling the row up to its roll-up: the divider between teams (§4.1.5) |
 | `▌` | The selected row of the org pane: a bar in its team's hue, plus a wash across the row (§4.1.5) |
-| `✉ 1` | Messages waiting for this agent |
+| `✉1` | Messages waiting for this agent |
 
 - **Focused pane:** always drawn with a heavy border (`┏━┓`); other panes use a light one (`┌─┐`). Both are `border`; the focused pane's title takes the accent (`border.focus`), which is added, never relied on.
 
@@ -91,7 +91,7 @@ There are three themes:
 | Name (a team's or a role's) and its `▾` `▸` mark | the hue, bold |
 | Rule after a team's or top-level role's name | the hue at 65% over `bg` (never relied on: the name and the roll-up say the same) |
 | Selected row (§4.1.5; an agent's, a team's, a role's or Duo's) | `▌` in the hue and the hue at 30% over `bg` across the row (Duo's row: `manager` at 26%). The name is bold (white on `dark`; Duo's is bold `fg`) and the glyph and every other text on it is `fg`, never the hue, `fg.muted` or a status colour: they would fall below 4.5:1 on the wash (§6) |
-| Typing row | the hue as background and `bg` as text, the state icon included: the glyph keeps its shape but takes the row's text colour, with no cell of its own |
+| Typing row | white text on the hue (on `dark` the hue deepened to 45% over `bg`, Duo's `manager` to 30%, so white keeps 4.5:1; on `light` the hue itself), the state glyph included: it keeps its shape but takes the white, with no cell of its own |
 
 | Hue | `dark` | `light` | `auto` (the terminal's colour, and reverse video for solid rows) |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Below 80×24, DuoHive shows only "Make the window at least 80×24" and the curre
 Five agents plus Duo, drawn in the `dark` theme. The agent pane has focus (Typing), and auth-service is the agent being typed into. The org pane is the org tree (§4.1.5): Duo's row, then a line per team, role and agent, each agent with its state, time and last reply on its own line.
 
 ```
- DuoHive   5 agents · ● 2 working · ◆ 2 need you                                                                  ? help
+ DuoHive   5 agents · ● 2 working · ◆ 2 need you
 ┌─ Org ──────────────────────────────────────────┐┏━ auth-service · Claude · worktree retry-loop · TYPING ━━━━━━━━━━━━━┓
 │ ⬢ Duo  ◦ idle                       2 need you │┃  > add exponential backoff to the retry loop, max 5 attempts       ┃
 │ ▾ Payments ─────────────────────────── ● 1 ◆ 1 │┃                                                                    ┃
@@ -172,8 +172,8 @@ Five agents plus Duo, drawn in the `dark` theme. The agent pane has focus (Typin
 │                                                │┃                                                                    ┃
 │                                                │┃                                                                    ┃
 ├─ Needs you (2) ────────────────────────────────┤┃                                                                    ┃
-│ ◆ billing-api  waiting   4m  Allow edit to a…  │┃ ❯ now add jitter█                                                  ┃
-│ ◆ Duo  approval  1m  Add pay-web               │┃ ctrl+q stop typing · z zoom · PgUp/PgDn scroll                     ┃
+│ ◆ billing-api  waiting    4m  "Allow edit to…" │┃ ❯ now add jitter█                                                  ┃
+│ ◆ Duo          approval   2m  Add pay-web      │┃                                                                    ┃
 └────────────────────────────────────────────────┘┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ┌─ ⬢ Duo · ◦ idle ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ 10:05 you   what's blocking the Payments team?                                                                       │
@@ -191,7 +191,7 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
   - clicking a count filters the tree to that state (same as `f`);
   - `? help` opens the key map.
 - **Org pane:**
-  - **the org tree** (§4.1.5): Duo's row, then a line per team, role and agent, folded with `▾` `▸`. An agent's row is its state glyph, name, `✉ n`, the time in that state and, while there is room and the last-reply setting is on, its last reply; selecting a row never changes the height of any row (Needs you carries the reasons);
+  - **the org tree** (§4.1.5): Duo's row, then a line per team, role and agent, folded with `▾` `▸`. An agent's row is its state glyph, name, `✉n`, the time in that state and, while there is room and the last-reply setting is on, its last reply; selecting a row never changes the height of any row (Needs you carries the reasons);
   - **roll-ups** on every team's and top-level role's line, and on a folded role's, with a non-zero working or attention count (attention = waiting `◆`, quiet `◷` or errored `✕`; `● 1 ◆ 1`); a `~` leads the roll-up when any counted state is read from the screen (`~● 1 ◷ 1`);
   - **Needs you** is pinned at the bottom of the pane (§4.1.3).
 - **Agent pane:** the selected node's content (§4.1.2).
@@ -201,7 +201,7 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
 **Narrow layout (80×24):** the pane is 32 columns and draws the same tree, without last replies (no room), and the chat shrinks to 4 rows. Duo's row, the rules, the hues and the selection are as at 50 columns.
 
 ```
- DuoHive  ● 2 · ◆ 2                                                     ? help 
+ DuoHive  ● 2 · ◆ 2 · ? help
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ──────────────────────┐
 ┃ ⬢ Duo  ◦ idle     2 need you ┃│ ✓ go test ./... (14 passed)                  │
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│ ✓ Ready for review                           │
@@ -221,7 +221,7 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
 │ 10:05 Duo  billing-api is waiting on approval.                               │
 │ ❯ _                                                                          │
 └──────────────────────────────────────────────────────────────────────────────┘
- tab pane · ↑↓ move · enter type · space give work · ? help
+ tab pane · ↑↓ move · enter type · space give work
 ```
 
 #### 4.1.1 Filter
@@ -236,18 +236,18 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
 At 80×24 the header uses the compact counts (§4.1) and the chip:
 
 ```
- DuoHive  ● 2 · ◆ 2   filter ◆                ? help
+ DuoHive  ● 2 · ◆ 2 · filtered: ◆ · ? help
 ```
 
 ```
- DuoHive   6 agents · ● 2 working · ◆ 2 need you   filtered: ◆ · esc clears                 ? help 
+ DuoHive   6 agents · ● 2 working · ◆ 2 need you   filtered: ◆ · esc clears · ? help
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ ⬢ Duo  ◦ idle                       2 need you ┃
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃
 ┃   ▾ Backend                                    ┃
 ┃    ◆ billing-api       4m  Allow edit to api.… ┃
 ┃ ▾ Generalist ──────────────────────── ~● 1 ◷ 1 ┃
-┃  ◷ squad-3                                  6m ┃
+┃  ◷ squad-3         6m                          ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
 
@@ -273,7 +273,7 @@ To zoom while typing, press `ctrl+q`, then `z`. Zoomed, `ctrl+q` stops typing an
 
 **Right-click and drag in Typing mode** are ignored (P4-Q4's default); the wheel and clicks are as below.
 
-**Clicks:** a click on an agent's row (org pane or Needs you) only selects it and keeps that pane's focus, so `↑` `↓`, `e`, `s`, `space` and the rest of the pane's keys work at once; a finished agent is marked seen, a team or role is not folded, and the footer shows `enter type` (§4.1) for a running agent. People click a row to look around or to pick an agent to edit or give work to; `enter` types. A click inside the agent pane while it shows an agent, unless the agent is stopped or errored, focuses the pane and starts Typing. It takes effect when the button is released, and only if the press did not become a drag (a text selection), so that still works. Inside the pane a stopped or errored agent's click focuses it in Selected mode; a click that starts Typing keeps a scrolled-back snapshot (`TYPING · scrolled`), where `enter` returns to live; a finished agent takes input, so a click in its pane starts Typing (and marks it seen). If the agent's live terminal isn't showing yet, Typing starts when it appears (about half a second at most). Until then the typed keys that would otherwise be DuoHive's (`space`, `z`, `r` and the like, `q` and `ctrl+c` included) are ignored rather than buffered, so a fast typist cannot give work or zoom by accident, and the footer says `opening <agent>…`. This wait applies to `enter` on a row and to a click in the pane. `esc`, `tab`, `shift+tab`, the arrows (`←` `→` too), any new mouse press, a dialog or a menu cancel the request instead, and it is dropped at once when nothing can open (the stream is blocked, or DuoHive is reconnecting). The agent pane's own `enter` does not wait: with the terminal not ready it says `<agent> isn't ready yet`, and a second `enter` types; zoom cannot be pressed in that window (`z` is ignored), but a zoom by other means cancels it. While typing, a click inside the pane keeps Typing, and a click elsewhere leaves Typing (as `ctrl+q`), then acts, so a click on another agent's row leaves Typing and selects that agent, and `↑` `↓` then move the selection. `tab`, `shift+tab`, the arrow keys and a click on a row never start Typing, and a key pressed while the button is held cancels the click. The Worktrees list's `enter` (open in agent) goes to the agent in Selected mode. Clicks are DuoHive's own: the click is not sent to the agent. Clicks do nothing while zoomed, and the mouse, wheel included, does nothing on the too-small screen. While a dialog, a confirmation, Settings or Worktrees is open, the wheel does nothing; clicks there do what their key does (§5). Right-click and drag come with §4.4.2.
+**Clicks:** a click on an agent's row (org pane or Needs you) only selects it and keeps that pane's focus, so `↑` `↓`, `e`, `s`, `space` and the rest of the pane's keys work at once; a finished agent is marked seen, a team or role is not folded (unless the click is on its `▾` `▸` mark, §4.1.5), and the footer shows `enter type` (§4.1) for a running agent. People click a row to look around or to pick an agent to edit or give work to; `enter` types. A click inside the agent pane while it shows an agent, unless the agent is stopped or errored, focuses the pane and starts Typing. It takes effect when the button is released, and only if the press did not become a drag (a text selection), so that still works. Inside the pane a stopped or errored agent's click focuses it in Selected mode; a click that starts Typing keeps a scrolled-back snapshot (`TYPING · scrolled`), where `enter` returns to live; a finished agent takes input, so a click in its pane starts Typing (and marks it seen). If the agent's live terminal isn't showing yet, Typing starts when it appears (about half a second at most). Until then the typed keys that would otherwise be DuoHive's (`space`, `z`, `r` and the like, `q` and `ctrl+c` included) are ignored rather than buffered, so a fast typist cannot give work or zoom by accident, and the footer says `opening <agent>…`. This wait applies to `enter` on a row and to a click in the pane. `esc`, `tab`, `shift+tab`, the arrows (`←` `→` too), any new mouse press, a dialog or a menu cancel the request instead, and it is dropped at once when nothing can open (the stream is blocked, or DuoHive is reconnecting). The agent pane's own `enter` does not wait: with the terminal not ready it says `<agent> isn't ready yet`, and a second `enter` types; zoom cannot be pressed in that window (`z` is ignored), but a zoom by other means cancels it. While typing, a click inside the pane keeps Typing, and a click elsewhere leaves Typing (as `ctrl+q`), then acts, so a click on another agent's row leaves Typing and selects that agent, and `↑` `↓` then move the selection. `tab`, `shift+tab`, the arrow keys and a click on a row never start Typing, and a key pressed while the button is held cancels the click. The Worktrees list's `enter` (open in agent) goes to the agent in Selected mode. Clicks are DuoHive's own: the click is not sent to the agent. Clicks do nothing while zoomed, and the mouse, wheel included, does nothing on the too-small screen. While a dialog, a confirmation, Settings or Worktrees is open, the wheel does nothing; clicks there do what their key does (§5). Right-click and drag come with §4.4.2.
 
 ```
 ┏━ auth-service · Claude · worktree retry-loop · TYPING ━━━━━━━━━━━━━━━┓
@@ -324,7 +324,7 @@ To zoom while typing, press `ctrl+q`, then `z`. Zoomed, `ctrl+q` stops typing an
 └─ Claude asks to trust this folder · choose Yes (↓ then enter) · enter alone exits ┘
 ```
 
-- **A team or role:** a summary of its agents, defaults and prompt.
+- **A team or role:** a summary of its agents, defaults and prompt. Its title is `▣ <team>`, `◇ <role> · in <team>` or, for a role directly under Duo, `◇ <role>`.
 
 ```
 ┌─ ◇ Backend · in Payments ────────────────────────────────┐
@@ -411,13 +411,15 @@ The org is a hierarchy, and the pane draws it as a tree you fold: one line per t
   - **Duo** is the first row: `⬢ Duo` in bold, its state (`◦ idle`: the glyph in its colour of §2.1, the short word in `fg.muted`; a `~` leads the glyph when the state is read from the screen) and, at the right edge, `<n> need you` in `fg.muted` (`nothing needs you` when `n` is zero), where `n` is the header's need-you count. Duo never shows `finished`. When Duo is errored the row reads `✕ errored` and a line under it carries the reason and the fix (`opencode not found (code 127) · e Edit org`), as an agent's problem line does (§4.12).
   - **A team** is `▾ Payments`, the name bold in its hue, then a **rule** `─` in the hue at 65%, then its roll-up at the right edge. The rule is the divider between teams: it costs no row, and the first team's sits right under Duo's row. A folded team is `▸ Design`; with nothing to roll up it shows its agent count in the roll-up's place, `(2)`.
   - **A role** inside a team is `▾ Backend`, indented 2, the name bold in the team's hue, with no rule and no roll-up (its team's covers it) while it is unfolded; folded (`▸ QA`) it shows its own roll-up, or its agent count `(1)`, at the right edge. A **role directly under Duo** is drawn like a team: at the left edge, with a rule and a roll-up, and its own hue.
-  - **An agent** is indented to put its state glyph (with a `~` before it when the state is read from the screen) one cell right of its role's fold mark, then its name (cut in the middle with `…` when too long, §2.4), `✉ n` when messages wait, the time in that state right-aligned in 4 cells (`2m`, `1h`, `1d`), and the last reply in `fg.muted` filling the rest of the row, without quotes and cut with `…`. The name and the `✉ n` share a column as wide as the longest of them among the visible agents (at most 18 cells), so the times and replies line up. The reply is left out when the last-reply setting `v` is off (§4.11), always in the 32-column pane (§3), when fewer than 8 cells are left for it, when the agent has no reply, and when the agent has a problem.
+  - **An agent** is indented to put its state glyph (with a `~` before it when the state is read from the screen) one cell right of its role's fold mark, then its name (cut in the middle with `…` when too long, §2.4), `✉n` when messages wait, the time in that state right-aligned in 4 cells (`2m`, `1h`, `1d`), and the last reply in `fg.muted` filling the rest of the row, without quotes and cut with `…`. The name and the `✉n` share a column as wide as the longest of them among the visible agents (at most 18 cells), so the times and replies line up. The reply is left out when the last-reply setting `v` is off (§4.11), always in the 32-column pane (§3), when fewer than 8 cells are left for it, when the agent has no reply, and when the agent has a problem.
   - **A problem** (an error, a missing directory, a failed worktree) or a notice (an untested CLI version) is a line under the agent's row, indented under its name, in `status.error` (`fg.muted` for a notice), wrapped at the pane's edge onto up to three lines with the last cut by `…` so the fix hint is kept (§4.12). It is there whether or not the agent is selected, so selecting never moves a row.
+- **Time and reply columns.** With room for a reply (the setting on and at least 8 cells left after the time) the time sits right after the name column, which is shared by every visible agent, so rows without a reply keep it there too. Without room (the setting off, the 32-column pane, or a very long name column) the time moves to the right edge of the row.
+- **A tall tree** scrolls: the wheel moves the list by 3 rows and the selection stays where it is; a selection made by key or click scrolls so its row and its problem lines are on screen. A click on a problem or notice line selects the agent above it.
 - **Selection.** One row is selected at a time, and every level has the same single signal: a `▌` bar in the padding cell in the row's hue, a **wash** across the row (30% of the hue; Duo's row `manager` at 26%), the name in bold (white on `dark`, `fg` on `light`) and every other text on the row in `fg`: never the hue, `fg.muted` or a status colour, which would fall below 4.5:1 on the wash (§6). A selected row is still one line, so nothing below it moves.
 - **Typing.** The row of the agent you are typing into (or Duo's) is **solid**: the hue as the background (on `dark`, the hue at 45% over `bg`, and `manager` at 30% for Duo, so white keeps 4.5:1) and **white** as the text, the `▌` and the state glyph in white too (the glyph's shape still says the state), and the agent pane takes the heavy border. It is the only solid row on the screen, so you can see where your keystrokes go.
 - **Without colour:** the solid row is reverse video; the `▌` bar and the bold name always show. Under `auto` the washes are not painted (§2.3), leaving those.
 - **Folding:** `enter` on a team or role folds and unfolds it. `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks). A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
-- **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32.
+- **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32. It takes a third of the pane's height at most (fewer rows when it has fewer items); beyond that a last row reads `… n more`, and the wheel over it moves the list. Names take 12 to 20 cells at 50 columns and 16 at 32.
 - **Filter, drag and drop and the right-click menu** work on the rows as before (§4.1.1, §4.4.2).
 - **No hover.** DuoHive does not follow the pointer (pointer motion is not read); the only mouse actions are clicks, drags and the wheel.
 
@@ -756,7 +758,7 @@ The team form (and the form of a role directly under Duo) has the `Colour` row; 
 - **Collisions:** agent and team names are unique across the org and sibling roles are unique within a team, so a move can't repeat them; a role moved under a team that already has a role of that name is refused with `<team> already has a role <role>`.
 - **On a team,** Move to… lists its positions among the teams (`before <team>` for each other team, and `at the end`); teams don't nest.
 - **A role's colour on a move:** a role moved into a team loses its own `color` (it takes the team's); a role moved out to the top level takes the next free colour among the siblings (§2.3).
-- **Drag and drop:** valid targets are highlighted while dragging (a `▹` in `fg` before the target row's name). An invalid drop (an agent onto a team, a team onto a role) is refused with the reason in the footer. A drop that changes inherited values opens the same list as "Move to…" for confirmation.
+- **Drag and drop:** valid targets are highlighted while dragging (a `▹` in `fg` in the first cell of the target row, which also takes the selection wash). An invalid drop (an agent onto a team, a team onto a role) is refused with the reason in the footer. A drop that changes inherited values opens the same list as "Move to…" for confirmation.
 - **`d`** deletes. It is disabled on any agent that isn't stopped, with the reason in the footer. Deleting a role or team lists every agent it removes, and is disabled while any of them is running (§4.8).
 
 ### 4.5 Give work
@@ -880,8 +882,8 @@ The card's row in Needs you:
 │ …                                              │
 ├─ Needs you (3) ────────────────────────────────┤
 │ ◷ squad-3      quiet      6m                   │
-│ ◆ billing-api  waiting   4m  Allow edit to a…  │
-│ ◆ Duo  approval  1m  Add pay-web               │
+│ ◆ billing-api  waiting    4m  "Allow edit to…" │
+│ ◆ Duo          approval   2m  Add pay-web      │
 └────────────────────────────────────────────────┘
 ```
 
@@ -891,7 +893,7 @@ The card's row in Needs you:
 - **Plain text** goes to Duo. While Duo is busy it waits, shown as queued, and is typed in when Duo is at rest.
 - **`@agent text`** goes straight to that agent:
   - to an agent at rest, it is typed in at once;
-  - to a working or waiting agent, it waits: the chat shows `→ … queued (pay-qa is working)` and the agent's row shows `✉ 1`;
+  - to a working or waiting agent, it waits: the chat shows `→ … queued (pay-qa is working)` and the agent's row shows `✉1`;
   - to a stopped agent, it starts the agent with the message as its task.
 - **Messages between agents** are not shown in the chat, only as `✉` on the recipient's row.
 
@@ -997,7 +999,7 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 │    Last reply [x]  Reduce motion [ ]                                     │
 │  Keys                   [ Edit key bindings → ]                          │
 │  Org                    [ New org from template… ]                       │
-│    org defaults and Duo: e on the Duo row (Edit org)                │
+│    org defaults and Duo: e on the Duo row (Edit org)                     │
 │                                                                          │
 │  changes save immediately · esc back                                     │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -1029,7 +1031,7 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 
 ### 4.11 Key map
 
-`?` from anywhere in Selected mode, zoomed too (the key works; the zoom footer keeps only its own keys). In Typing mode, a form and the chat input, `?` is a character and goes to the agent or the field (P2-D9); leave Typing first (`ctrl+q`). It lists the current bindings, including any you have changed. `?` does nothing while a dialog, Settings or Worktrees is open (they have their own keys; `esc` first). The header (it drops the hint in Typing mode and in forms, where `?` is a character), and the footers of the org pane (`… · ? help`, as the mocks in §4.1 show) and Needs you (`↑↓ move · enter go to agent · ? help`), carry `? help`; the agent pane's, Typing, zoom, dialog, form and chat footers do not.
+`?` from anywhere in Selected mode, zoomed too (the key works; the zoom footer keeps only its own keys). In Typing mode, a form and the chat input, `?` is a character and goes to the agent or the field (P2-D9); leave Typing first (`ctrl+q`). It lists the current bindings, including any you have changed. `?` does nothing while a dialog, Settings or Worktrees is open (they have their own keys; `esc` first). The header (it drops the hint in Typing mode and in forms, where `?` is a character), and the footers of the org pane (`… · ? help` from 100 columns; the 32-column pane's footer, `tab pane · ↑↓ move · enter type · space give work`, has none) and Needs you (`↑↓ move · enter go to agent · ? help`), carry `? help`; the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 
 ```
 ┌─ Keys · ? to close ──────────────────────────────────────────────────────────────────────────────┐
@@ -1049,7 +1051,7 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 │  click     select                                                  Card dialog                   │
 │  right     node menu             Needs you                                                       │
 │  wheel     scroll                 ↑↓        move                                                 │
-│  drag      move node              enter     go to agent or card      y e n     approve/edit/reject │
+│  drag      move node              enter     go to agent or card     y e n     approve/edit/reject│
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -1093,7 +1095,7 @@ Below 100 columns it becomes one scrolling column:
 | | `v` | Last reply on / off: whether the last reply shows at the end of each agent's row (§4.1.5) |
 | | `o` | Open `org.toml` in `$EDITOR` |
 | Needs you | `↑` `↓`, `enter` | Move; go to the agent (start typing) or open its card (§4.6) |
-| Agent pane | `enter` / `ctrl+q` | Start / stop typing (a click inside the pane on a running agent also starts it; a click on an agent's row only selects it) |
+| Agent pane | `enter` / `ctrl+q` | Start / stop typing; `ctrl+q` also moves focus to the org pane with the agent still selected (zoomed, focus stays) so `↑` `↓` pick another agent (a click inside the pane on a running agent also starts typing; a click on an agent's row only selects it) |
 | | `z` | Zoom / restore |
 | | `space` | Give work |
 | | `r` | v1.1: resume an old session (§4.13), as in the org pane; not while typing |
@@ -1169,7 +1171,7 @@ An errored agent stays errored, and in Needs you, until you give it work or stop
 ```
 ┌─ Org ──────────────────────────────────────────┐
 │ ⬢ Duo  ◦ idle                       2 need you │
-│ ▾ Payments ─────────────────────────────── (1) │
+│ ▾ Payments ─────────────────────────────────── │
 │   ▾ Frontend                                   │
 │      no agents yet · n to add one or ask Duo   │
 └────────────────────────────────────────────────┘
@@ -1253,6 +1255,8 @@ Not in v1; built for v1.1 on the branch `feat/resume-session`, not released, wit
 | `manager` (on `bg`) | 15.17 | 7.00 |
 | Selected row: the bold name and `fg` on the 30% wash of the lowest hue | 7.26 | 8.89 |
 | Duo's selected row: bold `fg` on the 26% wash | 6.16 | 9.57 |
+| Typing row: white on the lowest hue (`dark`: the hue at 45% over `bg`; `light`: the hue) | 7.53 | 5.13 |
+| Typing row, Duo's: white on `manager` at 30% (`dark`) or on `manager` (`light`) | 7.91 | 7.31 |
 
 - **No blinking text.**
 

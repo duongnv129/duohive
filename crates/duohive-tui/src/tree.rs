@@ -170,7 +170,7 @@ pub fn tree_rows(m: &UiModel, compact: bool, show_replies: bool, now: Millis) ->
 }
 
 /// The teams and roles the filter keeps, in order: a role when it keeps one of its agents, a
-/// team when it keeps a role. Both layouts walk this, so they agree on what is shown.
+/// team when it keeps a role. The painter, the arrow keys and the hit test all walk this, so they agree on what is shown.
 pub(crate) struct Visible<'a> {
     /// Each kept team with its kept roles.
     pub teams: Vec<(&'a Team, Vec<&'a Role>)>,

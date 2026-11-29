@@ -188,7 +188,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 - **Where the org lives:** in a readable file (`org.toml`) you can share or keep in git. DuoHive writes it, and hand edits are picked up on the next start. Live state (sessions, chat history) stays on your machine.
   - **One org per install in v1.** "New org from template" replaces the current org's teams, roles and agents after a confirmation, keeping Duo, the org defaults and a backup.
   - **A missing directory** makes only that agent invalid, with the error on its row; the rest of the org keeps working.
-  - **Org defaults vs Settings:** `org.toml` holds the org-level defaults (org prompt, default CLI, model, effort, worktree setting) and Duo's name and CLI, edited through **Edit org** on the Duo row. Settings are personal only: your name, theme, key bindings, alerts and the quiet threshold.
+  - **Org defaults vs Settings:** `org.toml` holds the org-level defaults (org prompt, default CLI, model, effort, worktree setting) and Duo's name and CLI, edited through **Edit org** on the Duo row. Settings are personal only: your name, theme, key bindings, alerts, the quiet threshold, the last-reply display and reduce motion.
 
 ### Duo, the manager agent
 

@@ -106,6 +106,8 @@ make uninstall                    # remove them; your org and data are kept
 | Key | Does |
 |---|---|
 | `↑` `↓` / `tab` | move in the tree / change pane |
+| `←` `→` | fold / unfold a team or role, or move to its parent / first child |
+| `ctrl+q` | stop typing and go back to the tree with the agent selected |
 | `space` · `enter` | give work to the selected agent · type into it |
 | `s` · `r` · `z` | start or stop · resume an old session · zoom the agent pane |
 | `n` · `e` · `m` | new · edit · move |

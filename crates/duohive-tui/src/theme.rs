@@ -47,16 +47,16 @@ pub struct Palette {
     pub glyph_only: bool,
     /// `manager`: Duo's colour on its row (UI §2.3).
     pub manager: Color,
-    /// Which table of hues and pills applies.
+    /// Which table of hues and washes applies.
     pub(crate) look: Look,
 }
 
 /// The four ways a palette treats hues (UI §2.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Look {
-    /// Own hues, washes and pills, on a dark screen.
+    /// Own hues and washes, on a dark screen.
     Dark,
-    /// Own hues, washes and pills, on a light screen.
+    /// Own hues and washes, on a light screen.
     Light,
     /// The terminal's ANSI colours and reverse video; no background is painted.
     Auto,
