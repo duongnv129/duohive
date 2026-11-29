@@ -231,7 +231,7 @@ The exact visuals for every screen, with the diagram of the main screen, are in 
   - **Quiet agents surface:** a working agent with no output and no hook for the quiet threshold shows "quiet" and joins **Needs you**, so a stuck agent shows up even on a CLI that reports little.
 - **Org pane:**
   - the org as a tree you fold, team → role → agent, one line each, indented, with no boxes and no connector lines; every team has its own colour, so you find it at a glance (a colour marks the group, never a state), and a rule in that colour runs after the team's name, dividing the teams;
-  - each agent's line carries its state glyph first (so who needs you reads down one column), its name, `✉ n` when messages wait, how long it has been in that state, and its last reply for as long as the line has room (the last-reply setting turns it off); selecting a line never changes its height, so nothing below it moves;
+  - each agent's line carries its state glyph first (so who needs you reads down one column), its name, `✉n` when messages wait, how long it has been in that state, and its last reply for as long as the line has room (the last-reply setting turns it off); selecting a line never changes its height, so nothing below it moves;
   - Duo is the first line, with its state and what needs you; it follows a rename;
   - the selected line and the agent you are typing into are each marked in a way you cannot miss;
   - roll-ups on every team's line and on every role directly under Duo, and on a folded role;

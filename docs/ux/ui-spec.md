@@ -54,13 +54,13 @@ Each state has a glyph and a word, so it reads without colour. In the org tree (
 | `▌` | The selected row of the org pane: a bar in its team's hue, plus a wash across the row (§4.1.5) |
 | `✉1` | Messages waiting for this agent |
 
-- **Focused pane:** always drawn with a heavy border (`┏━┓`); other panes use a light one (`┌─┐`). Both are `border`; the focused pane's title takes the accent (`border.focus`), which is added, never relied on.
+- **Focused pane:** always drawn with a heavy border (`┏━┓`); other panes use a light one (`┌─┐`). Both are `border`; the focused pane's title takes the accent (`border.focus`), which is added, never relied on. While the org pane or Needs you has focus, the Needs you separator and its highlighted row's `▌` take the accent too, and so does the `▌` of the chat's suggestion list.
 
 ### 2.3 Colour tokens
 
 The screen exists to show the agents' code, so DuoHive's own chrome stays quiet:
 
-- **One UI accent, for focus only.** `border.focus` colours the focused pane's title. Nothing else uses it. Duo's row in the tree and in the chat title is bold, not coloured. The only other colours are a team's hue and the Manager colour (below), which find a team, or Duo, at a glance and never mean a state: amber, green and red stay reserved for status, and the palette keeps clear of them and of the blue accent.
+- **One UI accent, for focus only.** `border.focus` colours the focused pane's title, the Needs you separator and highlighted row while those have focus, and the chat suggestion list's `▌`. Nothing else uses it. Duo's row in the tree and in the chat title is bold, not coloured. The only other colours are a team's hue and the Manager colour (below), which find a team, or Duo, at a glance and never mean a state: amber, green and red stay reserved for status, and the palette keeps clear of them and of the blue accent.
 - **Colour only where you're needed.** `status.attention`, `status.error` and `status.done` colour their glyph, never the word or the time (which are `fg.muted`). Working, starting, idle and stopped carry no colour: the spinner already says "working".
 - **Neutral lines.** Every pane border, focused or not, is `border`; a team's rule in the org tree takes its hue (§4.1.5). Focus is the heavy border shape (§2.2) and the accent title. There is one surface colour: `bg.panel` is `bg`.
 - **Restrained colour.** One neutral family per theme; accents below 80% saturation.
@@ -75,13 +75,13 @@ There are three themes:
 | `fg` / `fg.muted` | Text / secondary text, status words and times, inherited values, worktree states | terminal foreground / terminal foreground, dim | #D4D4D8 / #8E8E99 | #27272A / #5E5E68 |
 | `bg` / `bg.panel` | Screen / focused pane (the same) | terminal background (not painted) | #111113 | #FAFAFA |
 | `border` | Every pane border, focused or not | terminal foreground, dim | #2A2A2E | #E4E4E7 |
-| `border.focus` | The accent: the focused pane's title | ANSI blue | #7DA3E0 | #2F5BB8 |
+| `border.focus` | The accent: the focused pane's title, and the Needs you separator and `▌` while focused | ANSI blue | #7DA3E0 | #2F5BB8 |
 | `status.working` | ● (no colour of its own) | `fg` | `fg` | `fg` |
 | `status.attention` | ◆ ◷ glyphs, Needs you, approval cards | **ANSI yellow** | **#D9A94E** (amber) | **#835B10** |
 | `status.done` | ✓ glyph | ANSI green | #6DB585 | #2A6E43 |
 | `status.error` | ✕ glyph, error lines, the `org.toml` banner | ANSI red | #E07A7A | #A8323A |
 | Duo (tree row at either size, chat title) | ⬢ and Duo's name | bold `fg` | bold `fg` | bold `fg` |
-| `manager` | The wash behind Duo's selected row (§4.1.5) | terminal foreground | #EDE6D6 | #5C5646 |
+| `manager` | Duo's row: the wash and bar when selected, the solid fill when typed into (§4.1.5) | terminal foreground | #EDE6D6 | #5C5646 |
 | `selection` | Selected row background in lists other than the org pane (the org pane uses the hue washes below) | none: `▌` and bold | #1F2430 | #ECEFF5 |
 
 **Team hues.** A team, or a role directly under Duo, has one hue from this palette, and the roles inside a team use their team's. The teams and the roles directly under Duo (the *siblings*) take the colours in turn, teams first and each kind in file order: the first takes `teal`, the next `violet`, then `slate`, then `orchid`, and the fifth wraps to `teal` again. A new team or top-level role takes the first colour no sibling uses, or, when all four are used, the colour at index `n` of the palette, counted round from `teal`, where `n` is the number of siblings it joins (the fifth sibling takes `teal`, the sixth `violet`, and so on round the palette, wherever it sorts). `org.toml` can set one (`color`, TD §7). Every use of a hue is derived from it:
@@ -102,7 +102,7 @@ There are three themes:
 
 Under `auto` DuoHive paints no background, so the 65% rule, the wash and the white text on a hue are not available: a rule is the hue's ANSI colour, the wash is dropped (the bar and the bold name remain), and a solid row is the colour reversed.
 
-**The Manager colour.** Duo is not a team, so it takes no team hue: it has its own warm neutral, `manager`, `#EDE6D6` (ivory) on `dark` and `#5C5646` on `light`, and the terminal's foreground under `auto`. It is used for one thing: the wash behind Duo's selected row (26%). It is kept apart from the status colours, so ivory never reads as amber.
+**The Manager colour.** Duo is not a team, so it takes no team hue: it has its own warm neutral, `manager`, `#EDE6D6` (ivory) on `dark` and `#5C5646` on `light`, and the terminal's foreground under `auto`. It is used for Duo's row only: the wash (26%) and bar when it is selected and the solid fill (30% over `bg` on `dark`, the colour itself on `light`) when you type to Duo; a team or top-level role with no colour of its own is washed with it too. It is kept apart from the status colours, so ivory never reads as amber.
 
 
 ### 2.4 Text
@@ -236,7 +236,7 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
 At 80×24 the header uses the compact counts (§4.1) and the chip:
 
 ```
- DuoHive  ● 2 · ◆ 2 · filtered: ◆ · ? help
+ DuoHive  ● 2 · ◆ 2   filter ◆ · ? help
 ```
 
 ```
@@ -245,7 +245,7 @@ At 80×24 the header uses the compact counts (§4.1) and the chip:
 ┃ ⬢ Duo  ◦ idle                       2 need you ┃
 ┃ ▾ Payments ─────────────────────────── ● 1 ◆ 1 ┃
 ┃   ▾ Backend                                    ┃
-┃    ◆ billing-api       4m  Allow edit to api.… ┃
+┃    ◆ billing-api   4m  Allow edit to api.go?   ┃
 ┃ ▾ Generalist ──────────────────────── ~● 1 ◷ 1 ┃
 ┃  ◷ squad-3         6m                          ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
@@ -758,7 +758,7 @@ The team form (and the form of a role directly under Duo) has the `Colour` row; 
 - **Collisions:** agent and team names are unique across the org and sibling roles are unique within a team, so a move can't repeat them; a role moved under a team that already has a role of that name is refused with `<team> already has a role <role>`.
 - **On a team,** Move to… lists its positions among the teams (`before <team>` for each other team, and `at the end`); teams don't nest.
 - **A role's colour on a move:** a role moved into a team loses its own `color` (it takes the team's); a role moved out to the top level takes the next free colour among the siblings (§2.3).
-- **Drag and drop:** valid targets are highlighted while dragging (a `▹` in `fg` in the first cell of the target row, which also takes the selection wash). An invalid drop (an agent onto a team, a team onto a role) is refused with the reason in the footer. A drop that changes inherited values opens the same list as "Move to…" for confirmation.
+- **Drag and drop:** valid targets are highlighted while dragging (a `▹` in `fg` in the first cell of the target row, which is also filled with the `selection` colour). An invalid drop (an agent onto a team, a team onto a role) is refused with the reason in the footer. A drop that changes inherited values opens the same list as "Move to…" for confirmation.
 - **`d`** deletes. It is disabled on any agent that isn't stopped, with the reason in the footer. Deleting a role or team lists every agent it removes, and is disabled while any of them is running (§4.8).
 
 ### 4.5 Give work
@@ -990,15 +990,15 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 ┌─ Settings · saved to settings.toml ──────────────────────────────────────┐
 │                                                                          │
 │  You                                                                     │
-│    Your name            [ Duong_____ ]                                   │
+│    Your name          ▌[ Duong ]                                         │
 │  Attention                                                               │
-│    Quiet after          [ 5 ] minutes                                    │
-│    Desktop alerts       [x] needs you   [x] finished                     │
+│    Quiet after         [ 5 ] minutes                                     │
+│    Desktop alerts      [x] needs you   [x] finished                      │
 │  Look                                                                    │
-│    Theme                [ auto ▾ ]                                       │
+│    Theme               [ auto ▾ ]                                        │
 │    Last reply [x]  Reduce motion [ ]                                     │
-│  Keys                   [ Edit key bindings → ]                          │
-│  Org                    [ New org from template… ]                       │
+│  Keys                  [ Edit key bindings → ]                           │
+│  Org                   [ New org from template… ]                        │
 │    org defaults and Duo: e on the Duo row (Edit org)                     │
 │                                                                          │
 │  changes save immediately · esc back                                     │
@@ -1027,11 +1027,11 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 - **One key per action:** an action that appears in two panes (`space` Give work and `z` Zoom, in the org and agent panes) has one binding, and rebinding it changes both; the conflict check covers every context the action appears in.
 - **Capture:** `enter` shows `press the new key · esc cancels` on the row; the next key is taken (a modifier alone is not). `esc` cancels. A reserved key is refused with `<key> is reserved`.
 - **Conflicts:** a key is unique within its context (the card dialog's keys apply only while it is open, so `e` there doesn't clash with `e` in the org pane). The contexts are Everywhere, Org pane, Needs you, Agent pane, Chat and Card dialog; Everywhere conflicts with all of them, and the others don't conflict with each other (`e` is Edit in the org pane and Edit card in the card dialog). A clash is refused with `<key> is already <action> · rebind that first`, shown on the row.
-- **Storage:** `settings.toml` `[keys]` (TD §7). An unknown action id or a key that doesn't parse is ignored, and the default applies; the Keys screen shows one line above its footer, `ignored in settings.toml: <id> · using the default` (one line per entry, above the list's footer, with the list keeping room for them).
+- **Storage:** `settings.toml` `[keys]` (TD §7). An unknown action id or a key that doesn't parse is ignored (the id `org_layout`, left by builds that had an Org layout setting, is skipped without a notice), and the default applies; the Keys screen shows one line above its footer, `ignored in settings.toml: <id> · using the default` (one line per entry, above the list's footer, with the list keeping room for them).
 
 ### 4.11 Key map
 
-`?` from anywhere in Selected mode, zoomed too (the key works; the zoom footer keeps only its own keys). In Typing mode, a form and the chat input, `?` is a character and goes to the agent or the field (P2-D9); leave Typing first (`ctrl+q`). It lists the current bindings, including any you have changed. `?` does nothing while a dialog, Settings or Worktrees is open (they have their own keys; `esc` first). The header (it drops the hint in Typing mode and in forms, where `?` is a character), and the footers of the org pane (`… · ? help` from 100 columns; the 32-column pane's footer, `tab pane · ↑↓ move · enter type · space give work`, has none) and Needs you (`↑↓ move · enter go to agent · ? help`), carry `? help`; the agent pane's, Typing, zoom, dialog, form and chat footers do not.
+`?` from anywhere in Selected mode, zoomed too (the key works; the zoom footer keeps only its own keys). In Typing mode, a form and the chat input, `?` is a character and goes to the agent or the field (P2-D9); leave Typing first (`ctrl+q`). It lists the current bindings, including any you have changed. `?` does nothing while a dialog, Settings or Worktrees is open (they have their own keys; `esc` first). The header (it drops the hint while typing and while a dialog or form is open, where `?` is a character), and the footers of the org pane (`… · ? help` from 100 columns; the 32-column pane's footer, `tab pane · ↑↓ move · enter type · space give work`, has none) and Needs you (`↑↓ move · enter go to agent · ? help`), carry `? help`; the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 
 ```
 ┌─ Keys · ? to close ──────────────────────────────────────────────────────────────────────────────┐
@@ -1165,6 +1165,8 @@ An errored agent stays errored, and in Needs you, until you give it work or stop
 │ …                                              │
 └────────────────────────────────────────────────┘
 ```
+
+**`settings.toml` doesn't parse:** the same kind of banner, `✕ settings.toml line 3: invalid type · using default settings`, and DuoHive runs on the defaults; Settings opens, with the note `settings.toml has an error · changes last until DuoHive quits` under its Org row, and nothing is saved over the broken file.
 
 **An empty role:**
 
