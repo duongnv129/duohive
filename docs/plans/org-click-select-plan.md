@@ -1,6 +1,8 @@
 # A click on an org row selects; it no longer starts Typing — Implementation Plan
 
-**Status:** Plan, 2026-11-15. Approved by the author 2026-11-15: option A (click only selects), applied to Needs you rows too, with an `enter type` hint in the org footer. Not built.
+**State:** Shipped in 0.1.0-alpha.5 (#72)
+
+**History:** Plan, 2026-11-15. Approved by the author 2026-11-15: option A (click only selects), applied to Needs you rows too, with an `enter type` hint in the org footer. Not built.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
 

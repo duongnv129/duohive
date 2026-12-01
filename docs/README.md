@@ -39,12 +39,27 @@ Writing rules:
 
 A plan is tasks, tests and order. It argues from the three documents and records decisions with an id. It never holds a feature's specification.
 
+Every plan starts with two lines:
+
+- **`State:`** where the plan is now, in one of five words: *Planned*, *In progress*, *Built*, *Shipped* (name the release and the PR) or *Superseded* (name the plan that replaces it).
+- **`History:`** how the plan got there, in free text. It is a record and is not kept current.
+
+[status.md](plans/status.md) lists every plan with its state and the open items for the author.
+Update the plan's `State` line and that table in the same change that moves the plan on.
+Task checkboxes are kept only while a plan is being built; after it ships, its `State` line is the truth.
+
 | Plan | What it covers |
 |---|---|
 | [v1 roadmap](plans/v1-roadmap.md) · [v1.1 roadmap](plans/v1.1-roadmap.md) | The order of work for v1, and the features agreed for after it |
 | [Traceability](plans/v1-traceability.md) | Each requirement, and the task and test that cover it |
 | Phases [0](plans/phase-0-plan.md) · [1](plans/phase-1-plan.md) · [2](plans/phase-2-plan.md) · [3](plans/phase-3-plan.md) | Foundations, org and agents, one screen, Duo and messaging |
 | Phases [4](plans/phase-4-plan.md) · [5](plans/phase-5-plan.md) | Scale and polish; open-source launch |
-| [Click to type](plans/click-to-type-plan.md) · [Directory suggestions](plans/dir-suggest-plan.md) · [Org tree](plans/org-tree-plan.md) · [Card dialog](plans/card-dialog-plan.md) | Features built after phase 3 |
+| [Click to type](plans/click-to-type-plan.md) · [Directory suggestions](plans/dir-suggest-plan.md) · [Org tree](plans/org-tree-plan.md) · [Card dialog](plans/card-dialog-plan.md) · [Click to select](plans/org-click-select-plan.md) | Features built after phase 3 |
 | [Org boxes](plans/org-boxes-plan.md) · [Docked cards](plans/card-dock-plan.md) | Superseded |
 | [v1.1 resume plan](plans/v1.1-resume-plan.md) | Resume an old session |
+
+## Research
+
+Notes that inform the documents but specify nothing; an item changes a document only after the author accepts it.
+
+- [DuoHive vs herdr](research/herdr-comparison.md): a comparison and roadmap input.

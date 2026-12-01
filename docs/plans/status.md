@@ -1,8 +1,10 @@
 # Status board
 
-**As of 2026-10-25** (the v1.1 entry below: 2026-11-01). One page: every phase, what is done, what CI/CD verifies automatically, and what remains. The plans hold the detail; this file is the index. Keep it in step with the phase plans and the [roadmap](v1-roadmap.md).
+**As of 2026-12-01** (the phase rows and the CI/CD sections were last checked 2026-10-25). One page: every phase and feature plan, what is done, what CI/CD verifies automatically, and what remains. The plans hold the detail; this file is the index and the only place that tracks status. Keep it in step with the plans' `State` lines and the [roadmap](v1-roadmap.md).
 
 **Legend:** **Done** merged and verified · **Done (CI)** covered by an automated CI/CD job (the evidence is its run) · **Done (author)** done by the author and confirmed · **Open: author** manual, needs the author · **Open: agent** an agent can do it once asked or decided · **Later** after v1.
+
+**Plan states** (each plan's `State` line uses these words): **Planned** designed, not started · **In progress** · **Built** done, not yet shipped · **Shipped** in a release, named · **Superseded** replaced by another plan, named.
 
 ## Open tasks for the author (manual)
 
@@ -49,7 +51,7 @@ These need a person: a decision, an account, real users or time. Nothing in CI/C
 | 3. Duo and messaging | **Done** 2026-10-18 | [phase-3-plan](phase-3-plan.md), [bench results](bench-results.md#phase-3-acceptance) |
 | 4. Scale and polish | **Built; benchmark Done (CI); the one-hour run and screen walk Done (author)** 2026-10-25; approvals and sign-off open | [phase-4-plan](phase-4-plan.md), [bench results](bench-results.md#phase-4-acceptance) |
 | 5. Open-source launch | **Agent tasks built; alpha releases Done (CI)**; launch steps open | [phase-5-plan](phase-5-plan.md), [releases](https://github.com/duongnv129/duohive/releases) |
-| v1.1 | **Later**: starts after v1; resume built on a branch, hand check pending | [v1.1-roadmap](v1.1-roadmap.md) |
+| v1.1 | **In progress**: resume shipped in 0.1.0-alpha.3; pick up after a restart is designed, no plan yet | [v1.1-roadmap](v1.1-roadmap.md), [feature plans](#feature-plans-after-phase-3) |
 
 Phases 0 to 3 have no open task boxes.
 
@@ -105,12 +107,20 @@ Phases 0 to 3 have no open task boxes.
 | `dist-workspace.toml` is not used by any workflow (the release workflow builds with plain `cargo`) | **Open: author** to decide |
 | The benchmark job runs on every push to `main` (about an hour); weekly and by hand would be lighter | **Open: author** to decide |
 
-## Later (v1.1)
+## Feature plans (after phase 3)
 
-Org boxes (grouped boxes or the classic tree, a colour per team and a Manager card; plan: [org-boxes-plan](org-boxes-plan.md)) were merged in #79 and are superseded by the org tree: the org pane is one inline tree at every size, and the boxes, the Manager card, the wordmark and the Org layout setting are removed (plan: [org-tree-plan](org-tree-plan.md), tasks OIT.0 to OIT.8; specified in the PRD, UI §2.3, §4.1.5, §4.10 and TD §6.5, §7). It is built on the branch `feat/org-tree` (2026-11-29), not merged. The 100-agent benchmark gate (`duohive bench --gate`) and a hand check of the tree in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾` and `←` `→` through a team are **Open: author**.
+| Plan | Feature | State | Open: author |
+|---|---|---|---|
+| [v1.1-resume-plan](v1.1-resume-plan.md) | Resume an old session | **Shipped** 0.1.0-alpha.3 (#59) | The hand check (R.14) and the decisions in the [v1.1 roadmap](v1.1-roadmap.md#open-items-before-merge) |
+| [click-to-type-plan](click-to-type-plan.md) | Click to type | **Shipped** 0.1.0-alpha.3 (#63) | The hand check (CT.6 step 2: iTerm2, Claude Code and OpenCode, 80x24 and 160x48) |
+| [card-dock-plan](card-dock-plan.md) | Docked approval cards | **Superseded** by the card dialog; never released (#66, replaced by #67) | – |
+| [card-dialog-plan](card-dialog-plan.md) | Approval cards in a centred dialog; arrow keys between form items | **Shipped** 0.1.0-alpha.4 (#67) | The hand check (CDL.4: a queue of 3 cards, an edit, a click on each button, 80x24) |
+| [dir-suggest-plan](dir-suggest-plan.md) | Directory suggestions; line-aware arrows in the prompt | **Shipped** 0.1.0-alpha.5 (#69) | The hand check (DSP.7) |
+| [org-click-select-plan](org-click-select-plan.md) | A click on a row only selects | **Shipped** 0.1.0-alpha.5 (#72) | – |
+| [org-boxes-plan](org-boxes-plan.md) | Org pane as boxes, a colour per team, a Manager card | **Superseded** by the org tree; merged in #79, replaced before it shipped; the team colour shipped in 0.1.0-alpha.6 | – |
+| [org-tree-plan](org-tree-plan.md) | The org pane as one inline tree | **Shipped** 0.1.0-alpha.6 (#81) | The 100-agent benchmark gate (`duohive bench --gate`); a hand check in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾`, and `←` `→` through a team |
+| – | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Planned**: designed 2026-12-01, no plan written | – |
 
-Click to type (a click inside the agent pane, or `enter` on an agent's row, starts typing; since 2026-11-15 a click on a row only selects it, [org-click-select-plan](org-click-select-plan.md)) is built on the branch `feat/click-to-type-impl` (2026-11-05; plan: [click-to-type-plan](click-to-type-plan.md), tasks CT.1 to CT.5; specified in the PRD, UI §4.1.2 and TD `PaneView`). It is not merged; the hand check (CT.6 step 2: iTerm2, Claude Code and OpenCode, 80x24 and 160x48) is **Open: author**.
+"Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
 
-Approval cards in a dialog (superseding the docked cards of [card-dock-plan](card-dock-plan.md): a card opens in a centred dialog like the forms, from its Needs you row, and the arrow keys move between items in every form; plan: [card-dialog-plan](card-dialog-plan.md), tasks CDL.1 to CDL.4; specified in the PRD, UI §4.6 and §4.4.1, TD *Card dialog*) are built on the branch `feat/card-dialog` (2026-11-08), not merged. The hand check (CDL.4: a real session with a queue of 3 cards, an edit, clicks on each button, 80x24) is **Open: author**.
-
-Resume an old session is built on the branch `feat/resume-session` (2026-11-01; plan: [v1.1-resume-plan](v1.1-resume-plan.md), tasks R.1 to R.13; designed in TD §5.6; the three spikes are in the [spike report](spike-report.md)). It is not released: the hand check and the author decisions are pending, see [Open items before merge](v1.1-roadmap.md#open-items-before-merge); Codex as a third CLI and alert clicks that select the agent are candidates, not agreed. See [v1.1-roadmap](v1.1-roadmap.md).
+Candidates, not agreed: Codex as a third CLI, and alert clicks that select the agent ([v1.1 roadmap](v1.1-roadmap.md)).
