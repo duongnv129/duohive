@@ -1,16 +1,50 @@
 # DuoHive docs
 
-**Where we are:** Phases 0 and 1 are done (2026-10-04): the org, standing agents on Claude Code and OpenCode with live status, the minimal TUI and `duohive bench`. Phase 3 (Duo and messaging) is done (2026-10-18), accepted on Claude Code and OpenCode ([bench results](plans/bench-results.md#phase-3-acceptance)). Phase 2 (one screen) is done (2026-10-19): its code and the UI/UX pass (2026-10-17), then a three-day run without `tmux attach`. Phase 4 (scale and polish) is built (2026-10-22) and its benchmark is done in CI (2026-10-25: every 100-agent target passes), and the one-hour run and the screen walk are done; only the author's approvals, decisions and the sign-off are open. Phase 5 (open-source launch) has a full, reviewed plan ([plans/phase-5-plan.md](plans/phase-5-plan.md)); its release gate, README, name lookups and release builds are done, and alpha pre-releases for macOS and Linux are published from CI; the crates.io and Homebrew release, trials and the 30-day test are the author's steps. **Every item and what remains: [plans/status.md](plans/status.md).** See the [roadmap](plans/v1-roadmap.md).
-
 Using DuoHive rather than building it? Start with the [user guide](guide.md).
 
-Three living documents, each updated in place. Read them in this order.
+**Where we are:** [plans/status.md](plans/status.md) is the one place for build status: every phase, what is done, what CI verifies and what remains. The [roadmap](plans/v1-roadmap.md) gives the order of work.
+
+## The three living documents
+
+Each is edited in place, in the same change as the code. Read them in this order.
 
 | Doc | Answers | Path |
 |---|---|---|
-| Product requirements | What DuoHive is, who it's for, what it must do, and why | [product/prd.md](product/prd.md) |
+| Product requirements | What DuoHive is, who it is for, what it must do, and why | [product/prd.md](product/prd.md) |
 | UI/UX spec | What every screen looks like and how it behaves | [ux/ui-spec.md](ux/ui-spec.md) |
 | Technical design | How it is built | [design/technical-design.md](design/technical-design.md) |
-| Roadmap and plans | In what order it is built, and each phase's test-first plan | [plans/v1-roadmap.md](plans/v1-roadmap.md) · [Click to type](plans/click-to-type-plan.md) · [Directory suggestions](plans/dir-suggest-plan.md) · [Org tree](plans/org-tree-plan.md) · [Org boxes](plans/org-boxes-plan.md) (superseded) · [Docked cards](plans/card-dock-plan.md) (superseded) · [Card dialog](plans/card-dialog-plan.md) · [Phase 0](plans/phase-0-plan.md) · [Phase 1](plans/phase-1-plan.md) · [Phase 2](plans/phase-2-plan.md) · [Phase 3](plans/phase-3-plan.md) · Phase [4](plans/phase-4-plan.md), [5](plans/phase-5-plan.md) outlines · [Traceability](plans/v1-traceability.md) · [v1.1 roadmap](plans/v1.1-roadmap.md) (after v1) |
 
-When they disagree, the PRD decides *what*, the UI/UX spec decides *how it looks*, and the technical design decides *how it's built*.
+When they disagree, the PRD decides *what*, the UI/UX spec decides *how it looks and behaves*, and the technical design decides *how it is built*.
+
+## Where each kind of fact lives
+
+State a fact once, in the document that owns it. Elsewhere, link to it; do not restate it.
+
+| Kind of fact | Owner | Never put it in |
+|---|---|---|
+| Who it is for, scope, release phases, product decisions and their reasons | PRD | the other two |
+| Screens, copy, keys, colours, states as the user sees them, errors as shown | UI/UX spec | the PRD, the design |
+| Architecture, data model, protocols, CLI adapters, error handling, tests, benchmarks, release | Technical design | the PRD, the UI/UX spec |
+| Build status, branch names, task ids, what is done or open | [Plans](#plans) and [status.md](plans/status.md) | any of the three |
+| Decision ids (`P2-D6`), spike results, research evidence | Plans, [spike report](plans/spike-report.md) | the prose of the three documents (link to the evidence instead) |
+
+Writing rules:
+
+- **One sentence per line** in paragraphs and bullets. It renders the same and keeps diffs and reviews small.
+- **Describe the product as it is,** in the present tense. A feature not built yet is marked with its release (`v1.1`), never with its build state.
+- **Section numbers are cited** from code and plans (`TD §5.3`, `UI §4.13`). Add sections at the end of their level, and never renumber without fixing every citation (`grep -rn "§5.3" .`).
+- **A new feature is edited into all three documents** and gets a plan in `docs/plans/`. It does not get a spec file of its own (see [AGENTS.md](../AGENTS.md)).
+
+## Plans
+
+A plan is tasks, tests and order. It argues from the three documents and records decisions with an id. It never holds a feature's specification.
+
+| Plan | What it covers |
+|---|---|
+| [v1 roadmap](plans/v1-roadmap.md) · [v1.1 roadmap](plans/v1.1-roadmap.md) | The order of work for v1, and the features agreed for after it |
+| [Traceability](plans/v1-traceability.md) | Each requirement, and the task and test that cover it |
+| Phases [0](plans/phase-0-plan.md) · [1](plans/phase-1-plan.md) · [2](plans/phase-2-plan.md) · [3](plans/phase-3-plan.md) | Foundations, org and agents, one screen, Duo and messaging |
+| Phases [4](plans/phase-4-plan.md) · [5](plans/phase-5-plan.md) | Scale and polish; open-source launch |
+| [Click to type](plans/click-to-type-plan.md) · [Directory suggestions](plans/dir-suggest-plan.md) · [Org tree](plans/org-tree-plan.md) · [Card dialog](plans/card-dialog-plan.md) | Features built after phase 3 |
+| [Org boxes](plans/org-boxes-plan.md) · [Docked cards](plans/card-dock-plan.md) | Superseded |
+| [v1.1 resume plan](plans/v1.1-resume-plan.md) | Resume an old session |
