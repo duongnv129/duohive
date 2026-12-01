@@ -57,6 +57,7 @@ Task checkboxes are kept only while a plan is being built; after it ships, its `
 | [Click to type](plans/click-to-type-plan.md) · [Directory suggestions](plans/dir-suggest-plan.md) · [Org tree](plans/org-tree-plan.md) · [Card dialog](plans/card-dialog-plan.md) · [Click to select](plans/org-click-select-plan.md) | Features built after phase 3 |
 | [Org boxes](plans/org-boxes-plan.md) · [Docked cards](plans/card-dock-plan.md) | Superseded |
 | [v1.1 resume plan](plans/v1.1-resume-plan.md) | Resume an old session |
+| [Restart resume plan](plans/restart-resume-plan.md) | Pick up where you left off |
 
 ## Research
 

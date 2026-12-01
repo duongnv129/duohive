@@ -11,7 +11,7 @@
 | Version | What it is | State | Detail |
 |---|---|---|---|
 | **v1** | Phases 0 to 5: the org, standing agents, one screen, Duo and messaging, scale and polish, the open-source launch | **In progress**: phases 0 to 3 done; phase 4 built, sign-off open; phase 5 alpha pre-releases published, launch steps open | [v1](#v1-phases-0-to-5) |
-| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: eight plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.6; pick up after a restart is designed, no plan yet | [v1.1](#v11-feature-plans) |
+| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: eight plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.6; pick up after a restart is planned, none built | [v1.1](#v11-feature-plans) |
 | **Later** | Candidates, not agreed | **Later** | [Later](#later) |
 
 ## Open items
@@ -103,7 +103,7 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.6. Roadmap and open decisions: [v1.1-roa
 | [org-click-select-plan](org-click-select-plan.md) | A click on a row only selects | **Shipped** 0.1.0-alpha.5 (#72) | – |
 | [org-boxes-plan](org-boxes-plan.md) | Org pane as boxes, a colour per team, a Manager card | **Superseded** by the org tree; merged in #79, replaced before it shipped; the team colour shipped in 0.1.0-alpha.6 | – |
 | [org-tree-plan](org-tree-plan.md) | The org pane as one inline tree | **Shipped** 0.1.0-alpha.6 (#81) | The 100-agent benchmark gate (`duohive bench --gate`); a hand check in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾`, and `←` `→` through a team |
-| – | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Planned**: designed 2026-12-01, no plan written | – |
+| [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Planned**: designed 2026-12-01, tasks RR.1 to RR.10, none built | – |
 
 "Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
 

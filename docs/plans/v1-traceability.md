@@ -49,7 +49,7 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | Could | Compact tree view: hide last replies (`v`) | 1 | T24 |
 | Could | Compact tree view: folding at 80–99 columns | 2 | 2.5 |
 | v1.1 | Resume an old session | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 1; design in TD §5.6; plan [v1.1-resume-plan](v1.1-resume-plan.md) (tasks R.1 to R.13 built on the branch `feat/resume-session`, not released; hand check R.14 pending, [open items](v1.1-roadmap.md#open-items-before-merge)); UI §4.13 rows below |
-| v1.1 | Pick up where you left off | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 2; design in TD §5.7; designed 2026-12-01, no plan yet |
+| v1.1 | Pick up where you left off | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 2; design in TD §5.7; designed 2026-12-01; plan [restart-resume-plan](restart-resume-plan.md) (tasks RR.1 to RR.10), none built |
 
 ## PRD — Other requirements
 
