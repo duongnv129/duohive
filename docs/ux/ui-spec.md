@@ -110,6 +110,7 @@ Under `auto` DuoHive paints no background, so the 65% rule, the wash and the whi
 - **Names:** agent names are monospace identifiers (`auth-service`), never title-cased.
 - **Times:** short form (`2m`, `4h`, `3d`); absolute times only in chat (`10:05`).
 - **Last reply:** shown in `fg.muted`, without quotes, at the end of the agent's row in the org tree (§4.1.5) while the last-reply setting is on and the row has room; a problem or notice line comes under the row.
+- **After a restart:** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing. One that could not be resumed is `stopped` with `couldn't resume · <reason>` there until you act on it (`r` or `s`).
 - **Labels:** sentence case everywhere ("Needs you", "Give work").
 - **Inherited values:** always `inherit: <value>`, in `fg.muted`.
 - **Truncation:**
@@ -370,6 +371,8 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 └──────────────────────────────────────────────────────────┘
 ```
 
+- **After a restart,** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused. The org pane is already drawn behind it, each agent `stopped` until its turn comes, then `starting`, then at rest.
+
 #### 4.1.3 Needs you
 
 - **Holds:** every waiting, quiet and errored agent, and every pending approval card (`◆ Duo  approval  1m  Add pay-web`, §4.6).
@@ -418,7 +421,7 @@ The org is a hierarchy, and the pane draws it as a tree you fold: one line per t
 - **Selection.** One row is selected at a time, and every level has the same single signal: a `▌` bar in the padding cell in the row's hue, a **wash** across the row (30% of the hue; Duo's row `manager` at 26%), the name in bold (white on `dark`, `fg` on `light`) and every other text on the row in `fg`: never the hue, `fg.muted` or a status colour, which would fall below 4.5:1 on the wash (§6). A selected row is still one line, so nothing below it moves.
 - **Typing.** The row of the agent you are typing into (or Duo's) is **solid**: the hue as the background (on `dark`, the hue at 45% over `bg`, and `manager` at 30% for Duo, so white keeps 4.5:1) and **white** as the text, the `▌` and the state glyph in white too (the glyph's shape still says the state), and the agent pane takes the heavy border. It is the only solid row on the screen, so you can see where your keystrokes go.
 - **Without colour:** the solid row is reverse video; the `▌` bar and the bold name always show. Under `auto` the washes are not painted (§2.3), leaving those.
-- **Folding:** `enter` on a team or role folds and unfolds it. `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent (the parent of a team, or of a role directly under Duo, is Duo's row); `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks). A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
+- **Folding:** `enter` on a team or role folds and unfolds it. `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent (the parent of a team, or of a role directly under Duo, is Duo's row); `→` unfolds a folded one, or moves to the first child of an unfolded one. A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks). A folded group still unfolds when a click or `enter` in Needs you selects one of its agents. Which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
 - **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32. It takes a third of the pane's height at most (fewer rows when it has fewer items); beyond that a last row reads `… n more`, and the wheel over it moves the list. Names take 12 to 20 cells at 50 columns and 16 at 32.
 - **Filter, drag and drop and the right-click menu** work on the rows as before (§4.1.1, §4.4.2).
 - **No hover.** DuoHive does not follow the pointer (pointer motion is not read); the only mouse actions are clicks, drags and the wheel.
@@ -997,6 +1000,8 @@ Asked only for actions that stop work, remove something or replace the org. Ever
 │  Look                                                                    │
 │    Theme               [ auto ▾ ]                                        │
 │    Last reply [x]  Reduce motion [ ]                                     │
+│  Restart                                                                 │
+│    [x] Resume working and waiting agents after a restart                 │
 │  Keys                  [ Edit key bindings → ]                           │
 │  Org                   [ New org from template… ]                        │
 │    org defaults and Duo: e on the Duo row (Edit org)                     │

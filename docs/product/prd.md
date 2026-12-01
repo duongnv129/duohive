@@ -122,7 +122,8 @@ When **a story ticket comes in**, I want to **break it into small subtasks (back
 | **Must** | Setup templates: pick Agent Squad, Product Team, Engineering Org or Blank to get a ready-made org, then customise anything | Managers and task runners both start in seconds; advanced users build their own |
 | **Must** | Give a task to a role: a free agent in it takes the task; if none is free, an approval card from Duo proposes a new agent, even while Duo is stopped or busy | Task runners never have to pick a teammate |
 | **Could** | Zoom the agent pane; compact tree view | Comfort at high agent counts |
-| **v1.1** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context | Finish work an earlier session started without briefing the agent again |
+| **v1.1** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context |
+| **v1.1** | Pick up where you left off: after a reboot, DuoHive resumes the agents that were working, waiting or starting, in their own sessions, and the org pane comes back as you left it (folds and selection) | Finish work an earlier session started without briefing the agent again |
 | **Won't (v1)** | Delegation chains, Jira, revive or fork (resume comes in v1.1), diff review, shared tasks and locks, nested terminals, Codex (deferred to after v1), custom CLIs | See *What We're NOT Building* |
 
 ### The org model
@@ -276,6 +277,23 @@ Templates give a ready-made org in seconds; everything they create stays editabl
 
 **Not in scope:** a picker on every start, continuing in a copy (`--fork-session`), giving a task while resuming, hiding DuoHive's own test sessions, and sessions from other directories.
 
+### Pick up where you left off (v1.1)
+
+**Why:** the author runs the org for days. A reboot, a power cut or a crash must not cost them the working context of every agent, or make them start each one again by hand.
+
+**How it works:**
+- **DuoHive closed or crashed, machine still up:** nothing changes. Agents run in their own tmux server, so they keep running, and DuoHive reattaches to them at start-up.
+- **The machine restarted (the tmux server and every agent window are gone):**
+  - **Which agents come back:** those that were working, waiting or starting when the windows disappeared, and that have a recorded CLI session id. Agents that were idle, finished or stopped stay stopped, as before. DuoHive can't tell a reboot from a window killed by hand; both count.
+  - **How:** each comes back through the Resume path above, in its own session, directory and worktree, with DuoHive's hooks, token and role instructions. Duo goes first, then the rest in tree order, three at a time, so a large org doesn't start everything at once.
+  - **At rest, no nudge:** a resumed agent reopens at rest with its full conversation, and DuoHive types nothing into it. The turn it was in the middle of is gone, and so is any approval it was waiting on. Its row says `resumed after restart · was working` (or `waiting`, `starting`) until its next turn starts, so the author knows to tell it to continue. A task that was running is never re-sent, so no side effect can run twice unseen.
+  - **When the session can't be resumed:** the CLI no longer has it, or the CLI can't be run. A session that no longer exists leaves the agent `stopped` with `couldn't resume · session not found`. A resume that fails to launch makes it `errored` with the reason. Either way nothing is retried, and `r` still works by hand.
+  - **If DuoHive closes or the machine restarts again mid-restore:** agents not yet resumed are still marked and come back at the next start. Pressing `s`, giving work, or stopping an agent clears its mark.
+  - **A setting:** `resume_after_restart` in Settings (on by default). Off, nothing is kept and those agents stay stopped, as before; `r` still finds their sessions in the picker.
+- **The org pane comes back as it was:** which teams and roles are folded and which row is selected are saved as they change, in local state (not in `org.toml`, which stays the shareable structure), and restored on the first frame. A name no longer in the org is ignored.
+
+**Not in scope:** continuing the interrupted turn, re-sending the last task, resuming idle or finished agents, restoring typing mode, zoom or the scroll position, and any change to what `org.toml` holds. When the tmux server dies while DuoHive is open, nothing changes: the agents are `errored` with `tmux server exited`, and `r` resumes them by hand.
+
 ### UX principles
 
 Every screen is checked against these before it ships.
@@ -361,6 +379,7 @@ Product milestones, each usable on its own; the technical plan maps onto these l
 | States | stopped, starting, working, waiting on you, finished, idle, errored; quiet as an overlay. Finished becomes idle when you look; Duo goes straight to idle | One "done" state; quiet as its own state | You see what's new without losing what's merely at rest; Duo's turns don't raise alerts |
 | Giving work by state | Stopped: fresh session. Finished or idle: next turn of the same session. Working or waiting: refused, with "send as message instead". Free means stopped, finished or idle, and not still taking a task or getting a worktree ready | Always a fresh session; queue silently | Keeps context where it helps and never types over a busy agent |
 | Errors | A failed launch or a crash is errored, in Needs you, until you give work or stop it; a normal exit is stopped | Fall back to stopped | A crash can't pass for a clean stop |
+| After a restart | Agents that were working, waiting or starting resume in their own sessions, Duo first, three at a time, at rest with no nudge; folds and selection are restored from local state (decided 2026-12-01) | Resume everything; resume and send "continue"; leave all stopped | Resuming idle agents wastes resources; a nudge could repeat a half-done tool call; leaving all stopped loses the context the author expects back |
 | Needs you and alerts | Waiting, quiet, errored agents and pending approval cards, oldest first; alerts for those and for finished (never Duo) | Agents only | Cards wait on you too |
 | Tool rights and identity | Every agent: `list_agents`, `send_message`, `message_status`; Duo only: read, wait, start, stop, assign, propose. Identity is a per-launch secret token | Same tools for all; identity by name | No agent can act as Duo, so there are no delegation chains |
 | Approvals | Commit, push, merge, publish and delete wait for you for every agent, through each CLI's own prompts; DuoHive never auto-approves, except its own tools, none of which commits, pushes, merges, publishes or deletes | DuoHive-level approval; trust Duo | One rule for all agents, enforced where the action happens |
