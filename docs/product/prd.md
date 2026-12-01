@@ -8,6 +8,13 @@
 **Does not own:** how screens look and behave (the [UI/UX spec](../ux/ui-spec.md)), how it is built (the [technical design](../design/technical-design.md)), or build status ([plans/status.md](../plans/status.md)).
 Living document, edited in place; see [where each kind of fact lives](../README.md#where-each-kind-of-fact-lives).
 
+**Conventions for this document:**
+- **Priority and release tags:** requirements carry MoSCoW priority (Must, Should, Could, Won't); work for after v1 carries its release (`v1.1`).
+- **Feature sections** follow *Why*, *How it works*, *Not in scope*, and are added under Solution Detail.
+- **A product decision** is recorded in the Decisions Log with its date, the alternatives and the reason, and not only in prose.
+- **Open questions** are listed here until answered; the answer then moves to the Decisions Log.
+- **No build status and no implementation detail:** link to the plans and the technical design instead.
+
 ---
 
 ## Problem Statement
@@ -34,53 +41,6 @@ The cost is idle agents nobody noticed, instructions retyped for every session, 
   - **One task per agent feels natural:** tickets should be small, with clear acceptance criteria and a spec, and a story splits into subtasks (backend, QA, frontend) that a manager assigns to the right agent on the team.
 - *Assumption, needs validation (3–5 conversations with other leads running 5+ agents):* other managers work the same way.
   Developers who think only in parallel tasks may find the org set-up heavier; see Open Questions.
-
-## Proposed Solution
-
-DuoHive is an open-source terminal app that runs your agents as an **org chart**: teams, roles and **standing agents**, each with its own name, instructions, directory and CLI (Claude Code or OpenCode in v1), which you steer from **one screen**.
-At the root of the tree sits **Duo**, a manager agent you chat with; Duo can see the whole org, message any agent and start or stop them, so you direct the team in plain language instead of hopping between panes.
-DuoHive stays light enough to forget it is running, from 10 to 100 agents.
-
-We chose standing agents in an org chart over the market's session-per-task model because the problem is not "run tasks in parallel", which existing tools do well.
-The problem is "manage a team of agents over days": knowing who does what, giving each one standing instructions once, and seeing the whole team at a glance.
-
-## Key Hypothesis
-
-We believe that **an org chart of standing agents, a manager agent you chat with, and one screen showing the whole team** will **cut the effort of running many coding agents** for **engineering leads and developers who run 5+ agents a day**.
-
-We'll know we're right when **the author replaces their current tool with DuoHive for daily work for 30 consecutive days**, and **a new user goes from install to 3 working agents in under 10 minutes**.
-
-## What We're NOT Building (v1)
-
-| Not building | Why |
-|---|---|
-| Agents that delegate to agents (a chain of command) | The tree organises; you direct. Autonomous delegation is a different, riskier product (cost, loops, trust) |
-| Jira or any ticket system | Work is given in plain language, directly or through Duo; integrations come after the core is proven |
-| Reviving or forking an agent's old conversation | A stopped agent starts fresh. Simpler, and enough to test the hypothesis. Resuming an old session is planned for v1.1 (see *Resume an old session*); forking is not planned |
-| Diff review inside DuoHive | Agents and git already cover review; not core to "managing a team" |
-| Shared task lists and file locks | Duo and messaging cover coordination for v1 |
-| Shell terminals nested under agents | Not needed to manage agents |
-| Codex | Deferred to after v1: focus on two CLIs, Claude Code and OpenCode, done well; Codex is a later candidate |
-| Custom CLIs beyond Claude Code and OpenCode | Two well-supported CLIs first; pluggable CLIs later |
-| Windows, accounts, cloud sync, telemetry | Local-first and private; Windows lacks tmux (WSL2 best effort) |
-
-## Success Metrics
-
-| Metric | Target | How measured |
-|---|---|---|
-| **Daily use (primary)** | Author uses DuoHive as the only agent tool for 30 consecutive days | Self-report log |
-| Time to first team | Install → 3 working agents in < 10 min, README only | 3 first-time users, timed |
-| Idle CPU | < 1% at 10 agents · < 3% at 100 | Built-in benchmark, each release; gated on Apple M-series (Linux numbers are reported but don't block a release) |
-| DuoHive memory | < 20 MB at 10 agents · < 60 MB at 100 | Same benchmark (DuoHive only; agents and the `duohive mcp` helpers excluded, the helpers' total reported; the tmux control client counts) |
-| Status freshness | Reported (hook) states on screen < 1 s at 10 · < 2 s at 100; screen-read (`~`) states < 2 s | Same benchmark |
-| Start-up | First frame < 100 ms at 10 · < 300 ms at 100 | Same benchmark |
-| Binary size | < 10 MB | Release artifact |
-
-## Open Questions
-
-None. All were resolved on 2026-10-03; each answer is in the Decisions Log. Interviews with 3–5 other leads before launch remain worth doing, but no longer block the design.
-
----
 
 ## Users & Context
 
@@ -109,6 +69,57 @@ When **a story ticket comes in**, I want to **break it into small subtasks (back
 A developer who just wants several tasks run in parallel and doesn't care which agent does which.
 They start from the **Agent Squad** template and give tasks to its Generalist role, never to a named agent, so the org model costs them nothing.
 
+## Proposed Solution
+
+DuoHive is an open-source terminal app that runs your agents as an **org chart**: teams, roles and **standing agents**, each with its own name, instructions, directory and CLI (Claude Code or OpenCode in v1), which you steer from **one screen**.
+At the root of the tree sits **Duo**, a manager agent you chat with; Duo can see the whole org, message any agent and start or stop them, so you direct the team in plain language instead of hopping between panes.
+DuoHive stays light enough to forget it is running, from 10 to 100 agents.
+
+We chose standing agents in an org chart over the market's session-per-task model because the problem is not "run tasks in parallel", which existing tools do well.
+The problem is "manage a team of agents over days": knowing who does what, giving each one standing instructions once, and seeing the whole team at a glance.
+
+## Key Hypothesis
+
+We believe that **an org chart of standing agents, a manager agent you chat with, and one screen showing the whole team** will **cut the effort of running many coding agents** for **engineering leads and developers who run 5+ agents a day**.
+
+We'll know we're right when **the author replaces their current tool with DuoHive for daily work for 30 consecutive days**, and **a new user goes from install to 3 working agents in under 10 minutes**.
+
+## Success Metrics
+
+| Metric | Target | How measured |
+|---|---|---|
+| **Daily use (primary)** | Author uses DuoHive as the only agent tool for 30 consecutive days | Self-report log |
+| Time to first team | Install → 3 working agents in < 10 min, README only | 3 first-time users, timed |
+| Idle CPU | < 1% at 10 agents · < 3% at 100 | Built-in benchmark, each release; gated on Apple M-series (Linux numbers are reported but don't block a release) |
+| DuoHive memory | < 20 MB at 10 agents · < 60 MB at 100 | Same benchmark (DuoHive only; agents and the `duohive mcp` helpers excluded, the helpers' total reported; the tmux control client counts) |
+| Status freshness | Reported (hook) states on screen < 1 s at 10 · < 2 s at 100; screen-read (`~`) states < 2 s | Same benchmark |
+| Start-up | First frame < 100 ms at 10 · < 300 ms at 100 | Same benchmark |
+| Binary size | < 10 MB | Release artifact |
+
+## Scope
+
+What the first release must do, and what it deliberately does not.
+
+
+### MVP scope
+
+The minimum to test the hypothesis is **every Must row**: an org chart of standing agents on both v1 CLIs (Claude Code and OpenCode), the one screen, Duo with chat, start and stop and approval cards, agent messaging, Needs you and alerts, honest status, setup templates, task to a role, agents that outlive the app, and the performance targets.
+Phases 1–4 deliver them. Should and Could items ship if they fit; they don't block the 30-day daily-use test.
+
+### What We're NOT Building (v1)
+
+| Not building | Why |
+|---|---|
+| Agents that delegate to agents (a chain of command) | The tree organises; you direct. Autonomous delegation is a different, riskier product (cost, loops, trust) |
+| Jira or any ticket system | Work is given in plain language, directly or through Duo; integrations come after the core is proven |
+| Reviving or forking an agent's old conversation | A stopped agent starts fresh. Simpler, and enough to test the hypothesis. Resuming an old session is planned for v1.1 (see *Resume an old session*); forking is not planned |
+| Diff review inside DuoHive | Agents and git already cover review; not core to "managing a team" |
+| Shared task lists and file locks | Duo and messaging cover coordination for v1 |
+| Shell terminals nested under agents | Not needed to manage agents |
+| Codex | Deferred to after v1: focus on two CLIs, Claude Code and OpenCode, done well; Codex is a later candidate |
+| Custom CLIs beyond Claude Code and OpenCode | Two well-supported CLIs first; pluggable CLIs later |
+| Windows, accounts, cloud sync, telemetry | Local-first and private; Windows lacks tmux (WSL2 best effort) |
+
 ---
 
 ## Solution Detail
@@ -126,17 +137,17 @@ They start from the **Agent Squad** template and give tasks to its Generalist ro
 | **Must** | Honest status: exact where the CLI reports its state, marked `~` where DuoHive is reading the screen, and "quiet" for an agent unchanged too long | You always know how much to trust a status, and a silent agent can't hide |
 | **Must** | Light at scale: the targets in Success Metrics | A requirement, not a feature: the reason to rebuild |
 | **Must** | Agents keep running when DuoHive closes; reopening reconnects | Standing agents must outlive the app |
+| **Must** | Setup templates: pick Agent Squad, Product Team, Engineering Org or Blank to get a ready-made org, then customise anything | Managers and task runners both start in seconds; advanced users build their own |
+| **Must** | Give a task to a role: a free agent in it takes the task; if none is free, an approval card from Duo proposes a new agent, even while Duo is stopped or busy | Task runners never have to pick a teammate |
 | **Should** | Give work to an agent with one key (`space`); type straight into an agent's pane | Fast steering without the chat |
 | **Should** | Worktree option when giving work: run the task in the agent's own directory, or in a fresh git worktree on a new branch, removed automatically once that branch is merged | Two agents on one repo don't collide; the manager picks per task |
 | **Should** | Model and effort picked from what each CLI offers | Choices stay current with the CLIs |
 | **Should** | Directory fields suggest folders as you type a path (git repos marked), in every form that asks for a directory; and in a form's multi-line prompt `↑` `↓` move the cursor between lines and leave the box only from its first or last line | A path is typed once and right; arrow keys never throw you out of the text you are writing |
 | **Should** | Every action by key and by mouse; `?` key map | Usable by everyone |
 | **Should** | Key bindings you can change: a Keys screen in Settings that refuses clashes | Fits your hands and your terminal's own keys |
-| **Must** | Setup templates: pick Agent Squad, Product Team, Engineering Org or Blank to get a ready-made org, then customise anything | Managers and task runners both start in seconds; advanced users build their own |
-| **Must** | Give a task to a role: a free agent in it takes the task; if none is free, an approval card from Duo proposes a new agent, even while Duo is stopped or busy | Task runners never have to pick a teammate |
 | **Could** | Zoom the agent pane; compact tree view | Comfort at high agent counts |
-| **v1.1** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context |
-| **v1.1** | Pick up where you left off: after a reboot, DuoHive resumes the agents that were working, waiting or starting, in their own sessions, and the org pane comes back as you left it (folds and selection) | Finish work an earlier session started without briefing the agent again |
+| **v1.1** | Pick up where you left off: after a reboot, DuoHive resumes the agents that were working, waiting or starting, in their own sessions, and the org pane comes back as you left it (folds and selection) | A reboot or crash costs no working context, and the org looks as you left it |
+| **v1.1** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context | Finish work started outside DuoHive, or earlier, without re-briefing the agent |
 | **Won't (v1)** | Delegation chains, Jira, revive or fork (resume comes in v1.1), diff review, shared tasks and locks, nested terminals, Codex (deferred to after v1), custom CLIs | See *What We're NOT Building* |
 
 ### The org model
@@ -258,14 +269,13 @@ It has three panes: the org pane, with Needs you pinned at its bottom; the live 
   - **Exact where reported:** Claude Code reports its state through hooks, OpenCode through its events. Those states show plainly.
   - **Marked where read:** where a CLI reports nothing, DuoHive reads its screen and marks the state with `~`.
   - **Quiet agents surface:** a working agent with no output and no hook for the quiet threshold shows "quiet" and joins **Needs you**, so a stuck agent shows up even on a CLI that reports little.
-- **Org pane:**
-  - the org as a tree you fold, team → role → agent, one line each, indented, with no boxes and no connector lines; every team has its own colour, so you find it at a glance (a colour marks the group, never a state), and a rule in that colour runs after the team's name, dividing the teams;
-  - each agent's line carries its state glyph first (so who needs you reads down one column), its name, `✉n` when messages wait, how long it has been in that state, and its last reply for as long as the line has room (the last-reply setting turns it off);
-    selecting a line never changes its height, so nothing below it moves;
-  - Duo is the first line, with its state and what needs you; it follows a rename;
-  - the selected line and the agent you are typing into are each marked in a way you cannot miss;
-  - roll-ups on every team's line and on every role directly under Duo, and on a folded role;
-  - a **Needs you** list (waiting, quiet and errored agents, and pending approval cards), oldest first, so nothing waits unseen.
+- **Org pane:** the org as a tree you fold, team → role → agent, one line each.
+  - Each team has its own colour, so you find it at a glance; a colour marks the group, never a state.
+  - An agent's line starts with its state, then its name, any waiting messages, how long it has been in that state and its last reply while there is room.
+    Selecting a line never changes its height, so nothing below it moves.
+  - Duo is the first line; teams and folded roles carry a roll-up of what needs you.
+  - **Needs you** is pinned at the bottom: every waiting, quiet or errored agent and every pending approval card, oldest first, so nothing waits unseen.
+  - The exact layout is in the [UI/UX spec](../ux/ui-spec.md) (§4.1.5).
 - **Agent pane:** the selected agent's live terminal.
   One click inside the pane on a running agent, or `enter` on its row, starts typing into it (a click on its row only selects it); `ctrl+q` stops typing, and `z` zooms it.
 - **Desktop alerts:** for every Needs you entry, and when an agent other than Duo finishes.
@@ -369,11 +379,6 @@ Every screen is checked against these before it ships.
   At the end of the phase, a pass fixes the top items in the log and re-checks every screen.
 - **Pre-launch check:** before launch, a second check covers the phase 3–4 screens.
 
-### MVP scope
-
-The minimum to test the hypothesis is **every Must row**: an org chart of standing agents on both v1 CLIs (Claude Code and OpenCode), the one screen, Duo with chat, start and stop and approval cards, agent messaging, Needs you and alerts, honest status, setup templates, task to a role, agents that outlive the app, and the performance targets.
-Phases 1–4 deliver them. Should and Could items ship if they fit; they don't block the 30-day daily-use test.
-
 ### User flow: install to a working team
 
 1. **Install:** `duohive` (one binary; needs tmux and at least one agent CLI).
@@ -401,14 +406,15 @@ Phases 1–4 deliver them. Should and Could items ship if they fit; they don't b
 ## Delivery Phases
 
 Product milestones, each usable on its own; the technical plan maps onto these later.
+Which phases are done, and what remains: [plans/status.md](../plans/status.md).
 
-| # | Phase | Delivers | Status | Depends |
-|---|---|---|---|---|
-| 1 | Org and agents | Define the org (file, a minimal org tree and the team, role and agent forms), start and stop standing agents on Claude Code and OpenCode, the org tree with live status, a basic `bench` | done 2026-10-04 | – |
-| 2 | One screen | Three-pane layout; agent pane (watch, type and zoom), Needs you, notifications and their Settings, Give work with the worktree option; touchpad scrolling and click to select; theme `auto` follows the terminal; quiet colour; the OpenCode 2.0 port; the UI/UX improvement pass at the end | done 2026-10-19: code and UI/UX pass 2026-10-17; the three-day run without `tmux attach` passed | 1 |
-| 3 | Duo and messaging | Duo chat pane, agent-to-agent messages, Duo's start and stop, visible actions, approval cards, task to a role | done 2026-10-18 | 2 |
-| 4 | Scale and polish | Performance targets met at 100 agents on the release benchmark, first-run setup with templates (Agent Squad needs task to a role, phase 3), model and effort picker, key and mouse completeness, the key-binding editor, the accessibility re-check | built; benchmark done in CI, one-hour run and screen walk done by the author 2026-10-25; approvals and sign-off open | 3 |
-| 5 | Open-source launch | The pre-launch UX check of the phase 3–4 screens, the CI release gate, README, install channels, CONTRIBUTING (the trademark, domain and organisation name checks were dropped by the author on 2026-10-25), 30-day daily-use test passed | in progress: agent tasks built; alpha pre-releases for macOS and Linux published from CI; the crates.io and Homebrew release, trials and the 30-day test are open | 4 |
+| # | Phase | Delivers | Depends |
+|---|---|---|---|
+| 1 | Org and agents | Define the org (file, a minimal org tree and the team, role and agent forms), start and stop standing agents on Claude Code and OpenCode, the org tree with live status, a basic `bench` | – |
+| 2 | One screen | Three-pane layout; agent pane (watch, type and zoom), Needs you, notifications and their Settings, Give work with the worktree option; touchpad scrolling and click to select; theme `auto` follows the terminal; quiet colour; the OpenCode 2.0 port; the UI/UX improvement pass at the end | 1 |
+| 3 | Duo and messaging | Duo chat pane, agent-to-agent messages, Duo's start and stop, visible actions, approval cards, task to a role | 2 |
+| 4 | Scale and polish | Performance targets met at 100 agents on the release benchmark, first-run setup with templates (Agent Squad needs task to a role, phase 3), model and effort picker, key and mouse completeness, the key-binding editor, the accessibility re-check | 3 |
+| 5 | Open-source launch | The pre-launch UX check of the phase 3–4 screens, the CI release gate, README, install channels, CONTRIBUTING, 30-day daily-use test passed | 4 |
 
 - **Phase 1:** the author can run a real team of agents from the tree. Done when the author's daily agents run in DuoHive with correct status, and `bench` reports the basic numbers at 10 agents.
 - **Phase 2:** the author never needs to leave DuoHive to watch or answer an agent; a friction log is kept during use, and the UI/UX improvement pass runs at the end of the phase.
@@ -418,7 +424,9 @@ Product milestones, each usable on its own; the technical plan maps onto these l
 - **Phase 5:** DuoHive is public, and the key hypothesis is tested (30 days of daily use, under 10 minutes to the first team).
 - **v1.1, after v1 is released:** resuming an old session (*Resume an old session*), tracked in the [v1.1 roadmap](../plans/v1.1-roadmap.md). Codex stays a candidate.
 
----
+## Open Questions
+
+None. All were resolved on 2026-10-03; each answer is in the Decisions Log. Interviews with 3–5 other leads before launch remain worth doing, but no longer block the design.
 
 ## Decisions Log
 
@@ -459,8 +467,7 @@ Product milestones, each usable on its own; the technical plan maps onto these l
 | UX checks | The phase 2 pass plus a pre-launch check of the phase 3–4 screens | One pass only | Later screens get the same scrutiny |
 | Org pane shape | One inline tree, team → role → agent, one line per row, folded with `▾` `▸`: a colour per team from a fixed palette of four, a rule in it after each team's name, the agent's state glyph first, then name, time and last reply on one line; a `▌` bar and wash for the selected row, a solid row for the agent typed into; Duo as the first row; no setting (decided 2026-11-29, superseding the boxes of 2026-11-16 to 2026-11-18) | The grouped boxes with a Manager card (shipped in #79, replaced because its frames cost width and height, its selected agent's second line made the rows jump, and the state icon sat far from the name); keeping the classic connector tree beside the new one as a choice; a divider row above each team; the reply on the selected agent only | Fewer lines and no frames keep more agents and more of each line on screen; a state that opens a second line makes the list jump; the colour per team and the fixed palette stand from the earlier decision; one layout is less to build, test and explain than a setting; a rule that carries the team's name costs no extra row |
 | Skipping permission prompts | Never allowed: `--dangerously-skip-permissions` and `--allow-dangerously-skip-permissions` are refused everywhere (decided 2026-10-18) | Allow per agent | Every risky action stays behind the CLI's own prompts and DuoHive's approvals |
-
----
+| Launch name checks | The trademark, domain and organisation name checks are not part of the launch (decided 2026-10-25) | Run them before launch | The name is the author's personal brand; they would block nothing the author is willing to change |
 
 ## Research Summary
 
@@ -482,7 +489,3 @@ Product milestones, each usable on its own; the technical plan maps onto these l
 - **The TUI frameworks:** in a benchmark of the same app built three ways, Ratatui and Bubble Tea each used about 0.7 ms of CPU per frame.
   Ratatui had the smallest footprint (about 8 MB RAM, 0.6 MB binary) against Ink's roughly 160 MB.
 - **What really costs at scale:** watching every agent's output, not drawing the screen. This is why "Status freshness" and "Idle CPU" are Success Metrics.
-
----
-
-*Status: DRAFT — needs validation (interviews, 30-day daily-use test).*
