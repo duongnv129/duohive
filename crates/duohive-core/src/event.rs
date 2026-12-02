@@ -136,6 +136,13 @@ pub enum Event {
     },
     /// The start-up inventory has been applied.
     Reconnected,
+    /// Agents interrupted by a restart are being resumed: `done` of `total` are settled (TD §5.7).
+    RestoreProgress {
+        /// How many agents were queued.
+        total: u32,
+        /// How many have been resumed or given up on.
+        done: u32,
+    },
     /// The first-run org was created and saved (UI §4.3); the wizard closes.
     OrgCreated,
     /// The org was replaced from a template and saved (UI §4.8).
@@ -464,6 +471,7 @@ mod tests {
                 pending: false,
             },
             Event::Reconnected,
+            Event::RestoreProgress { total: 3, done: 1 },
             Event::SessionsListed {
                 agent: n("a"),
                 sessions: vec![crate::session_catalog::SessionInfo {

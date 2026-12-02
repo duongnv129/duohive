@@ -216,10 +216,13 @@ impl Engine {
     /// Records which CLIs exist, then runs the queued launches in order (D30).
     pub(super) fn on_cli_inventory(&mut self, list: Vec<(CliKind, CliPresence)>) -> Vec<Event> {
         self.cli = Some(list.into_iter().collect());
-        std::mem::take(&mut self.queued_launches)
+        let mut out: Vec<Event> = std::mem::take(&mut self.queued_launches)
             .into_iter()
             .flat_map(|c| self.on_command(c))
-            .collect()
+            .collect();
+        // A restore that was waiting for the CLIs can go on (TD §5.7).
+        self.pump_restore(&mut out);
+        out
     }
 
     /// Caches directory statuses and reports each agent's problem (D26). The
@@ -356,15 +359,9 @@ impl Engine {
         {
             self.mark_delivered(id, &mut out);
         }
-        let notice = untested_notice(cli.binary(), &version, adapter.tested_versions());
         let rt = self.rt_mut(agent);
-        if rt.notice != notice {
-            rt.notice.clone_from(&notice);
-            out.push(Event::AgentNoticeChanged {
-                agent: agent.clone(),
-                notice,
-            });
-        }
+        rt.version_notice = untested_notice(cli.binary(), &version, adapter.tested_versions());
+        self.refresh_notice(agent, &mut out);
         out
     }
 

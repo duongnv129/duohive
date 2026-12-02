@@ -29,6 +29,15 @@ impl Engine {
     /// agent's directory and in each worktree it still keeps. The answer
     /// arrives later as `Input::SessionsListed`.
     pub(super) fn list_sessions(&mut self, agent: AgentName) -> Vec<Event> {
+        // The restore asks for its own listing and owns the answer (RR-D1).
+        if self.restore.holds(&agent) {
+            return reject(format!("{agent} is being resumed after a restart"));
+        }
+        self.request_listing(agent)
+    }
+
+    /// The checks and the request behind [`Engine::list_sessions`], also used by the restore queue.
+    pub(super) fn request_listing(&mut self, agent: AgentName) -> Vec<Event> {
         if !self.knows(&agent) {
             return reject(format!("no agent named {agent}"));
         }
@@ -113,30 +122,37 @@ impl Engine {
         agent: AgentName,
         result: Result<Vec<SessionInfo>, CatalogError>,
     ) -> Vec<Event> {
-        let requested_for = self.pending_lists.remove(&agent);
+        if self.restore.in_flight.contains(&agent) {
+            return self.restore_listed(&agent, result);
+        }
+        match self.store_listing(&agent, result) {
+            Err(reason) => vec![Event::SessionsUnreadable { agent, reason }],
+            Ok(sessions) => vec![Event::SessionsListed { agent, sessions }],
+        }
+    }
+
+    /// Takes a catalog answer: the sessions with `in_use_by` marked, kept for a resume, or why not.
+    pub(super) fn store_listing(
+        &mut self,
+        agent: &AgentName,
+        result: Result<Vec<SessionInfo>, CatalogError>,
+    ) -> Result<Vec<SessionInfo>, String> {
+        let requested_for = self.pending_lists.remove(agent);
         match result {
-            Err(e) => vec![Event::SessionsUnreadable {
-                agent,
-                reason: e.to_string(),
-            }],
-            Ok(_) if requested_for.is_some() && requested_for != self.fingerprint(&agent) => {
-                vec![Event::SessionsUnreadable {
-                    reason: format!(
-                        "{agent} changed while its sessions were being read \u{b7} press r again"
-                    ),
-                    agent,
-                }]
-            }
+            Err(e) => Err(e.to_string()),
+            Ok(_) if requested_for.is_some() && requested_for != self.fingerprint(agent) => Err(
+                format!("{agent} changed while its sessions were being read \u{b7} press r again"),
+            ),
             Ok(mut sessions) => {
                 for s in &mut sessions {
-                    s.in_use_by = self.holder_of(&s.id, &agent);
+                    s.in_use_by = self.holder_of(&s.id, agent);
                 }
                 // Nothing resumes an agent the org doesn't have: don't keep its list.
-                if let Some(now) = self.fingerprint(&agent).filter(|_| self.knows(&agent)) {
+                if let Some(now) = self.fingerprint(agent).filter(|_| self.knows(agent)) {
                     self.last_listed
                         .insert(agent.clone(), (now, sessions.clone()));
                 }
-                vec![Event::SessionsListed { agent, sessions }]
+                Ok(sessions)
             }
         }
     }

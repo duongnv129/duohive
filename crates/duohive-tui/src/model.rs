@@ -351,6 +351,7 @@ impl UiModel {
                 self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
             }
             Event::Reconnected => self.reconnecting = 0,
+            Event::RestoreProgress { .. } => {} // RR.9: the Resuming banner
             Event::AgentRunChanged {
                 agent,
                 worktree,

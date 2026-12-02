@@ -155,6 +155,7 @@ impl Engine {
             out.extend(self.on_exit(&agent, &window, Exit::PaneDied(status)));
         }
         self.finish_reconnect(&mut out);
+        self.start_restore(&mut out);
         out
     }
 

@@ -15,6 +15,7 @@ mod lifecycle;
 mod org_edit;
 mod reconnect;
 mod replace;
+mod restore;
 mod resume;
 mod rights;
 mod signals;
@@ -178,7 +179,12 @@ struct AgentRt {
     settle_due: Option<Millis>,
     start_deadline: Option<Millis>,
     last_reply: Option<String>,
+    /// The note shown under the row: the version notice and the restore note, joined.
     notice: Option<String>,
+    /// The untested-CLI-version note of the current launch.
+    version_notice: Option<String>,
+    /// What the restart did to this agent (TD §5.7).
+    restore_note: Option<String>,
     last_task: Option<String>,
     restart_after_stop: bool,
     /// The `NeedsInput { prompt }` text while waiting (Task 13's excerpt).
@@ -231,6 +237,8 @@ impl AgentRt {
             start_deadline: None,
             last_reply: None,
             notice: None,
+            version_notice: None,
+            restore_note: None,
             last_task: None,
             restart_after_stop: false,
             waiting_prompt: None,
@@ -275,6 +283,8 @@ pub struct Engine {
     /// The listing in flight for each agent, with the fingerprint it was
     /// requested for: one request per agent at a time (v1.1).
     pending_lists: HashMap<AgentName, resume::ListFingerprint>,
+    /// Agents interrupted by a restart, waiting to be resumed (TD §5.7).
+    restore: restore::Restore,
     /// The Needs you list last reported in `NeedsYouChanged`.
     needs_you_shown: Vec<NeedsYouItem>,
     /// Set from `start_up` until the start-up inventory is applied (Task 15).
@@ -349,6 +359,7 @@ impl Engine {
             queued_launches: Vec::new(),
             last_listed: HashMap::new(),
             pending_lists: HashMap::new(),
+            restore: restore::Restore::default(),
             needs_you_shown: Vec::new(),
             reconnect: None,
             replaying: false,
