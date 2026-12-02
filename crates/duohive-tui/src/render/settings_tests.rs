@@ -38,6 +38,8 @@ fn settings_matches_the_spec() {
         "[ auto ▾ ]",
         "Last reply [x]",
         "Reduce motion [ ]",
+        "Restart",
+        "[x] Resume working, waiting or starting agents after a restart",
         "org defaults and Duo: e on the Duo row (Edit org)",
         "Keys",
         "[ Edit key bindings → ]",

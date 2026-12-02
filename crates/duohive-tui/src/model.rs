@@ -155,6 +155,8 @@ pub struct UiModel {
     pub dialog: Option<Dialog>,
     /// Agents still being reattached at start-up; 0 = none.
     pub reconnecting: u32,
+    /// Agents being resumed after a restart: how many were queued, and how many are settled.
+    pub restoring: Option<(u32, u32)>,
     /// The settings in use; `v` changes and saves them.
     pub settings: Settings,
     /// The key bindings in use, built from `settings.keys` (UI §4.11).
@@ -247,6 +249,7 @@ impl UiModel {
             error_note: None,
             dialog: None,
             reconnecting: 0,
+            restoring: None,
             settings: Settings::default(),
             keymap: Keymap::default(),
             keys_notices: Vec::new(),
@@ -352,7 +355,13 @@ impl UiModel {
                 self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
             }
             Event::Reconnected => self.reconnecting = 0,
-            Event::RestoreProgress { .. } => {} // RR.9: the Resuming banner
+            Event::RestoreProgress { total, done } => {
+                let next = (done < total).then_some((total, done));
+                if next == self.restoring {
+                    return false;
+                }
+                self.restoring = next;
+            }
             Event::AgentRunChanged {
                 agent,
                 worktree,

@@ -149,6 +149,11 @@ fn content(
         let text = format!("Reconnecting to {} {noun}…", m.reconnecting);
         return (String::new(), message(&text, p.fg));
     }
+    if let Some((total, done)) = m.restoring {
+        let noun = if total == 1 { "agent" } else { "agents" };
+        let text = format!("Resuming {total} {noun}… {done} done");
+        return (String::new(), message(&text, p.fg));
+    }
     if m.org.teams.is_empty() && m.org.roles.is_empty() {
         return (String::new(), wrapped_message(EMPTY_ORG, p.fg, cells));
     }

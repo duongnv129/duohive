@@ -259,3 +259,15 @@ fn settings_org_row_opens_replace_wizard() {
     assert!(w.available(duohive_core::cli_kind::CliKind::Claude));
     assert!(w.available(duohive_core::cli_kind::CliKind::Opencode));
 }
+
+#[test]
+fn resume_after_restart_row_toggles_the_setting() {
+    let mut m = open();
+    assert!(m.settings.resume_after_restart);
+    go_to(&mut m, SettingsRow::ResumeAfterRestart);
+    let s = sent(&press(&mut m, key(' ')));
+    assert!(!s.resume_after_restart);
+    assert!(!m.settings.resume_after_restart);
+    let s = sent(&press(&mut m, code(KeyCode::Enter)));
+    assert!(s.resume_after_restart);
+}
