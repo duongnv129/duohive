@@ -894,3 +894,52 @@ fn ten_minute_timer_rearms_when_first_worktree_appears() {
         Some(h.t0 + Duration::from_secs(2_400))
     );
 }
+
+#[test]
+fn a_marked_agents_worktree_survives_a_check() {
+    use crate::restore::InterruptedFrom;
+    let mut h = Harness::new();
+    put(&h, row("pay-qa", "t", WorktreeState::InUse));
+    h.store.state.lock().unwrap().sessions.insert(
+        n("pay-qa"),
+        SessionRow {
+            agent: n("pay-qa"),
+            token: Some(Token("tok-pay-qa".into())),
+            window: Some(WindowId("@7".into())),
+            status: Status {
+                state: AgentState::Working,
+                quiet: false,
+                quiet_since: None,
+                from_screen: false,
+                since: h.t0,
+                error: None,
+                waiting_on: None,
+            },
+            last_reply: None,
+            task_at_launch: true,
+            saw_end_hook: false,
+            last_task: None,
+            worktree: Some(TaskId("t".into())),
+            launched_as_duo: false,
+            cli_session_id: Some("ses_abc123".into()),
+            interrupted_from: None,
+        },
+    );
+    h.engine.start_up();
+    h.input(Input::Runtime(RuntimeEvent::Inventory(Vec::new())));
+    assert_eq!(h.state("pay-qa"), AgentState::Stopped);
+    assert_eq!(
+        h.rt("pay-qa").interrupted_from,
+        Some(InterruptedFrom::Working)
+    );
+    h.send(Command::CheckWorktrees);
+    h.input(checked_on(
+        &h,
+        "pay-qa",
+        "t",
+        MergeState::Merged(MergeKind::Normal),
+        0,
+    ));
+    assert!(removes(&h).is_empty(), "{:?}", removes(&h));
+    assert_eq!(state(&h, "pay-qa", "t"), WorktreeState::InUse);
+}

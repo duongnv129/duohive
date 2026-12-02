@@ -329,6 +329,7 @@ impl Engine {
         // A resumed launch already knows its session (V11-D4); a hook's id
         // can't replace it (first id wins).
         rt.cli_session_id = resumed_id;
+        rt.interrupted_from = None;
         rt.last_hook_sent_at = 0;
         rt.cli = Some(cli);
         rt.task_at_launch = task.is_some();
@@ -378,6 +379,7 @@ impl Engine {
         let rt = self.rt_mut(agent);
         // No window runs this launch, so hooks from an older one must not match.
         rt.token = None;
+        rt.interrupted_from = None;
         rt.task_at_launch = task.is_some();
         rt.last_task = task;
         self.update_run(agent, &mut out, |rt| rt.worktree = None);
