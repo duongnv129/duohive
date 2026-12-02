@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- **Pick up where you left off.** After a reboot, DuoHive resumes the agents that were working, waiting or starting in their own CLI sessions, Duo first and three at a time, at rest with nothing typed into them. Each row says `resumed after restart · was working` until its next turn, or `couldn't resume · <reason>` when the session is gone, in use or unreadable. A `Resuming 6 agents… 3 done` banner counts up while it runs. The org pane comes back with its folds and selected row. A *Restart* row in Settings (`resume_after_restart`, on by default) turns resuming off.
+
 ## [0.1.0-alpha.6] - 2026-11-30
 
 ### Added

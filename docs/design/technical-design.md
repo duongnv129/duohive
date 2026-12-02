@@ -451,8 +451,8 @@ The design for the PRD's *Pick up where you left off*. `duohive-core` still does
 - **Start-up keeps marked rows.** "Stopped means no row" (§4.1 start-up, `start_up`) gains one exception: while `resume_after_restart` is on, a stopped row with `interrupted_from` is restored as stopped and queued instead of deleted, so a second crash or reboot mid-restore loses nothing.
   A marked row is deleted, and nothing resumes, when the setting is off at that start or the org no longer names its agent.
   A marked agent keeps its `worktree` and counts as holding it (§5.3, *In use*) until its resume succeeds or is refused, so a worktree check cannot remove the worktree while the agent waits in the queue.
-- **The restore queue.** When the start-up inventory has settled (`finish_reconnect`), the engine queues every marked agent: Duo first, then the rest in tree order.
-  It works through the queue `RESTORE_BATCH = 3` agents at a time (a named constant).
+- **The restore queue.** When the start-up inventory has been applied (not when the runtime was lost instead), the engine queues every marked agent: Duo first, then the rest in tree order.
+  It waits for the CLI inventory before it asks about the first one, then works through the queue `RESTORE_BATCH = 3` agents at a time (a named constant).
   An agent is in flight from its session request to its launch command (or its refusal); the next one starts as each finishes.
 - **Per agent.**
   1. Skip it if its mark is gone (the user started it or gave it work meanwhile), the org no longer names it (deleted, or renamed: a renamed agent keeps its mark and comes back at the next start), or it is not `stopped` any more.
@@ -466,19 +466,18 @@ The design for the PRD's *Pick up where you left off*. `duohive-core` still does
   5. Listing unreadable, session in use by another agent, or its worktree gone or being removed: the same, with that reason in the note.
   6. The launch itself fails: `errored` with the reason (§5.5), mark cleared. Nothing is retried.
 - **No nudge, no task.** The resume launch sends no task and the engine types nothing, as for any resume (§5.6). Messages queued for the agent are delivered at its first rest (§6.3).
-- **The note.** The agent's row says `resumed after restart · was working` (or `waiting`, `starting`) from its launch until its next turn starts.
-  It is held in memory, not stored: after another restart the agent is simply resumed or not.
+- **The note.** The agent's row says `resumed after restart · was working` (or `waiting`, `starting`) from its launch until its next turn starts; a refusal's `couldn't resume · <reason>` stays until the agent is launched again.
+  It reaches the TUI as `AgentNoticeChanged`, joined to the untested-version notice with ` · `, and is held in memory, not stored: after another restart the agent is simply resumed or not.
 - **Banner.** `Snapshot.reconnecting` keeps meaning "rows awaiting the inventory" (UI §4.1.2).
   A new `Event::RestoreProgress { total, done }` drives `Resuming N agents… k done` until the queue is empty (`done == total`).
 - **Setting.** `settings.toml` `resume_after_restart`, boolean, default `true` (§7).
 - **View state.** Migration 9 also adds `ui_state(key TEXT PRIMARY KEY, value TEXT NOT NULL)`.
   Two keys: `folded`, a JSON array of folded `NodeKey`s, and `selected`, one `NodeKey` as JSON (`NodeKey` already derives serde).
   `Store::load_view_state` / `save_view_state` back it; the start-up `Snapshot` gains `view_state: Option<ViewState { folded, selected }>`, and `UiModel` starts with it.
-  The TUI sends `Command::SaveViewState { folded, selected }` after any change to either, and the engine writes it (the builder may coalesce bursts, e.g. one write per 500 ms).
+  The TUI sends `Command::SaveViewState(ViewState)` after any key or mouse event that changes either, once the first snapshot has loaded the saved state, and the engine writes it (a failed write is a `couldn't save state` refusal, never fatal).
   On load, a key whose team, role or agent the org no longer has is dropped, and a `selected` that is gone falls back to Duo.
   An unreadable or invalid value is ignored (defaults, nothing shown).
   Zoom, typing mode, focus, scroll and the filter are not saved.
-- **Left to the builder.** How the row note reaches the TUI (an event field or the existing reason text); whether to coalesce view-state writes; the test seams (a fake clock and a fake catalog already exist in `testkit`).
 
 ## 6. Messaging, Duo and MCP
 

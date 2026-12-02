@@ -1,6 +1,6 @@
 # Pick up where you left off — Implementation Plan
 
-**State:** Planned · designed 2026-12-01, no task built
+**State:** Built · tasks RR.1 to RR.9 on the branch `feat/restart-resume`, not released; the hand check (RR.10 step 2) is open
 
 **History:** Plan, 2026-12-01. The author chose approach A (keep the session row, resume from it), no nudge, and resuming only agents that were working, waiting or starting. The design is in the three living documents; this plan holds tasks, tests and order only.
 
