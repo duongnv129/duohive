@@ -355,7 +355,7 @@ Resuming hands the agent that whole conversation.
     A resume that fails to launch makes it `errored` with the reason.
     Either way nothing is retried, and `r` still works by hand.
   - **If DuoHive closes or the machine restarts again mid-restore:** agents not yet resumed are still marked and come back at the next start.
-    Pressing `s`, giving work, or stopping an agent clears its mark.
+    Starting an agent, giving it work, or deleting it clears its mark.
   - **A setting:** `resume_after_restart` in Settings (on by default). Off, nothing is kept and those agents stay stopped, as before; `r` still finds their sessions in the picker.
 - **The org pane comes back as it was:** which teams and roles are folded and which row is selected are saved as they change, in local state (not in `org.toml`, which stays the shareable structure), and restored on the first frame.
   A name no longer in the org is ignored.

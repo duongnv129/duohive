@@ -455,7 +455,7 @@ The design for the PRD's *Pick up where you left off*. `duohive-core` still does
   It works through the queue `RESTORE_BATCH = 3` agents at a time (a named constant).
   An agent is in flight from its session request to its launch command (or its refusal); the next one starts as each finishes.
 - **Per agent.**
-  1. Skip it if its mark is gone (the user pressed `s`, gave it work, or stopped it meanwhile) or it is not `stopped` any more.
+  1. Skip it if its mark is gone (the user started it or gave it work meanwhile), the org no longer names it (deleted, or renamed: a renamed agent keeps its mark and comes back at the next start), or it is not `stopped` any more.
      The same check runs again when the listing answers: an answer for an agent that is no longer marked and `stopped` is dropped, so it never resumes it and never touches the row a newer start saved.
   2. Ask the session catalog for its sessions, as `ListSessions` does (§5.6), through the same port and the same `Input` answer, as the engine's own request.
      The user's `ListSessions` for an agent that is queued or in flight is refused with `<agent> is being resumed after a restart`.

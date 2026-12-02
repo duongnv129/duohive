@@ -132,7 +132,8 @@ It is kept apart from the status colours, so ivory never reads as amber.
 - **Times:** short form (`2m`, `4h`, `3d`); absolute times only in chat (`10:05`).
 - **Last reply:** shown in `fg.muted`, without quotes, at the end of the agent's row in the org tree (§4.1.5) while the last-reply setting is on and the row has room; a problem or notice line comes under the row.
 - **After a restart (v1.1):** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
-  One that could not be resumed is `stopped` with `couldn't resume · <reason>` there until you act on it (`r` or `s`).
+  One whose session is gone, or could not be listed or used, is `stopped` with `couldn't resume · <reason>` there until you act on it (`r` or `s`).
+  One whose launch fails is `errored` with the reason, as for any start (§4.12).
 - **Labels:** sentence case everywhere ("Needs you", "Give work").
 - **Inherited values:** always `inherit: <value>`, in `fg.muted`.
 - **Truncation:**
@@ -1167,7 +1168,7 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 │    Theme               [ auto ▾ ]                                        │
 │    Last reply [x]  Reduce motion [ ]                                     │
 │  Restart                                                                 │
-│    [x] Resume working and waiting agents after a restart                 │
+│    [x] Resume working, waiting or starting agents after a restart        │
 │  Keys                  [ Edit key bindings → ]                           │
 │  Org                   [ New org from template… ]                        │
 │    org defaults and Duo: e on the Duo row (Edit org)                     │
