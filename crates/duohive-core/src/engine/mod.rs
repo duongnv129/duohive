@@ -53,7 +53,7 @@ use crate::org::Org;
 use crate::ports::{
     Clock, Git, GitEvent, Ids, Notifier, OrgFileError, Runtime, RuntimeEvent, SessionRow, Store,
 };
-use crate::restore::InterruptedFrom;
+use crate::restore::{InterruptedFrom, ViewState};
 use crate::session_catalog::{CatalogError, SessionCatalog, SessionInfo};
 use crate::settings::Settings;
 use crate::status::{AgentState, Status, Trigger, WaitingOn, transition};
@@ -283,6 +283,8 @@ pub struct Engine {
     /// The listing in flight for each agent, with the fingerprint it was
     /// requested for: one request per agent at a time (v1.1).
     pending_lists: HashMap<AgentName, resume::ListFingerprint>,
+    /// The org pane's saved folds and selection (TD §5.7).
+    view_state: Option<ViewState>,
     /// Agents interrupted by a restart, waiting to be resumed (TD §5.7).
     restore: restore::Restore,
     /// The Needs you list last reported in `NeedsYouChanged`.
@@ -359,6 +361,7 @@ impl Engine {
             queued_launches: Vec::new(),
             last_listed: HashMap::new(),
             pending_lists: HashMap::new(),
+            view_state: None,
             restore: restore::Restore::default(),
             needs_you_shown: Vec::new(),
             reconnect: None,
@@ -481,6 +484,7 @@ impl Engine {
         }
         match c {
             Command::StartAgent { agent } => self.start_agent(agent),
+            Command::SaveViewState(v) => self.save_view_state(v),
             Command::StopAgent { agent } => self.stop_agent(&agent),
             Command::GiveWork { agent, task, run } => self.give_work(agent, task, run),
             Command::ViewAgent { agent } => self.view_agent(&agent),
@@ -559,6 +563,7 @@ impl Engine {
             chat: self.chat.clone(),
             your_queued: self.your_queued(),
             first_run: self.first_run.clone(),
+            view_state: self.view_state.clone(),
         }
     }
 

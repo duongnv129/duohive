@@ -324,6 +324,7 @@ fn reconnecting_state_in_agent_pane() {
             chat: Vec::new(),
             your_queued: Vec::new(),
             first_run: None,
+            view_state: None,
         }))
     };
     let mut m = UiModel::new(spec.org.clone());

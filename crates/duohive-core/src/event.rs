@@ -14,6 +14,7 @@ use crate::names::AgentName;
 use crate::org::Org;
 use crate::org::RoleKey;
 use crate::ports::OrgFileError;
+use crate::restore::ViewState;
 use crate::session_catalog::SessionInfo;
 use crate::status::{AgentState, Status};
 use crate::time::Millis;
@@ -81,6 +82,8 @@ pub struct Snapshot {
     pub your_queued: Vec<MessageId>,
     /// No org exists yet: the detected CLIs, for the first-run wizard (UI §4.3).
     pub first_run: Option<Vec<(CliKind, CliPresence)>>,
+    /// The org pane's saved folds and selection, when there are any (TD §5.7).
+    pub view_state: Option<ViewState>,
 }
 
 /// A change the engine reports.
@@ -440,6 +443,7 @@ mod tests {
                     version: "2.1.0".into(),
                 },
             )]),
+            view_state: Some(ViewState::default()),
         };
         let a: AgentName = n("a");
         vec![

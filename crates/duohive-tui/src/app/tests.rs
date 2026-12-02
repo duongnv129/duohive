@@ -153,6 +153,7 @@ pub(super) fn snapshot(m: &UiModel) -> Event {
         chat: Vec::new(),
         your_queued: Vec::new(),
         first_run: None,
+        view_state: None,
     }))
 }
 

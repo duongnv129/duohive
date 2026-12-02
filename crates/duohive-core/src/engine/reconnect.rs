@@ -12,14 +12,14 @@ use held::is_live;
 
 use super::org_edit::drop_refusal;
 use super::signals::is_valid_session_id;
-use super::{Engine, Exit};
+use super::{Engine, Exit, reject};
 use crate::event::Event;
 use crate::hook::HookMessage;
 use crate::launch::WindowId;
 use crate::names::AgentName;
 use crate::org::Org;
 use crate::ports::{LiveWindow, OrgFileError, SessionRow};
-use crate::restore::InterruptedFrom;
+use crate::restore::{InterruptedFrom, ViewState};
 use crate::status::{AgentState, Trigger};
 use crate::worktree::TaskId;
 
@@ -53,6 +53,12 @@ impl Engine {
         // Before the inventory settles any row, so a token is checked against
         // the sessions as they were when DuoHive closed (P3-D24).
         self.take_closed_calls(&rows, &mut out);
+        self.view_state = self.ports.store.load_view_state().unwrap_or_else(|e| {
+            out.push(Event::CommandRejected {
+                reason: format!("couldn't load state: {e}"),
+            });
+            None
+        });
         self.load_inbox(&mut out);
         self.load_chat(&mut out);
         self.load_cards(&mut out);
@@ -191,6 +197,17 @@ impl Engine {
         out.push(Event::Reconnected);
         self.run_closed_calls(out);
         self.deliver_all(out);
+    }
+
+    /// `SaveViewState`: stores the org pane's folds and selection; a failure is reported, not fatal.
+    pub(super) fn save_view_state(&mut self, v: ViewState) -> Vec<Event> {
+        match self.ports.store.save_view_state(&v) {
+            Ok(()) => {
+                self.view_state = Some(v);
+                Vec::new()
+            }
+            Err(e) => reject(format!("couldn't save state: {e}")),
+        }
     }
 
     /// Puts a row's state back, with `last_signal_at = now`: time DuoHive was

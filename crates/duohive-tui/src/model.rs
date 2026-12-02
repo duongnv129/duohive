@@ -989,6 +989,7 @@ mod tests {
             chat: Vec::new(),
             your_queued: Vec::new(),
             first_run: None,
+            view_state: None,
         };
         assert!(m.apply(Event::Snapshot(Box::new(snap))));
         assert_eq!(m.agents, spec.agents);

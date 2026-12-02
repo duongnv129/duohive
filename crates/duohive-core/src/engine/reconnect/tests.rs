@@ -11,7 +11,7 @@ use crate::hook::HookMessage;
 use crate::launch::{Token, WindowId};
 use crate::org::Org;
 use crate::ports::{LiveWindow, OrgFileError, RuntimeEvent, SessionRow};
-use crate::restore::InterruptedFrom;
+use crate::restore::{InterruptedFrom, ViewState};
 use crate::settings::Settings;
 use crate::status::{AgentState, Status};
 use crate::testkit::{RuntimeCall, n};
@@ -678,4 +678,48 @@ fn stopping_a_resumed_agent_deletes_the_row() {
     h.send(crate::command::Command::StopAgent { agent: n("pay-qa") });
     assert_eq!(h.state("pay-qa"), AgentState::Stopped);
     assert!(!has_row(&h, "pay-qa"));
+}
+
+fn some_view_state() -> ViewState {
+    ViewState {
+        folded: [crate::org::NodeKey::Team(
+            crate::names::NodeName::parse("Payments").unwrap(),
+        )]
+        .into(),
+        selected: crate::org::NodeKey::Agent(n("pay-qa")),
+    }
+}
+
+#[test]
+fn save_view_state_command_writes_the_store() {
+    let mut h = Harness::new();
+    let v = some_view_state();
+    let ev = h.send(crate::command::Command::SaveViewState(v.clone()));
+    assert!(ev.is_empty(), "{ev:?}");
+    assert_eq!(h.store.state.lock().unwrap().view_state, Some(v));
+}
+
+#[test]
+fn a_failed_write_is_reported_not_fatal() {
+    let mut h = Harness::new();
+    h.store.state.lock().unwrap().fail_next_save = true;
+    let ev = h.send(crate::command::Command::SaveViewState(some_view_state()));
+    assert!(
+        matches!(ev.as_slice(), [Event::CommandRejected { reason }] if reason.starts_with("couldn't save state: ")),
+        "{ev:?}"
+    );
+    let v = some_view_state();
+    let ev = h.send(crate::command::Command::SaveViewState(v.clone()));
+    assert!(ev.is_empty(), "{ev:?}");
+    assert_eq!(h.store.state.lock().unwrap().view_state, Some(v));
+}
+
+#[test]
+fn snapshot_carries_the_stored_view_state() {
+    let mut h = Harness::new();
+    assert_eq!(snapshot_of(&h.engine.start_up()).view_state, None);
+    let mut h = Harness::new();
+    let v = some_view_state();
+    h.store.state.lock().unwrap().view_state = Some(v.clone());
+    assert_eq!(snapshot_of(&h.engine.start_up()).view_state, Some(v));
 }
