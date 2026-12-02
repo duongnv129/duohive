@@ -1,6 +1,8 @@
 # Click to type — Implementation Plan
 
-**Status:** Plan, drafted 2026-11-03 · tasks CT.1 to CT.5 built on the branch `feat/click-to-type-impl` (2026-11-05), not merged · CT.6 step 2, the hand check, is open (for the author)
+**State:** Shipped in 0.1.0-alpha.3 (#63) · the hand check (CT.6 step 2) is not recorded as done
+
+**History:** Plan, drafted 2026-11-03 · tasks CT.1 to CT.5 built on the branch `feat/click-to-type-impl` (2026-11-05), not merged · CT.6 step 2, the hand check, is open (for the author)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 

@@ -1,10 +1,22 @@
 # Status board
 
-**As of 2026-10-25** (the v1.1 entry below: 2026-11-01). One page: every phase, what is done, what CI/CD verifies automatically, and what remains. The plans hold the detail; this file is the index. Keep it in step with the phase plans and the [roadmap](v1-roadmap.md).
+**As of 2026-12-01** (the phase rows and the CI/CD sections were last checked 2026-10-25). One page: every phase and feature plan, what is done, what CI/CD verifies automatically, and what remains. Grouped by version: v1, then v1.1, then later; the CI/CD tables apply to all of them and come last. The plans hold the detail; this file is the index and the only place that tracks status. Keep it in step with the plans' `State` lines and the roadmaps ([v1](v1-roadmap.md), [v1.1](v1.1-roadmap.md)).
 
 **Legend:** **Done** merged and verified · **Done (CI)** covered by an automated CI/CD job (the evidence is its run) · **Done (author)** done by the author and confirmed · **Open: author** manual, needs the author · **Open: agent** an agent can do it once asked or decided · **Later** after v1.
 
-## Open tasks for the author (manual)
+**Plan states** (each plan's `State` line uses these words): **Planned** designed, not started · **In progress** · **Built** done, not yet shipped · **Shipped** in a release, named · **Superseded** replaced by another plan, named.
+
+## Versions at a glance
+
+| Version | What it is | State | Detail |
+|---|---|---|---|
+| **v1** | Phases 0 to 5: the org, standing agents, one screen, Duo and messaging, scale and polish, the open-source launch | **In progress**: phases 0 to 3 done; phase 4 built, sign-off open; phase 5 alpha pre-releases published, launch steps open | [v1](#v1-phases-0-to-5) |
+| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: eight plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.6; pick up after a restart is planned, none built | [v1.1](#v11-feature-plans) |
+| **Later** | Candidates, not agreed | **Later** | [Later](#later) |
+
+## Open items
+
+### Needs the author (manual)
 
 These need a person: a decision, an account, real users or time. Nothing in CI/CD can do or check them.
 
@@ -13,8 +25,9 @@ These need a person: a decision, an account, real users or time. Nothing in CI/C
 3. **Release infrastructure:** the Homebrew tap repository, the secrets `CARGO_REGISTRY_TOKEN` and `TAP_TOKEN`, and the `release` environment with a reviewer.
 4. **Launch:** the go-ahead for a release candidate and v1.0.0 (5.3b), three first-time users installing from the README against the clock (5.6), a README screenshot or recording, the announcement (5.8), and the 30 days of daily use (5.7).
 5. **Small decisions:** keep or remove `dist-workspace.toml` (no workflow uses it); how often the benchmark job runs (every push to `main` now); whether the new CI jobs below become required checks once they are green.
+6. **v1.1:** confirm or close the hand checks and decisions listed in the [v1.1 table](#v11-feature-plans) (resume, click to type, card dialog, directory suggestions, org tree and its 100-agent benchmark gate).
 
-## Open tasks for an agent (not manual)
+### Needs an agent (not manual)
 
 1. Phase 4 sign-off docs (4.10-4): after the author's item 1.
 2. Run the `publish` workflow on the first release candidate once the author's item 3 is done (the crate names are claimed by the first publish; the name-check task 5.5b was removed, P5-D12). The workflow is written; it has not run.
@@ -22,24 +35,7 @@ These need a person: a decision, an account, real users or time. Nothing in CI/C
 4. Phase 5 close-out docs (5.9): after the 30 days.
 5. Watch `plugin_replays_recorded_events` (the OpenCode plugin replay, about 40 s): it failed once under load locally and has not failed in CI.
 
-## Verified automatically by CI/CD
-
-| Job | What it verifies | Status |
-|---|---|---|
-| `lint`, `deny`, `typos` | Formatting and clippy, dependency licences and advisories, spelling | **Done (CI)**, required |
-| `test` ×4 (Linux and macOS, tmux 3.2a and latest) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
-| `bench` | A 10-agent smoke run | **Done (CI)** |
-| `bench-gate` | The full gate at 10 and 100 agents; the table is in the job summary | **Done (CI)**; runs on pushes to `main` and by hand |
-| `release-binaries` | On a `v*` tag: builds macOS (Apple silicon, Intel) and Linux (x86_64, ARM64); the version equals the tag; each binary is under 10,000,000 B; checksums and build attestations; attaches them to the release | **Done (CI)**: `v0.1.0-alpha.1` by hand, `v0.1.0-alpha.2` by tag push |
-| `docs` | Relative links in the core docs resolve, `CHANGELOG.md` has an entry for the version, the README lists every release target | **Done (CI)**, green on PR #46 (2026-10-25) |
-| `workflows (actionlint)` | Every workflow file is valid | **Done (CI)**, green on PR #46 (2026-10-25) |
-| `package (every crate packs)` | Each crate lists its package files; the core builds from its own tarball | **Done (CI)**, green on PR #46 (2026-10-25) |
-| `install from source` (Linux, macOS) | The README's source install on a clean runner: install, `duohive` and `dh` run and agree, uninstall removes only what it installed | **Done (CI)**, green on PR #46 (2026-10-25) |
-| `verify-release` | After a release is built, on each of the four platforms: download the archive, check the checksum and the attestation, the version equals the tag, `--help` runs, and a short real run with tmux works | **Done (CI)**, run 40170893320 passed on all four platforms for `v0.1.0-alpha.2` (2026-10-25); the Linux and Intel Mac binaries run on their own platforms |
-| `security` (`advisories`, `secret scan`, `CodeQL`, `dependency review`) | Weekly and on every PR and push to `main`: new advisories on our dependencies, secrets in the full history (gitleaks), CodeQL for Rust, risky dependency changes in a PR | **Done (CI)**, green on PR #46 (2026-10-25); the weekly run starts Monday |
-| `publish` (crates.io, Homebrew tap) | After `Release binaries` for a release candidate or stable tag: publishes the seven crates in order and updates the tap. Skips itself while `CARGO_REGISTRY_TOKEN`, `TAP_TOKEN` or `publish = true` is missing; alpha and beta tags are never published | **Added**, awaiting the author's setup (item 3 above) and the first rc |
-
-## Phases
+## v1: phases 0 to 5
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -49,11 +45,10 @@ These need a person: a decision, an account, real users or time. Nothing in CI/C
 | 3. Duo and messaging | **Done** 2026-10-18 | [phase-3-plan](phase-3-plan.md), [bench results](bench-results.md#phase-3-acceptance) |
 | 4. Scale and polish | **Built; benchmark Done (CI); the one-hour run and screen walk Done (author)** 2026-10-25; approvals and sign-off open | [phase-4-plan](phase-4-plan.md), [bench results](bench-results.md#phase-4-acceptance) |
 | 5. Open-source launch | **Agent tasks built; alpha releases Done (CI)**; launch steps open | [phase-5-plan](phase-5-plan.md), [releases](https://github.com/duongnv129/duohive/releases) |
-| v1.1 | **Later**: starts after v1; resume built on a branch, hand check pending | [v1.1-roadmap](v1.1-roadmap.md) |
 
 Phases 0 to 3 have no open task boxes.
 
-## Phase 4: scale and polish
+### Phase 4: scale and polish
 
 | Item | Status | Notes |
 |---|---|---|
@@ -72,7 +67,7 @@ Phases 0 to 3 have no open task boxes.
 | 4.10-3 Walk the screens in iTerm2 at 80×24 and 160×48 | **Done (author)** 2026-10-25 | Confirmed by the author; the automated part is in [ux-check-prelaunch](ux-check-prelaunch.md) |
 | 4.10-4 Sign-off: TD §12, roadmap, PRD, READMEs, plan header to `Done` | **Open: agent** | After the author's approvals and decisions (P4-Q1, P4-Q2, P4-Q7 to P4-Q9) |
 
-## Phase 5: open-source launch
+### Phase 5: open-source launch
 
 | Item | Status | Notes |
 |---|---|---|
@@ -94,7 +89,48 @@ Phases 0 to 3 have no open task boxes.
 | 5.7 30 consecutive days of daily use | **Calendar** | Starts at the v1.0.0 tag |
 | 5.9 Hypothesis tested; close-out docs | **Open: agent** | After 5.7 |
 
-## CI/CD and repository
+## v1.1: feature plans
+
+Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.6. Roadmap and open decisions: [v1.1-roadmap](v1.1-roadmap.md).
+
+| Plan | Feature | State | Open: author |
+|---|---|---|---|
+| [v1.1-resume-plan](v1.1-resume-plan.md) | Resume an old session | **Shipped** 0.1.0-alpha.3 (#59) | The hand check (R.14) and the decisions in the [v1.1 roadmap](v1.1-roadmap.md#open-items) |
+| [click-to-type-plan](click-to-type-plan.md) | Click to type | **Shipped** 0.1.0-alpha.3 (#63) | The hand check (CT.6 step 2: iTerm2, Claude Code and OpenCode, 80x24 and 160x48) |
+| [card-dock-plan](card-dock-plan.md) | Docked approval cards | **Superseded** by the card dialog; never released (#66, replaced by #67) | – |
+| [card-dialog-plan](card-dialog-plan.md) | Approval cards in a centred dialog; arrow keys between form items | **Shipped** 0.1.0-alpha.4 (#67) | The hand check (CDL.4: a queue of 3 cards, an edit, a click on each button, 80x24) |
+| [dir-suggest-plan](dir-suggest-plan.md) | Directory suggestions; line-aware arrows in the prompt | **Shipped** 0.1.0-alpha.5 (#69) | The hand check (DSP.7) |
+| [org-click-select-plan](org-click-select-plan.md) | A click on a row only selects | **Shipped** 0.1.0-alpha.5 (#72) | The hand check (OCS.4: click, `enter`, `ctrl+q` and a Needs you row) |
+| [org-boxes-plan](org-boxes-plan.md) | Org pane as boxes, a colour per team, a Manager card | **Superseded** by the org tree; merged in #79, replaced before it shipped; the team colour shipped in 0.1.0-alpha.6 | – |
+| [org-tree-plan](org-tree-plan.md) | The org pane as one inline tree | **Shipped** 0.1.0-alpha.6 (#81) | The 100-agent benchmark gate (`duohive bench --gate`); a hand check in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾`, and `←` `→` through a team |
+| [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Planned**: designed 2026-12-01, tasks RR.1 to RR.10, none built | – |
+
+"Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
+
+## Later
+
+Not agreed: Codex as a third CLI, and alert clicks that select the agent (see the [v1.1 roadmap](v1.1-roadmap.md)).
+
+## CI/CD and repository (all versions)
+
+### Verified automatically by CI/CD
+
+| Job | What it verifies | Status |
+|---|---|---|
+| `lint`, `deny`, `typos` | Formatting and clippy, dependency licences and advisories, spelling | **Done (CI)**, required |
+| `test` ×4 (Linux and macOS, tmux 3.2a and latest) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
+| `bench` | A 10-agent smoke run | **Done (CI)** |
+| `bench-gate` | The full gate at 10 and 100 agents; the table is in the job summary | **Done (CI)**; runs on pushes to `main` and by hand |
+| `release-binaries` | On a `v*` tag: builds macOS (Apple silicon, Intel) and Linux (x86_64, ARM64); the version equals the tag; each binary is under 10,000,000 B; checksums and build attestations; attaches them to the release | **Done (CI)**: `v0.1.0-alpha.1` by hand, `v0.1.0-alpha.2` by tag push |
+| `docs` | Relative links in the core docs resolve, `CHANGELOG.md` has an entry for the version, the README lists every release target | **Done (CI)**, green on PR #46 (2026-10-25) |
+| `workflows (actionlint)` | Every workflow file is valid | **Done (CI)**, green on PR #46 (2026-10-25) |
+| `package (every crate packs)` | Each crate lists its package files; the core builds from its own tarball | **Done (CI)**, green on PR #46 (2026-10-25) |
+| `install from source` (Linux, macOS) | The README's source install on a clean runner: install, `duohive` and `dh` run and agree, uninstall removes only what it installed | **Done (CI)**, green on PR #46 (2026-10-25) |
+| `verify-release` | After a release is built, on each of the four platforms: download the archive, check the checksum and the attestation, the version equals the tag, `--help` runs, and a short real run with tmux works | **Done (CI)**, run 40170893320 passed on all four platforms for `v0.1.0-alpha.2` (2026-10-25); the Linux and Intel Mac binaries run on their own platforms |
+| `security` (`advisories`, `secret scan`, `CodeQL`, `dependency review`) | Weekly and on every PR and push to `main`: new advisories on our dependencies, secrets in the full history (gitleaks), CodeQL for Rust, risky dependency changes in a PR | **Done (CI)**, green on PR #46 (2026-10-25); the weekly run starts Monday |
+| `publish` (crates.io, Homebrew tap) | After `Release binaries` for a release candidate or stable tag: publishes the seven crates in order and updates the tap. Skips itself while `CARGO_REGISTRY_TOKEN`, `TAP_TOKEN` or `publish = true` is missing; alpha and beta tags are never published | **Added**, awaiting the author's setup (item 3 above) and the first rc |
+
+### Repository
 
 | Item | Status |
 |---|---|
@@ -104,13 +140,3 @@ Phases 0 to 3 have no open task boxes.
 | Repository public | **Done** |
 | `dist-workspace.toml` is not used by any workflow (the release workflow builds with plain `cargo`) | **Open: author** to decide |
 | The benchmark job runs on every push to `main` (about an hour); weekly and by hand would be lighter | **Open: author** to decide |
-
-## Later (v1.1)
-
-Org boxes (grouped boxes or the classic tree, a colour per team and a Manager card; plan: [org-boxes-plan](org-boxes-plan.md)) were merged in #79 and are superseded by the org tree: the org pane is one inline tree at every size, and the boxes, the Manager card, the wordmark and the Org layout setting are removed (plan: [org-tree-plan](org-tree-plan.md), tasks OIT.0 to OIT.8; specified in the PRD, UI §2.3, §4.1.5, §4.10 and TD §6.5, §7). It is built on the branch `feat/org-tree` (2026-11-29), not merged. The 100-agent benchmark gate (`duohive bench --gate`) and a hand check of the tree in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾` and `←` `→` through a team are **Open: author**.
-
-Click to type (a click inside the agent pane, or `enter` on an agent's row, starts typing; since 2026-11-15 a click on a row only selects it, [org-click-select-plan](org-click-select-plan.md)) is built on the branch `feat/click-to-type-impl` (2026-11-05; plan: [click-to-type-plan](click-to-type-plan.md), tasks CT.1 to CT.5; specified in the PRD, UI §4.1.2 and TD `PaneView`). It is not merged; the hand check (CT.6 step 2: iTerm2, Claude Code and OpenCode, 80x24 and 160x48) is **Open: author**.
-
-Approval cards in a dialog (superseding the docked cards of [card-dock-plan](card-dock-plan.md): a card opens in a centred dialog like the forms, from its Needs you row, and the arrow keys move between items in every form; plan: [card-dialog-plan](card-dialog-plan.md), tasks CDL.1 to CDL.4; specified in the PRD, UI §4.6 and §4.4.1, TD *Card dialog*) are built on the branch `feat/card-dialog` (2026-11-08), not merged. The hand check (CDL.4: a real session with a queue of 3 cards, an edit, clicks on each button, 80x24) is **Open: author**.
-
-Resume an old session is built on the branch `feat/resume-session` (2026-11-01; plan: [v1.1-resume-plan](v1.1-resume-plan.md), tasks R.1 to R.13; designed in TD §5.6; the three spikes are in the [spike report](spike-report.md)). It is not released: the hand check and the author decisions are pending, see [Open items before merge](v1.1-roadmap.md#open-items-before-merge); Codex as a third CLI and alert clicks that select the agent are candidates, not agreed. See [v1.1-roadmap](v1.1-roadmap.md).

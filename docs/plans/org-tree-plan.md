@@ -1,6 +1,8 @@
 # The org pane as one inline tree — Implementation Plan
 
-**Status:** Plan, 2026-11-29. The design was approved by the author on 2026-11-29 and is written into the three living documents on `docs/org-inline-tree`. Built on `feat/org-tree` (2026-11-29), not merged. It supersedes [org-boxes-plan](org-boxes-plan.md): the boxes, the Manager card, the wordmark, the classic connector tree and the Org layout setting are removed; the team colour (OB.1 to OB.3a, OB.8) stays.
+**State:** Shipped in 0.1.0-alpha.6 (#81) · the 100-agent benchmark gate and the hand check are not recorded as done
+
+**History:** Plan, 2026-11-29. The design was approved by the author on 2026-11-29 and is written into the three living documents on `docs/org-inline-tree`. Built on `feat/org-tree` (2026-11-29), not merged. It supersedes [org-boxes-plan](org-boxes-plan.md): the boxes, the Manager card, the wordmark, the classic connector tree and the Org layout setting are removed; the team colour (OB.1 to OB.3a, OB.8) stays.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax. The specs land first: the author merges `docs/org-inline-tree`. Then work on a branch `feat/org-tree` from `main`, one commit per task.
 
