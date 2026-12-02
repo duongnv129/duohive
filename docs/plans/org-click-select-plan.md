@@ -1,6 +1,6 @@
 # A click on an org row selects; it no longer starts Typing — Implementation Plan
 
-**State:** Shipped in 0.1.0-alpha.5 (#72)
+**State:** Shipped in 0.1.0-alpha.5 (#72) · the hand check (OCS.4) is not recorded as done
 
 **History:** Plan, 2026-11-15. Approved by the author 2026-11-15: option A (click only selects), applied to Needs you rows too, with an `enter type` hint in the org footer. Not built.
 

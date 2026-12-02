@@ -37,7 +37,9 @@ Writing rules:
 
 ## Plans
 
-A plan is tasks, tests and order. It argues from the three documents and records decisions with an id. It never holds a feature's specification.
+A plan is tasks, tests and order.
+It argues from the three documents and records decisions with an id.
+It never holds a feature's specification.
 
 Every plan starts with two lines:
 

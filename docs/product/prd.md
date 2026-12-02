@@ -194,6 +194,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 - **Lifecycle:**
   - **Starting:** an agent starts when it is given work, or when you press `s` on it (it starts with no task and waits, idle).
     It never starts just because DuoHive opened, so 100 defined agents cost nothing until used.
+    The one exception is after a restart (v1.1, *Pick up where you left off*): agents that were working, waiting or starting come back.
   - **Giving work, by state:**
 
     | State | What giving work does |
@@ -314,15 +315,15 @@ Resuming hands the agent that whole conversation.
   `s` still starts a fresh session.
   `r` on a stopped or errored agent opens the resume picker; on a running agent it says to stop it first.
   On an errored agent whose CLI session is still up, resuming closes that session first, as `s` does.
-- **The picker** looks like Claude Code's own: a search box, a count (`1 of 36`), and one entry per session, newest first, each a title over a line with its age, git branch and size.
-  Search matches the title and the branch.
+- **The picker** looks like Claude Code's own: a search box, a count (`1 of 36`), and one entry per session, newest first, each a title over a line with its age and, where the CLI provides them, its git branch and size.
+  Search matches the title and, where there is one, the branch.
 - **Which sessions:** every session the agent's CLI saved for the agent's directory and for each worktree the agent still keeps, including sessions started outside DuoHive.
   DuoHive's own sessions are listed the same way.
   An entry in a worktree names it; resuming runs in the session's own directory and marks that worktree in use again (the worktree rules then apply as for any run there).
   - Claude Code: read from its session files under `~/.claude/projects/`.
     They are the CLI's internal format, not an API: a version DuoHive can't read shows a note, never a crash, and is added to the tested-versions list like any CLI change.
   - OpenCode: read from `opencode session list --format json`, kept to sessions in those directories (OpenCode lists a whole project).
-    A spike confirms the JSON carries each session's directory, title, branch, size and last-written time, and that `--session` resumes it from there.
+    A spike showed the JSON carries each session's directory, title and last-written time but no branch or size, so an OpenCode entry shows its title, age and worktree only, and search matches the title; `--session` resumes it from there.
 - **A session live in another DuoHive agent** is marked `in use by <agent>` and can't be resumed: DuoHive records each running agent's CLI session id from its hooks to know this.
   Two agents can share a directory, so the 5-minute warning alone would miss a session at rest in another agent's pane.
 - **Resuming continues the original session itself** (`claude --resume <id>`, `opencode --session <id>`; both flags, and that DuoHive's per-launch flags and the hooks' session id still work with them, are confirmed by spikes before planning), with DuoHive's per-launch hooks, token and role instructions as for any start.

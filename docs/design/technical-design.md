@@ -304,7 +304,7 @@ A fresh launch:
   a squash merge when one synthetic commit of the branch's whole change, on the merge base, has an equivalent on the base (`git commit-tree`, then `git cherry`).
 - **When checked:** when the agent finishes (that agent's worktrees), after start-up (the first directory inventory, after the first frame), when the worktree list opens (`CheckWorktrees`), and every 10 minutes (a timer only while there are worktrees).
   Every worktree is checked except one being removed or one still being created (its `Created` answer owns it).
-- **In use:** a worktree is in use while its agent is running and its current session was launched in it.
+- **In use:** a worktree is in use while its agent is running and its current session was launched in it, or while the agent waits to be resumed after a restart (§5.7).
   The session row stores the worktree (`sessions.worktree`), so a restart keeps it in use; once the agent stops, the next check above decides.
 - **States:** `not checked yet` until the first check;
   then, by the check: in use (whatever the merge result), not merged (with files changed), merged with uncommitted changes, merged and clean (the instant before removing), removing, or `couldn't check · <reason>` when git can't tell (an unknown result never counts as merged).
@@ -437,7 +437,6 @@ Three spikes settled the CLI details below ([spike report](../plans/spike-report
   more than 100 sessions on real data; deleted or archived sessions;
   whether a bare resume bumps `updated`; the `needs-input` payload's `properties.sessionID` (from the plugin source only);
   subagent sessions; the list on OpenCode 2.0.29.
-  The hand check ([R4](../plans/spike-report.md#r4-hand-check-author)) is open.
 
 ### 5.7 Pick up after a restart (v1.1)
 
@@ -449,14 +448,17 @@ The design for the PRD's *Pick up where you left off*. `duohive-core` still does
   Now, when the setting `resume_after_restart` is on, the agent's `cli_session_id` passes the session id rule (§5.6), and its state was working, waiting or starting, the engine stops it as before (no error, no alert) and saves its row as `stopped` with `interrupted_from` set, `window` and `token` cleared.
   Any other running agent is stopped and its row deleted, as before.
   Whether the windows went with a reboot or a hand kill is not distinguished.
-- **Start-up keeps marked rows.** "Stopped means no row" (§4.1 start-up, `start_up`) gains one exception: a stopped row with `interrupted_from` is restored as stopped and queued instead of deleted, so a second crash or reboot mid-restore loses nothing.
-  A marked row whose agent the org no longer names is deleted.
+- **Start-up keeps marked rows.** "Stopped means no row" (§4.1 start-up, `start_up`) gains one exception: while `resume_after_restart` is on, a stopped row with `interrupted_from` is restored as stopped and queued instead of deleted, so a second crash or reboot mid-restore loses nothing.
+  A marked row is deleted, and nothing resumes, when the setting is off at that start or the org no longer names its agent.
+  A marked agent keeps its `worktree` and counts as holding it (§5.3, *In use*) until its resume succeeds or is refused, so a worktree check cannot remove the worktree while the agent waits in the queue.
 - **The restore queue.** When the start-up inventory has settled (`finish_reconnect`), the engine queues every marked agent: Duo first, then the rest in tree order.
   It works through the queue `RESTORE_BATCH = 3` agents at a time (a named constant).
   An agent is in flight from its session request to its launch command (or its refusal); the next one starts as each finishes.
 - **Per agent.**
   1. Skip it if its mark is gone (the user pressed `s`, gave it work, or stopped it meanwhile) or it is not `stopped` any more.
-  2. Ask the session catalog for its sessions, as `ListSessions` does (§5.6), through the same port and the same `Input` answer.
+     The same check runs again when the listing answers: an answer for an agent that is no longer marked and `stopped` is dropped, so it never resumes it and never touches the row a newer start saved.
+  2. Ask the session catalog for its sessions, as `ListSessions` does (§5.6), through the same port and the same `Input` answer, as the engine's own request.
+     The user's `ListSessions` for an agent that is queued or in flight is refused with `<agent> is being resumed after a restart`.
      OpenCode starts a new session on an unknown `--session` id (spike R2), so the saved id must be found in the listing.
   3. Id found and not in use by another agent: resume it with the existing `ResumeSession` launch path, which takes the worktree back in use and records the id again.
      Its launch writes a new session row, so the mark is gone.
@@ -775,7 +777,7 @@ Errors are shown where they apply, never only in a log.
   Tests and the informational CI job set `DUOHIVE_BENCH_IGNORE_LOAD` to run on a busy machine; acceptance figures never do (the first Phase 4 reading in bench-results.md did, and says so).
   First frame is the reopen case: start with N agents, stop DuoHive leaving their sessions, start again, and time from the start of `run()` to the first draw into the test backend (exec time is reported separately).
   The `~` samples come only from the screen-read fakes (every fifth agent), so `--turns` is set to reach 100 samples.
-  Binary size is the unpacked `duohive` binary of the release build, MB meaning 10,000,000 bytes (`[profile.dist]` inherits `release` without overrides, so the `cargo-dist` binary is the same size and the release workflow asserts it too), with `[profile.release]` set in phase 4.
+  Binary size is the unpacked `duohive` binary of the release build, MB meaning 1,000,000 bytes, so the 10 MB limit is 10,000,000 bytes (`[profile.dist]` inherits `release` without overrides, so the `cargo-dist` binary is the same size and the release workflow asserts it too), with `[profile.release]` set in phase 4.
 - **Release gate:** CI runs the full benchmark on every release.
   Results on macOS arm64 (Apple M-series) must meet every PRD target, or the release fails; Linux x86_64 results are reported but don't block.
 

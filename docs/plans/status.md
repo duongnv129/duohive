@@ -95,12 +95,12 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.6. Roadmap and open decisions: [v1.1-roa
 
 | Plan | Feature | State | Open: author |
 |---|---|---|---|
-| [v1.1-resume-plan](v1.1-resume-plan.md) | Resume an old session | **Shipped** 0.1.0-alpha.3 (#59) | The hand check (R.14) and the decisions in the [v1.1 roadmap](v1.1-roadmap.md#open-items-before-merge) |
+| [v1.1-resume-plan](v1.1-resume-plan.md) | Resume an old session | **Shipped** 0.1.0-alpha.3 (#59) | The hand check (R.14) and the decisions in the [v1.1 roadmap](v1.1-roadmap.md#open-items) |
 | [click-to-type-plan](click-to-type-plan.md) | Click to type | **Shipped** 0.1.0-alpha.3 (#63) | The hand check (CT.6 step 2: iTerm2, Claude Code and OpenCode, 80x24 and 160x48) |
 | [card-dock-plan](card-dock-plan.md) | Docked approval cards | **Superseded** by the card dialog; never released (#66, replaced by #67) | – |
 | [card-dialog-plan](card-dialog-plan.md) | Approval cards in a centred dialog; arrow keys between form items | **Shipped** 0.1.0-alpha.4 (#67) | The hand check (CDL.4: a queue of 3 cards, an edit, a click on each button, 80x24) |
 | [dir-suggest-plan](dir-suggest-plan.md) | Directory suggestions; line-aware arrows in the prompt | **Shipped** 0.1.0-alpha.5 (#69) | The hand check (DSP.7) |
-| [org-click-select-plan](org-click-select-plan.md) | A click on a row only selects | **Shipped** 0.1.0-alpha.5 (#72) | – |
+| [org-click-select-plan](org-click-select-plan.md) | A click on a row only selects | **Shipped** 0.1.0-alpha.5 (#72) | The hand check (OCS.4: click, `enter`, `ctrl+q` and a Needs you row) |
 | [org-boxes-plan](org-boxes-plan.md) | Org pane as boxes, a colour per team, a Manager card | **Superseded** by the org tree; merged in #79, replaced before it shipped; the team colour shipped in 0.1.0-alpha.6 | – |
 | [org-tree-plan](org-tree-plan.md) | The org pane as one inline tree | **Shipped** 0.1.0-alpha.6 (#81) | The 100-agent benchmark gate (`duohive bench --gate`); a hand check in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾`, and `←` `→` through a team |
 | [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Planned**: designed 2026-12-01, tasks RR.1 to RR.10, none built | – |

@@ -1,6 +1,6 @@
 # DuoHive Phase 2 Implementation Plan — One screen
 
-**State:** Done 2026-10-19
+**State:** Shipped in 0.1.0-alpha.1 · phase done 2026-10-19
 
 **History:** Done 2026-10-19 · Tasks 2.1–2.18 merged in `b497418` (2026-10-14). 2.19: friction log, live checks and the three-day run without `tmux attach` done. 2.21–2.23 done. 2.20 (2026-10-17): the UX pass, its fixes (every friction-log entry but 5 and 13) and the docs are done. Entry 22 was not seen and is closed; entry 26 (resume after a tmux server exit) is carried to v1.1.
 

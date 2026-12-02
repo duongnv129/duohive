@@ -131,7 +131,7 @@ It is kept apart from the status colours, so ivory never reads as amber.
 - **Names:** agent names are monospace identifiers (`auth-service`), never title-cased.
 - **Times:** short form (`2m`, `4h`, `3d`); absolute times only in chat (`10:05`).
 - **Last reply:** shown in `fg.muted`, without quotes, at the end of the agent's row in the org tree (§4.1.5) while the last-reply setting is on and the row has room; a problem or notice line comes under the row.
-- **After a restart:** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
+- **After a restart (v1.1):** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
   One that could not be resumed is `stopped` with `couldn't resume · <reason>` there until you act on it (`r` or `s`).
 - **Labels:** sentence case everywhere ("Needs you", "Give work").
 - **Inherited values:** always `inherit: <value>`, in `fg.muted`.
@@ -426,7 +426,7 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **After a restart,** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused.
+- **After a restart (v1.1),** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused.
   The org pane is already drawn behind it, each agent `stopped` until its turn comes, then `starting`, then at rest.
 
 #### 4.1.3 Needs you
@@ -499,7 +499,7 @@ It is the only org layout, at every size (§3). auth-service is selected and Des
   `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent (the parent of a team, or of a role directly under Duo, is Duo's row); `→` unfolds a folded one, or moves to the first child of an unfolded one.
   A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks).
   A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
-  Which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
+  From v1.1, which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
 - **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32.
   It takes a third of the pane's height at most (fewer rows when it has fewer items); beyond that a last row reads `… n more`, and the wheel over it moves the list.
   Names take 12 to 20 cells at 50 columns and 16 at 32.
@@ -1175,6 +1175,8 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 │  changes save immediately · esc back                                     │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
+
+The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up where you left off*).
 
 **Key bindings** (a phase 4 screen): a list of actions and their keys.
 

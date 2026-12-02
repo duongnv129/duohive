@@ -30,11 +30,12 @@ Every task includes these (from [AGENTS.md](../../AGENTS.md) and Phase 0's [Glob
 Failure modes the spec implies, most likely first; each has a test in the owning task.
 
 1. A marked row for an agent the org no longer names (edited while closed): the row is deleted, nothing resumes, nothing crashes (RR.4, `marked_row_of_an_unknown_agent_is_deleted`).
-2. The user presses `s`, gives work or stops a queued agent before its turn: it is skipped, never resumed over what they asked for (RR.5, `a_started_agent_is_skipped_by_the_queue`).
-3. DuoHive closes or the machine restarts again mid-restore: unresumed agents keep their mark and come back at the next start (RR.4, `marked_stopped_row_survives_a_second_start`).
+2. The user presses `s`, gives work or stops a queued agent, before its turn or while its listing is in flight: it is never resumed over what they asked for, and the row the new start saved is never deleted by the old answer (RR.5, `a_started_agent_is_skipped_by_the_queue`, `a_start_during_the_listing_is_not_touched`).
+3. DuoHive closes or the machine restarts again mid-restore: unresumed agents keep their mark and come back at the next start, unless `resume_after_restart` was turned off meanwhile, which clears the marks (RR.4, `marked_stopped_row_survives_a_second_start`, `setting_off_clears_retained_marks`).
 4. The saved session is gone, held by another agent, or the CLI is missing: `stopped` with `couldn't resume · <reason>`, mark cleared, no retry (RR.5).
-5. `r` pressed on an agent still queued for restore: a refusal, not a second listing that would steal the answer (RR.5, `r_on_a_queued_agent_is_refused`).
-6. A stored `ui_state` value that is not valid JSON, or names a team, role or agent the org no longer has: defaults and no notice (RR.3, RR.8).
+5. `r` pressed on an agent still queued for restore: a refusal, not a second listing that would steal the answer (RR.5, `restore_requests_its_own_listing_but_r_is_refused`).
+6. A worktree check runs while a marked agent waits in the queue: a merged, clean worktree the agent's session ran in is not removed before the resume (RR.4, `a_marked_agents_worktree_survives_a_check`).
+7. A stored `ui_state` value that is not valid JSON, or names a team, role or agent the org no longer has: defaults and no notice (RR.3, RR.8).
 
 ## Decisions
 
@@ -50,7 +51,7 @@ Failure modes the spec implies, most likely first; each has a test in the owning
 
 | Crate | New | Modified |
 |---|---|---|
-| `duohive-core` | `src/restore.rs` (types); `src/engine/restore.rs` with `restore/tests.rs` | `src/ports.rs` (`SessionRow`, `Store`), `src/settings.rs`, `src/command.rs`, `src/event.rs`, `src/testkit.rs`, `src/engine/{mod,reconnect,resume,lifecycle}.rs` |
+| `duohive-core` | `src/restore.rs` (types); `src/engine/restore.rs` with `restore/tests.rs` | `src/ports.rs` (`SessionRow`, `Store`), `src/settings.rs`, `src/command.rs`, `src/event.rs`, `src/testkit.rs`, `src/engine/{mod,reconnect,resume,lifecycle,worktrees}.rs` |
 | `duohive-store` | | `src/db.rs` (migration 9), `src/sqlite_store.rs`, `src/settings_file.rs` tests |
 | `duohive-tui` | | `src/model.rs`, `src/app.rs`, `src/forms/settings.rs`, `src/render/{settings,agent_pane}.rs`, `src/input.rs` |
 | docs | | TD §5.7 and §7, UI §4.10, `CHANGELOG.md`, [status.md](status.md), [traceability](v1-traceability.md) |
@@ -104,17 +105,18 @@ The dependency rule (TD §3.4) is unchanged.
 
 **Files:** Modify `crates/duohive-core/src/engine/{mod,reconnect,lifecycle}.rs`; tests in `engine/reconnect/tests.rs`.
 
-**Interfaces:** Consumes RR.1 to RR.3. Produces `AgentRt.interrupted_from: Option<InterruptedFrom>`; `save_row` writes it; `change_with` keeps the row (saves, does not delete) when an agent reaches `Stopped` with the mark set; a launch clears it.
+**Interfaces:** Consumes RR.1 to RR.3. Produces `AgentRt.interrupted_from: Option<InterruptedFrom>`; `save_row` writes it; `change_with` keeps the row (saves, does not delete) and the agent's `worktree` when it reaches `Stopped` with the mark set; a launch clears the mark; `Engine::in_use` (worktrees) counts a marked agent as holding its worktree.
 
 - [ ] **Step 1: Tests** (each builds a `Harness`, `put`s a row, runs `start_up` and an empty `inventory`):
   - `working_agent_with_no_window_is_kept_marked` (state `stopped`, row present, `interrupted_from == Some(Working)`, no error, not in Needs you). The same for `waiting` and `starting`.
   - `idle_finished_and_missing_session_id_are_deleted` (idle, finished, and a working row with `cli_session_id: None`).
-  - `setting_off_deletes_the_row` (`resume_after_restart = false`).
+  - `setting_off_deletes_the_row` (`resume_after_restart = false` when the window is found gone) and `setting_off_clears_retained_marks` (a marked stopped row at a start with the setting off is deleted and not queued).
+  - `a_marked_agents_worktree_survives_a_check` (a merged, clean worktree row for the marked agent stays `in use` through a worktree check while the agent is queued).
   - `marked_stopped_row_survives_a_second_start` (a stopped row with the mark is restored and kept).
   - `marked_row_of_an_unknown_agent_is_deleted`.
   - `starting_clears_the_mark` (`h.start(agent)` saves a row without it) and `stopping_a_resumed_agent_deletes_the_row`.
 - [ ] **Step 2: Run** `cargo test -p duohive-core reconnect`. Expected: FAIL.
-- [ ] **Step 3: Implement.** In `match_windows`' `None if running` arm, set the mark when `self.settings.resume_after_restart` is on, `rt.cli_session_id` passes `is_valid_session_id`, and `InterruptedFrom::of(state)` is `Some`, then stop as before. In `change_with`, `to == Stopped` deletes the row only when the mark is `None`. In `start_up`, the "stopped means no row" partition keeps stopped rows that have the mark (restored as stopped). `restore()` copies the mark into `AgentRt`; the launch path sets it to `None`.
+- [ ] **Step 3: Implement.** In `match_windows`' `None if running` arm, set the mark when `self.settings.resume_after_restart` is on, `rt.cli_session_id` passes `is_valid_session_id`, and `InterruptedFrom::of(state)` is `Some`, then stop as before. In `change_with`, `to == Stopped` deletes the row only when the mark is `None`. In `start_up`, the "stopped means no row" partition keeps stopped rows that have the mark (restored as stopped) only while `resume_after_restart` is on; with it off they are deleted like any stopped row. `change_with` and `update_run` clear `rt.worktree` on `Stopped` only when there is no mark, and `Engine::in_use` adds `rt.interrupted_from.is_some() && rt.worktree == Some(row.task)`. `restore()` copies the mark into `AgentRt`; the launch path sets it to `None`.
 - [ ] **Step 4: Run** the engine tests. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(core): keep a marked stopped row when a running agent's window is gone`.
 
@@ -131,10 +133,10 @@ The dependency rule (TD §3.4) is unchanged.
   - `held_session_is_refused`: another agent's live `cli_session_id` gives `couldn't resume · <agent> is using this session`.
   - `unreadable_listing_and_missing_cli_stop_with_the_reason`.
   - `failed_launch_is_errored_not_retried`.
-  - `a_started_agent_is_skipped_by_the_queue` and `r_on_a_queued_agent_is_refused` (`<agent> is being resumed after a restart`).
+  - `a_started_agent_is_skipped_by_the_queue`; `a_start_during_the_listing_is_not_touched` (the user starts the agent while its listing is in flight; a late "not found" answer is dropped, the new session row stays and no note is set); `restore_requests_its_own_listing_but_r_is_refused` (`<agent> is being resumed after a restart` for the user's `ListSessions`, while the restore's own request goes out).
   - `progress_counts_up_to_total` (`RestoreProgress { total: 5, done: 0 }` first, `done == total` last).
 - [ ] **Step 2: Run** `cargo test -p duohive-core restore`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `finish_reconnect` calls `start_restore`: queue the marked, `stopped` agents in `agent_names()` order and pump. `pump_restore` takes agents until `RESTORE_BATCH` are in flight; each is skipped when its mark is gone or it is no longer `stopped`, else added to `in_flight` and sent to `list_sessions` (a `CommandRejected` in the returned events is a failure with that reason). `on_sessions_listed` hands the answer to `restore_listed` when the agent is in flight. A found, unheld id goes to `resume_session`; every failure clears the mark, deletes the row and records the note (RR.6). `list_sessions` refuses an agent that is queued or in flight.
+- [ ] **Step 3: Implement.** `finish_reconnect` calls `start_restore`: queue the marked, `stopped` agents in `agent_names()` order and pump. `pump_restore` takes agents until `RESTORE_BATCH` are in flight; each is skipped when its mark is gone or it is no longer `stopped`, else added to `in_flight` and sent to `list_sessions` (a `CommandRejected` in the returned events is a failure with that reason). `on_sessions_listed` hands the answer to `restore_listed` when the agent is in flight. A found, unheld id goes to `resume_session`; every failure clears the mark, deletes the row and records the note (RR.6). `list_sessions` (the user's command) refuses an agent that is queued or in flight; its other checks and the request itself move to `request_listing(&mut self, agent: AgentName) -> Vec<Event>`, which `pump_restore` calls directly. `restore_listed` first checks again that the agent is still marked and `stopped`, and drops the answer (counting the agent done) when it is not.
 - [ ] **Step 4: Run** `cargo test -p duohive-core`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(core): the restore queue resumes marked agents three at a time`.
 
