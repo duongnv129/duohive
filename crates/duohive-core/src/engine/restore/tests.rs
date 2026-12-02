@@ -14,7 +14,7 @@ use crate::org::NodeKey;
 use crate::ports::{LiveWindow, RuntimeEvent, SessionRow};
 use crate::restore::InterruptedFrom;
 use crate::session_catalog::{CatalogError, SessionInfo};
-use crate::status::{AgentState, Status};
+use crate::status::{AgentState, Status, Trigger};
 use crate::testkit::{StubAdapter, n};
 
 /// The saved session id of `agent`.
@@ -414,4 +414,117 @@ fn a_live_window_agent_is_not_queued() {
         activity_secs: 0,
     }])));
     assert!(requested(&h).is_empty());
+}
+
+/// `agent` resumed from a row marked `from`.
+fn resumed(from: InterruptedFrom) -> Harness {
+    let mut h = Harness::new();
+    let row = SessionRow {
+        interrupted_from: Some(from),
+        ..marked("pay-qa")
+    };
+    h.store
+        .state
+        .lock()
+        .unwrap()
+        .sessions
+        .insert(row.agent.clone(), row);
+    h.engine.start_up();
+    h.input(Input::Runtime(RuntimeEvent::Inventory(Vec::new())));
+    answer(&mut h, "pay-qa", Ok(vec![session("pay-qa")]));
+    h
+}
+
+#[test]
+fn resumed_agent_shows_the_note_with_its_old_state() {
+    for (from, word) in [
+        (InterruptedFrom::Working, "working"),
+        (InterruptedFrom::Waiting, "waiting"),
+        (InterruptedFrom::Starting, "starting"),
+    ] {
+        let h = resumed(from);
+        assert_eq!(h.state("pay-qa"), AgentState::Starting);
+        assert_eq!(
+            h.rt("pay-qa").notice,
+            Some(format!("resumed after restart \u{b7} was {word}"))
+        );
+    }
+}
+
+#[test]
+fn resumed_agent_note_is_sent_as_an_event() {
+    let mut h = Harness::new();
+    let row = marked("pay-qa");
+    h.store
+        .state
+        .lock()
+        .unwrap()
+        .sessions
+        .insert(row.agent.clone(), row);
+    h.engine.start_up();
+    h.input(Input::Runtime(RuntimeEvent::Inventory(Vec::new())));
+    let ev = answer(&mut h, "pay-qa", Ok(vec![session("pay-qa")]));
+    assert!(ev.contains(&Event::AgentNoticeChanged {
+        agent: n("pay-qa"),
+        notice: Some("resumed after restart \u{b7} was working".into()),
+    }));
+}
+
+#[test]
+fn note_clears_when_the_next_turn_starts() {
+    let mut h = resumed(InterruptedFrom::Working);
+    let mut out = Vec::new();
+    h.engine.change(
+        &n("pay-qa"),
+        &Trigger::Ready { has_task: true },
+        None,
+        &mut out,
+    );
+    assert_eq!(h.state("pay-qa"), AgentState::Working);
+    assert_eq!(h.rt("pay-qa").notice, None);
+    assert!(out.contains(&Event::AgentNoticeChanged {
+        agent: n("pay-qa"),
+        notice: None,
+    }));
+}
+
+#[test]
+fn note_clears_on_a_new_launch() {
+    let mut h = resumed(InterruptedFrom::Working);
+    h.force_errored("pay-qa", "exited unexpectedly (code 1)", Some("@3"));
+    h.start("pay-qa");
+    assert_eq!(h.rt("pay-qa").notice, None);
+}
+
+#[test]
+fn note_joins_the_untested_version_notice() {
+    let h = Setup {
+        inventory: Some(vec![(
+            CliKind::Claude,
+            CliPresence::Found {
+                version: "2.3.0".into(),
+            },
+        )]),
+        ..Setup::default()
+    }
+    .build();
+    let (mut h, _) = restoring_on(h, &["pay-qa"]);
+    answer(&mut h, "pay-qa", Ok(vec![session("pay-qa")]));
+    assert_eq!(
+        h.rt("pay-qa").notice.as_deref(),
+        Some(
+            "notice: claude 2.3 untested (tested up to 2.1) \u{b7} resumed after restart \u{b7} was working"
+        )
+    );
+}
+
+#[test]
+fn failure_note_stays_until_the_agent_starts() {
+    let (mut h, _) = restoring(&["pay-qa"]);
+    answer(&mut h, "pay-qa", Ok(Vec::new()));
+    let note = Some("couldn't resume \u{b7} session not found".to_owned());
+    h.tick_at(std::time::Duration::from_secs(600));
+    assert_eq!(h.rt("pay-qa").notice, note);
+    h.start("pay-qa");
+    assert_eq!(h.rt("pay-qa").notice, None);
 }

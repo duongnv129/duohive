@@ -647,6 +647,9 @@ impl Engine {
         if to != AgentState::Waiting {
             rt.waiting_prompt = None;
         }
+        // What the restart did to the agent is said until it is launched again or starts a turn.
+        let note_cleared = (matches!(trigger, Trigger::Launch) || to == AgentState::Working)
+            && rt.restore_note.take().is_some();
         if to == AgentState::Stopped {
             // A stopped agent has no session: its token must match no hook.
             rt.token = None;
@@ -667,6 +670,9 @@ impl Engine {
             agent: agent.clone(),
             status,
         });
+        if note_cleared {
+            self.refresh_notice(agent, out);
+        }
         self.alert_after(agent, &before, out);
         // P2-D11: leaving rest ends a delivery's wait; a stopped agent runs in no worktree.
         let mut ended = None;

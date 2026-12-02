@@ -136,6 +136,7 @@ impl Engine {
             let reason = format!("{holder} is using this session");
             return self.give_up(agent, &reason, out);
         }
+        let from = self.agents.get(agent).and_then(|rt| rt.interrupted_from);
         let mut failure = None;
         for event in self.resume_session(agent.clone(), session.id.clone()) {
             match event {
@@ -147,6 +148,13 @@ impl Engine {
         }
         if let Some(reason) = failure {
             self.give_up(agent, &reason, out);
+        } else if let Some(from) = from
+            && self.state_of(agent) == AgentState::Starting
+        {
+            // Said after the launch, which clears the note of an earlier restart.
+            self.rt_mut(agent).restore_note =
+                Some(format!("resumed after restart \u{b7} was {}", from.word()));
+            self.refresh_notice(agent, out);
         }
     }
 
