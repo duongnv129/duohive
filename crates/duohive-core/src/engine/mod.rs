@@ -741,6 +741,7 @@ impl Engine {
             worktree: rt.worktree.clone(),
             launched_as_duo: rt.launched_as_duo,
             cli_session_id: rt.cli_session_id.clone(),
+            interrupted_from: None,
         };
         if let Err(e) = self.ports.store.save_session(&row) {
             out.push(Event::CommandRejected {

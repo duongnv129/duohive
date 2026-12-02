@@ -10,6 +10,7 @@ use duohive_core::launch::{Token, WindowId};
 use duohive_core::names::AgentName;
 use duohive_core::org::Org;
 use duohive_core::ports::{OrgFileError, QueuedToolCall, SessionRow, Store, StoreError};
+use duohive_core::restore::{InterruptedFrom, ViewState};
 use duohive_core::settings::Settings;
 use duohive_core::status::{AgentState, Status};
 use duohive_core::time::Millis;
@@ -88,6 +89,9 @@ fn read_row(r: &Row<'_>) -> rusqlite::Result<Result<SessionRow, String>> {
         worktree: r.get::<_, Option<String>>("worktree")?.map(TaskId),
         launched_as_duo: r.get("launched_as_duo")?,
         cli_session_id: r.get("cli_session_id")?,
+        interrupted_from: r
+            .get::<_, Option<String>>("interrupted_from")?
+            .and_then(|w| InterruptedFrom::parse(&w)),
     }))
 }
 
@@ -176,6 +180,50 @@ impl Store for SqliteStore {
         settings_file::save_settings(&self.paths.settings_toml(), s)
     }
 
+    fn load_view_state(&mut self) -> Result<Option<ViewState>, StoreError> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT value FROM ui_state WHERE key = ?1")
+            .map_err(|e| db_err("cannot read view state", &e))?;
+        let mut read = |key: &str| -> Result<Option<String>, StoreError> {
+            match stmt.query_row([key], |r| r.get::<_, String>(0)) {
+                Ok(v) => Ok(Some(v)),
+                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+                Err(e) => Err(db_err("cannot read view state", &e)),
+            }
+        };
+        let (Some(folded), Some(selected)) = (read("folded")?, read("selected")?) else {
+            return Ok(None);
+        };
+        // A value that does not parse is no state, never an error (TD 5.7).
+        let (Ok(folded), Ok(selected)) = (
+            serde_json::from_str(&folded),
+            serde_json::from_str(&selected),
+        ) else {
+            return Ok(None);
+        };
+        Ok(Some(ViewState { folded, selected }))
+    }
+
+    fn save_view_state(&mut self, v: &ViewState) -> Result<(), StoreError> {
+        let folded = serde_json::to_string(&v.folded).map_err(|e| db_err("bad view state", &e))?;
+        let selected =
+            serde_json::to_string(&v.selected).map_err(|e| db_err("bad view state", &e))?;
+        let tx = self
+            .conn
+            .transaction()
+            .map_err(|e| db_err("cannot save view state", &e))?;
+        for (key, value) in [("folded", folded), ("selected", selected)] {
+            tx.execute(
+                "INSERT OR REPLACE INTO ui_state (key, value) VALUES (?1, ?2)",
+                [key, value.as_str()],
+            )
+            .map_err(|e| db_err("cannot save view state", &e))?;
+        }
+        tx.commit()
+            .map_err(|e| db_err("cannot save view state", &e))
+    }
+
     fn load_sessions(&mut self) -> Result<Vec<SessionRow>, StoreError> {
         let mut stmt = self
             .conn
@@ -209,7 +257,7 @@ impl Store for SqliteStore {
             .execute(
                 "INSERT OR REPLACE INTO sessions (agent, token, window, state, quiet, quiet_since, \
                  from_screen, since, error, last_reply, task_at_launch, saw_end_hook, last_task, worktree, \
-                 launched_as_duo, cli_session_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                 launched_as_duo, cli_session_id, interrupted_from) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
                 rusqlite::params![
                     row.agent.as_str(),
                     row.token.as_ref().map(|t| t.0.as_str()),
@@ -227,6 +275,7 @@ impl Store for SqliteStore {
                     row.worktree.as_ref().map(|t| t.0.as_str()),
                     row.launched_as_duo,
                     row.cli_session_id,
+                    row.interrupted_from.map(InterruptedFrom::word),
                 ],
             )
             .map(drop)

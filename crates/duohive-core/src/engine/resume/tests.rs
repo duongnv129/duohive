@@ -291,6 +291,7 @@ fn hold_ghost_on(h: &mut Harness, id: &str) {
             worktree: None,
             launched_as_duo: false,
             cli_session_id: Some(id.into()),
+            interrupted_from: None,
         },
     );
     h.engine.start_up();

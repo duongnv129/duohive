@@ -43,6 +43,7 @@ fn row(agent: &str, state: AgentState, window: Option<&str>, since: Millis) -> S
         worktree: None,
         launched_as_duo: false,
         cli_session_id: None,
+        interrupted_from: None,
     }
 }
 

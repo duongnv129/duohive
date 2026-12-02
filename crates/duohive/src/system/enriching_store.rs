@@ -10,6 +10,7 @@ use duohive_core::inbox::{Message, MessageId};
 use duohive_core::names::AgentName;
 use duohive_core::org::Org;
 use duohive_core::ports::{OrgFileError, QueuedToolCall, SessionRow, Store, StoreError};
+use duohive_core::restore::ViewState;
 use duohive_core::settings::Settings;
 use duohive_core::time::Millis;
 use duohive_core::worktree::{TaskId, WorktreeRow};
@@ -60,6 +61,14 @@ impl Store for EnrichingStore {
 
     fn save_settings(&mut self, s: &Settings) -> Result<(), StoreError> {
         self.inner.save_settings(s)
+    }
+
+    fn load_view_state(&mut self) -> Result<Option<ViewState>, StoreError> {
+        self.inner.load_view_state()
+    }
+
+    fn save_view_state(&mut self, v: &ViewState) -> Result<(), StoreError> {
+        self.inner.save_view_state(v)
     }
 
     fn load_sessions(&mut self) -> Result<Vec<SessionRow>, StoreError> {

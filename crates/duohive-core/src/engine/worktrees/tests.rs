@@ -370,6 +370,7 @@ fn in_use_survives_restart() {
             worktree: Some(TaskId("t".into())),
             launched_as_duo: false,
             cli_session_id: None,
+            interrupted_from: None,
         },
     );
     let events = h.engine.start_up();
@@ -428,6 +429,7 @@ fn restart_without_its_window_is_not_in_use() {
             worktree: Some(TaskId("t".into())),
             launched_as_duo: false,
             cli_session_id: None,
+            interrupted_from: None,
         },
     );
     h.engine.start_up();
@@ -719,6 +721,7 @@ fn held_agent_worktree_is_in_use() {
             worktree: Some(TaskId("t".into())),
             launched_as_duo: false,
             cli_session_id: None,
+            interrupted_from: None,
         },
     );
     h.engine.start_up();
@@ -771,6 +774,7 @@ fn session_in(h: &Harness, agent: &str, task: &str, window: &str) {
             worktree: Some(TaskId(task.into())),
             launched_as_duo: false,
             cli_session_id: None,
+            interrupted_from: None,
         },
     );
 }

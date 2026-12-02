@@ -14,6 +14,7 @@ use crate::inbox::{Message, MessageId};
 use crate::launch::{Key, LaunchCommand, Token, WindowId};
 use crate::names::AgentName;
 use crate::org::Org;
+use crate::restore::{InterruptedFrom, ViewState};
 use crate::settings::Settings;
 use crate::status::Status;
 use crate::time::Millis;
@@ -195,6 +196,9 @@ pub struct SessionRow {
     pub launched_as_duo: bool,
     /// The CLI's own session id for this agent's conversation, once known; deleted with the row on stop (TD section 7).
     pub cli_session_id: Option<String>,
+    /// The state the agent was in when its window was found gone at start-up; it is resumed
+    /// from this row (TD section 5.7).
+    pub interrupted_from: Option<InterruptedFrom>,
 }
 
 /// A tool call made while DuoHive was closed, waiting to run (P3-D10, P3-D24).
@@ -232,6 +236,10 @@ pub trait Store: Send {
     fn mark_last_good(&mut self, org: &Org) -> Result<(), StoreError>;
     /// Saves the settings.
     fn save_settings(&mut self, s: &Settings) -> Result<(), StoreError>;
+    /// The org pane's saved folds and selection; `Ok(None)` when none are stored or they do not parse.
+    fn load_view_state(&mut self) -> Result<Option<ViewState>, StoreError>;
+    /// Saves the org pane's folds and selection.
+    fn save_view_state(&mut self, v: &ViewState) -> Result<(), StoreError>;
     /// All session rows.
     fn load_sessions(&mut self) -> Result<Vec<SessionRow>, StoreError>;
     /// Inserts or replaces a session row.
@@ -528,6 +536,7 @@ mod tests {
             worktree: None,
             launched_as_duo: false,
             cli_session_id: None,
+            interrupted_from: None,
         }
     }
 
