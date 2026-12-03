@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Changed
+
+- **`enter` starts or resumes a stopped agent, and `s` only stops.** `enter` on a stopped or errored agent opens a picker whose first row is `＋ New session` (highlighted, so `enter enter` starts a fresh one) above its old sessions; an agent with no sessions starts at once, and Duo starts directly. `s` on a stopped agent says `already stopped · enter start · space give work`. The footer, the stopped pane and the right-click menu (`Start…`) say so, and `r` stays as an alias.
+
 ### Added
 
 - **Pick up where you left off.** After a reboot, DuoHive resumes the agents that were working, waiting or starting in their own CLI sessions, Duo first and three at a time, at rest with nothing typed into them. Each row says `resumed after restart · was working` until its next turn, or `couldn't resume · <reason>` when the session is gone, in use or unreadable. A `Resuming 6 agents… 3 done` banner counts up while it runs. The org pane comes back with its folds and selected row. A *Restart* row in Settings (`resume_after_restart`, on by default) turns resuming off.
