@@ -54,8 +54,12 @@ pub(super) fn action(m: &mut UiModel, mut p: Box<ResumePicker>, a: Action) -> Ve
     Vec::new()
 }
 
-/// `enter` on the highlighted session: resume it, ask first, or say who has it.
+/// `enter` on the highlighted row: start a new session on `＋ New session`; on a session,
+/// resume it, ask first, or say who has it.
 fn enter(m: &mut UiModel, mut p: Box<ResumePicker>) -> Vec<UiEffect> {
+    if p.on_new() {
+        return vec![UiEffect::Send(Command::StartAgent { agent: p.agent })];
+    }
     let Some(s) = p.selected().cloned() else {
         m.dialog = Some(Dialog::Resume(p));
         return Vec::new();

@@ -8,18 +8,18 @@ expression: t
 ┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│   ○ stopped · space to give work             │
 ┃   ▾ Backend                  ┃│                                              │
 ┃    ● auth-service         2m ┃│                                              │
-┃    ◆ billing-api          4m ┃│                                              │
-┃ ┌─ Resume pay-qa (1 of 1) ─────────────────────────────────────────────────┐ │
-┃▌│ ⌕ Search…                                                                │ │
+┃ ┌─ Start pay-qa · 1 session ───────────────────────────────────────────────┐ │
+┃ │ ⌕ Search…                                                                │ │
+┃▌│                                                                          │ │
+┃ │ ▌ ＋  New session                                                         │ │
+┃ │   A fresh session with no task; the agent waits, idle                    │ │
 ┃ │                                                                          │ │
-┃ │ ▌ Long one                                                               │ │
+┃ │   Long one                                                               │ │
 ┃ │   3 minutes ago · feat… · in use by squad-holder1 · may be open elsewhere│ │
 ┃ │                                                                          │ │
-┃ ├──────────────────────────────────────────────────────────────────────────┤ │
-┃ │ enter resume · type to search · ↑↓ move · esc cancel                     │ │
-┣━└──────────────────────────────────────────────────────────────────────────┘ │
-┃ ◷ squad-3            6m      ┃│                                              │
-┃ ◆ billing-api        4m      ┃│                                              │
+┣━├──────────────────────────────────────────────────────────────────────────┤ │
+┃ │ enter start · type to search · ↑↓ move · esc cancel                      │ │
+┃ └──────────────────────────────────────────────────────────────────────────┘ │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
 ┌─ ⬢ Duo · ◦ idle ─────────────────────────────────────────────────────────────┐
 │                                                                              │

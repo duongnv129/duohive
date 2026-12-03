@@ -423,7 +423,7 @@ mod picker {
         let (m, agent) = resume_model(three_sessions());
         let p = picker(&m);
         assert_eq!(p.agent, agent);
-        assert_eq!(p.cursor, 0);
+        assert!(p.on_new());
         assert_eq!(p.cli_label, "Claude Code");
         assert_eq!(p.sessions.len(), 3);
     }
@@ -488,6 +488,7 @@ mod picker {
     fn enter_sends_resume_session() {
         let (mut m, _) = resume_model(three_sessions());
         press_key(&mut m, code(KeyCode::Down));
+        press_key(&mut m, code(KeyCode::Down));
         let out = press_key(&mut m, code(KeyCode::Enter));
         assert_eq!(out, [resume_cmd("Payout ledger migration")]);
         assert_eq!(m.dialog, None);
@@ -527,6 +528,7 @@ mod picker {
         sessions[1].in_use_by = Some(n("squad-2"));
         let (mut m, _) = resume_model(sessions);
         press_key(&mut m, code(KeyCode::Down));
+        press_key(&mut m, code(KeyCode::Down));
         let out = press_key(&mut m, code(KeyCode::Enter));
         assert_eq!(out, []);
         assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
@@ -539,6 +541,7 @@ mod picker {
     #[test]
     fn enter_on_recent_asks_with_cancel_focused() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         let out = press_key(&mut m, code(KeyCode::Enter));
         assert_eq!(out, []);
         let Some(Dialog::Confirm(c)) = &m.dialog else {
@@ -577,6 +580,7 @@ mod picker {
     #[test]
     fn y_on_the_confirmation_resumes() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         press_key(&mut m, code(KeyCode::Enter));
         let out = press_key(&mut m, code(KeyCode::Char('y')));
         assert_eq!(out, [resume_cmd("Retry loop for failed payouts")]);
@@ -603,6 +607,7 @@ mod picker {
     #[test]
     fn click_confirm_buttons() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         press_key(&mut m, code(KeyCode::Enter));
         let screen = Rect::new(0, 0, 120, 36);
         let (x, y) = cell_of(&m, screen, "[ n Cancel ]");
@@ -627,25 +632,61 @@ mod picker {
         let (mut m, _) = resume_model(three_sessions());
         let wheel = |kind: MouseEventKind| -> MouseEvent { mouse(kind, 60, 18) };
         on_mouse(&mut m, wheel(MouseEventKind::ScrollDown));
+        assert_eq!((picker(&m).on_new(), picker(&m).cursor), (false, 0));
+        on_mouse(&mut m, wheel(MouseEventKind::ScrollDown));
         assert_eq!(picker(&m).cursor, 1);
         on_mouse(&mut m, wheel(MouseEventKind::ScrollUp));
-        assert_eq!(picker(&m).cursor, 0);
+        on_mouse(&mut m, wheel(MouseEventKind::ScrollUp));
+        assert!(picker(&m).on_new());
     }
 
     #[test]
     fn empty_list_opens_and_esc_closes() {
         let (mut m, _) = resume_model(Vec::new());
         assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
-        assert_eq!(press_key(&mut m, code(KeyCode::Enter)), []);
-        assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
         press_key(&mut m, code(KeyCode::Esc));
         assert_eq!(m.dialog, None);
+    }
+
+    #[test]
+    fn enter_on_new_sends_start_agent() {
+        let (mut m, agent) = resume_model(three_sessions());
+        let out = press_key(&mut m, code(KeyCode::Enter));
+        assert_eq!(out, [UiEffect::Send(Command::StartAgent { agent })]);
+        assert_eq!(m.dialog, None);
+    }
+
+    #[test]
+    fn click_on_the_new_row_does_what_enter_does() {
+        let (mut m, agent) = resume_model(three_sessions());
+        let (x, y) = cell_of(&m, Rect::new(0, 0, 120, 36), "New session");
+        let out = on_mouse(&mut m, press(x, y));
+        assert_eq!(out, [UiEffect::Send(Command::StartAgent { agent })]);
+        assert_eq!(m.dialog, None);
+    }
+
+    #[test]
+    fn a_click_on_a_session_moves_off_new_and_resumes_it() {
+        let (mut m, _) = resume_model(three_sessions());
+        let (x, y) = cell_of(&m, Rect::new(0, 0, 120, 36), "Payout ledger migration");
+        let out = on_mouse(&mut m, press(x, y));
+        assert_eq!(out, [resume_cmd("Payout ledger migration")]);
+    }
+
+    #[test]
+    fn enter_after_searching_resumes_the_first_match_not_new() {
+        let (mut m, _) = resume_model(three_sessions());
+        type_str(&mut m, "ledger");
+        let out = press_key(&mut m, code(KeyCode::Enter));
+        assert_eq!(out, [resume_cmd("Payout ledger migration")]);
     }
 
     #[test]
     fn up_down_page_clamp() {
         let (mut m, _) = resume_model(three_sessions());
         press_key(&mut m, code(KeyCode::Up));
+        assert!(picker(&m).on_new());
+        press_key(&mut m, code(KeyCode::PageDown));
         assert_eq!(picker(&m).cursor, 0);
         press_key(&mut m, code(KeyCode::PageDown));
         assert_eq!(picker(&m).cursor, 2);
@@ -653,6 +694,8 @@ mod picker {
         assert_eq!(picker(&m).cursor, 2);
         press_key(&mut m, code(KeyCode::PageUp));
         assert_eq!(picker(&m).cursor, 0);
+        press_key(&mut m, code(KeyCode::PageUp));
+        assert!(picker(&m).on_new());
         let _ = Action::Up;
     }
 }
