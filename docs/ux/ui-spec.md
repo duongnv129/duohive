@@ -132,7 +132,7 @@ It is kept apart from the status colours, so ivory never reads as amber.
 - **Times:** short form (`2m`, `4h`, `3d`); absolute times only in chat (`10:05`).
 - **Last reply:** shown in `fg.muted`, without quotes, at the end of the agent's row in the org tree (§4.1.5) while the last-reply setting is on and the row has room; a problem or notice line comes under the row.
 - **After a restart (v1.1):** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
-  One whose session is gone, or could not be listed or used, is `stopped` with `couldn't resume · <reason>` there until you act on it (`r` or `s`).
+  One whose session is gone, or could not be listed or used, is `stopped` with `couldn't resume · <reason>` there until you act on it (`enter`).
   One whose launch fails is `errored` with the reason, as for any start (§4.12).
 - **Labels:** sentence case everywhere ("Needs you", "Give work").
 - **Inherited values:** always `inherit: <value>`, in `fg.muted`.
@@ -225,7 +225,7 @@ The diagram is plain text; the colours and the fills that mark selection and Typ
 - **Agent pane:** the selected node's content (§4.1.2).
 - **Chat pane (Duo):** §4.6 and §4.7.
 - **Footer:** the keys for the focused pane.
-  The org footer shows `enter type` after `↑↓ move` only while `enter` on the selected row would start Typing (a running agent or Duo), not on a team, a role, or a stopped or errored agent.
+  The org footer shows `enter type` after `↑↓ move` while `enter` on the selected row would start Typing (a running agent or Duo), and `enter start` while it would start or resume a stopped or errored agent (§4.13); on a team or a role it shows neither.
 
 **Narrow layout (80×24):** the pane is 32 columns and draws the same tree, without last replies (no room), and the chat shrinks to 4 rows.
 Duo's row, the rules, the hues and the selection are as at 50 columns.
@@ -294,7 +294,7 @@ The agent pane has two modes.
 
 | Mode | Enter / leave | Keys |
 |---|---|---|
-| **Selected** | The pane has focus without typing: reached with `tab`, by a click on any agent's row (org pane or Needs you; the pane clicked keeps focus), and by a click or `enter` on a stopped or errored agent | DuoHive's keys work: `z` zoom, `tab`, `space` Give work, `PgUp` / `PgDn` or the wheel scroll the agent's scrollback, `enter` starts typing (not for a stopped or errored agent), `esc` goes back to the org pane |
+| **Selected** | The pane has focus without typing: reached with `tab`, by a click on any agent's row (org pane or Needs you; the pane clicked keeps focus), and by a click on a stopped or errored agent | DuoHive's keys work: `z` zoom, `tab`, `space` Give work, `PgUp` / `PgDn` or the wheel scroll the agent's scrollback, `enter` starts typing (for a stopped or errored agent it starts or resumes it instead, §4.13), `esc` goes back to the org pane |
 | **Typing** | `enter` in the pane, `enter` on a running agent's row, or one click inside the pane while it shows a running agent starts it; `ctrl+q` leaves it and moves focus to the org pane with the agent still selected, so `↑` `↓` pick another agent (a click on an agent's row only selects it, so `↑` `↓` keep moving the selection) | Every key goes to the agent, `ctrl+c` included (it interrupts the agent), except while scrolled back (below). The wheel still scrolls. The title shows `TYPING` and the border is heavy |
 
 To zoom while typing, press `ctrl+q`, then `z`. Zoomed, `ctrl+q` stops typing and keeps focus in the zoomed pane, since the org pane is not on screen.
@@ -343,7 +343,7 @@ Right-click and drag come with §4.4.2.
 **Footer in Selected mode** fits what the pane shows:
 
 - a running agent: `enter type · z zoom · PgUp/PgDn scroll · space give work`;
-- a stopped agent: `z zoom · space give work`;
+- a stopped or errored agent: `enter start · z zoom · space give work`;
 - a team or role: `tab pane · esc back`.
 
 **What the pane shows** depends on the selection:
@@ -401,7 +401,7 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 ```
 ┌─ pay-qa · Claude · ~/code/pay-qa ────────────────────────┐
 │                                                          │
-│   ○ stopped · space to give work                         │
+│   ○ stopped · enter to start · space to give work        │
 │                                                          │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -435,7 +435,7 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 - **Holds:** every waiting, quiet and errored agent, and every pending approval card (`◆ Duo  approval  1m  Add pay-web`, §4.6).
 - **Order:** oldest first, by time since entering the state.
 - **Keys:** it is a `tab` stop; `↑↓` move.
-  - `enter` on an agent row selects the agent and starts Typing in the agent pane (Selected mode if the agent is stopped or errored).
+  - `enter` on an agent row selects the agent and starts Typing in the agent pane; on a stopped or errored agent it starts or resumes it instead (§4.13), and focus stays in Needs you.
     A click on an agent row selects the agent, unfolds its team and role, and keeps focus in Needs you, so `↑` `↓` keep moving; it starts no Typing.
     A click elsewhere in the pane focuses it.
   - On a card row, `enter` or a click opens that card's dialog (§4.6). The selection does not change.
@@ -1186,7 +1186,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 │                                                                      │
 │   Action                 Key                                         │
 │▌  Give work              space                                       │
-│   Start / stop           s                                           │
+│   Stop                   s                                           │
 │   New                    n                                           │
 │   Edit                   e                                           │
 │   Settings               ,                                           │
@@ -1197,7 +1197,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 ```
 
 - **Scrolling:** the list scrolls with `↑↓` and `PgUp/PgDn`, with `↓ more` at the foot when it doesn't fit.
-- **Rebindable actions:** the single-key actions in §4.11 (Give work, Start / stop, Resume (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
+- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
   Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `alt+enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
 - **One key per action:** an action that appears in two panes (`space` Give work and `z` Zoom, in the org and agent panes) has one binding, and rebinding it changes both; the conflict check covers every context the action appears in.
 - **Capture:** `enter` shows `press the new key · esc cancels` on the row; the next key is taken (a modifier alone is not). `esc` cancels. A reserved key is refused with `<key> is reserved`.
@@ -1270,10 +1270,10 @@ Below 100 columns it becomes one scrolling column:
 | | `ctrl+↑` / `ctrl+↓` | Resize the chat pane |
 | Org pane | `↑` `↓` | Move |
 | | `←` `→` | Fold / unfold: `←` folds an unfolded team or role, or moves to the parent from a folded one or an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one |
-| | `enter` | Agent or Duo: start typing in the agent pane (Selected mode if it is stopped or errored). Team or role: fold / unfold |
+| | `enter` | Running agent or Duo: start typing in the agent pane. Stopped or errored agent: start a new session or resume an old one (§4.13). Team or role: fold / unfold |
 | | `space` | Give work (agent or role) |
-| | `s` | Stopped agent: start it with no task (it waits, idle). Running agent: stop it (asks first) |
-| | `r` | v1.1: resume an old session of a stopped or errored agent (§4.13); a running agent says to stop it first. Also in the agent pane's Selected mode |
+| | `s` | Stop: a running agent (asks first) or an errored one (at once). On a stopped agent it does nothing and the footer says `already stopped · enter start · space give work`; on a team or role, the usual note |
+| | `r` | v1.1: the same as `enter` on a stopped or errored agent (§4.13); a running agent says to stop it first. Also in the agent pane's Selected mode |
 | | `n` | New here… |
 | | `e` | Edit; on Duo, Edit org |
 | | `m` | Move to… |
@@ -1281,11 +1281,11 @@ Below 100 columns it becomes one scrolling column:
 | | `z` | Zoom the selected agent |
 | | `v` | Last reply on / off: whether the last reply shows at the end of each agent's row (§4.1.5) |
 | | `o` | Open `org.toml` in `$EDITOR` |
-| Needs you | `↑` `↓`, `enter` | Move; go to the agent (start typing) or open its card (§4.6) |
-| Agent pane | `enter` / `ctrl+q` | Start / stop typing; `ctrl+q` also moves focus to the org pane with the agent still selected (zoomed, focus stays) so `↑` `↓` pick another agent (a click inside the pane on a running agent also starts typing; a click on an agent's row only selects it) |
+| Needs you | `↑` `↓`, `enter` | Move; go to the agent (start typing, or start / resume it when stopped or errored) or open its card (§4.6) |
+| Agent pane | `enter` / `ctrl+q` | Start / stop typing (`enter` on a stopped or errored agent starts or resumes it, §4.13); `ctrl+q` also moves focus to the org pane with the agent still selected (zoomed, focus stays) so `↑` `↓` pick another agent (a click inside the pane on a running agent also starts typing; a click on an agent's row only selects it) |
 | | `z` | Zoom / restore |
 | | `space` | Give work |
-| | `r` | v1.1: resume an old session (§4.13), as in the org pane; not while typing |
+| | `r` | v1.1: as `enter` on a stopped or errored agent (§4.13), as in the org pane; not while typing |
 | | `PgUp` / `PgDn` | Scroll the agent's scrollback (sent to the agent when its CLI takes the mouse, §4.1.2) |
 | Chat | `enter` / `alt+enter` | Send / new line |
 | | `@` / `/` | Agent / command suggestions |
@@ -1379,44 +1379,55 @@ Settings opens, with the note `settings.toml has an error · changes last until 
 ### 4.13 Resume an old session (v1.1)
 
 v1.1 (PRD *Resume an old session*; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md)).
-`r` on a stopped or errored agent opens it; on a running agent the footer says `<agent> is running · stop it first (s)`, where the key is the active Start / stop binding (default `s`; with Start / stop unbound the note has no key).
+`enter` on a stopped or errored agent (in the org pane, in Needs you or in the agent pane) is the one way to bring it up: it reads the agent's sessions and opens this picker, with `＋ New session` pinned first and highlighted.
+An agent with no sessions skips the picker: `enter` starts a new session at once.
+`r` does the same.
+Duo has no sessions to pick from: `enter` on a stopped or errored Duo starts it at once.
+On a running agent `enter` types, and `r` says `<agent> is running · stop it first (s)`, where the key is the active Stop binding (default `s`; with Stop unbound the note has no key).
+`s` only stops (§4.11).
 The engine's own refusal, for a client that does not know the keys, reads `<agent> is running · stop it first` with no key.
-`s` still starts fresh. On an errored agent whose CLI session is still up (a failed turn, TD §5.5), resuming closes that session first, as `s` does, then starts the chosen one.
+On an errored agent whose CLI session is still up (a failed turn, TD §5.5), starting or resuming closes that session first, as `s` does, then starts the chosen one.
 
-**Where `r` appears:**
+**Where it appears:**
 - **Key table and Keys screen (§4.11, §4.10):** the Org pane row `r` and a Keys screen entry, Resume, right after Start / stop.
   `r` works in the Org pane and in the Agent pane's Selected mode (the pane focused, not Typing); while Typing, `r` goes to the agent.
   A dialog takes the key first, so `r` there is not resume.
-- **`?` key map popup (§4.11):** `r` · resume in the Org pane column.
-- **Footer in Selected mode:** a stopped or errored agent adds ` · r resume` (the key as bound); a running agent's footer is unchanged.
-- **Right-click node menu:** an agent's menu lists `Resume… r` after Start / Stop, disabled with the reason `stop it first` while the agent runs, so the picker is reachable by mouse.
+- **`?` key map popup (§4.11):** `r` · start / resume in the Org pane column.
+- **Footer:** a stopped or errored agent shows `enter start` (§4.1, §4.1.2); `r` is not in the footer.
+- **Right-click node menu:** an agent's menu lists `Start… enter` before Stop `s`, disabled with the reason `stop it first` while the agent runs, so the picker is reachable by mouse; there is no separate Resume item.
 - **Key bindings screen:** Resume is a rebindable single-key action (id `resume`) in the Org and Agent pane contexts, one binding for both like Zoom, and the conflict check counts it.
 
 ```
-┌─ Resume billing-api (1 of 36) ─────────────────────────────────────────────┐
-│ ⌕ Search…                                                                  │
-│                                                                            │
-│ ▌ Retry loop for failed payouts                                            │
-│   3 minutes ago · fix/payout-retry · 4.2MB · may be open elsewhere         │
-│                                                                            │
-│   Payout ledger migration                                                  │
-│   1 day ago · main · 7.3MB                                                 │
-│                                                                            │
-│   Flaky webhook test                                                       │
-│   2 days ago · fix/webhook-flake · 610KB                                   │
-├────────────────────────────────────────────────────────────────────────────┤
-│ enter resume · type to search · ↑↓ move · esc cancel                       │
-└────────────────────────────────────────────────────────────────────────────┘
+┌─ Start billing-api · 36 sessions ────────────────────────────────────────────┐
+│ ⌕ Search…                                                                    │
+│                                                                              │
+│ ▌ ＋ New session                                                             │
+│   A fresh session with no task; the agent waits, idle                        │
+│                                                                              │
+│   Retry loop for failed payouts                                              │
+│   3 minutes ago · fix/payout-retry · 4.2MB · may be open elsewhere           │
+│                                                                              │
+│   Payout ledger migration                                                    │
+│   1 day ago · main · 7.3MB                                                   │
+│                                                                              │
+│   Flaky webhook test                                                         │
+│   2 days ago · fix/webhook-flake · 610KB                                     │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ enter start · type to search · ↑↓ move · esc cancel                          │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+- **New session:** the first row, pinned above the list whatever the search says and highlighted when the picker opens, so `enter` twice does what `s` used to.
+  `enter` on it starts a fresh session with no task: the agent waits, idle, in its own directory.
+  The hint reads `enter start` on it and `enter resume` on a session.
 - **Entries:** the agent's CLI's sessions for its directory and each worktree it keeps, newest first: the session's title, then its age always, and its git branch and size only when the CLI provides them (Claude Code does; OpenCode does not, spike R2), in `fg.muted`, plus `worktree <task-id>` for a worktree's session.
   A session with no title shows its last prompt (injected text skipped; a session of slash commands only shows the command, e.g. `/clear`), cut with `…`.
 - **In use:** a session live in another DuoHive agent adds `in use by <agent>` in `fg.muted`; `enter` on it does nothing, and the footer says `<agent> is using this session`.
-- **Search:** typing filters by title and branch; the count becomes `{position} of {visible}` (below). `esc` clears the search first, then closes.
+- **Search:** typing filters the sessions by title and branch, and the title count becomes the number that match (below); `＋ New session` stays. `esc` clears the search first, then closes.
 - **Written in the last 5 minutes:** the entry adds `may be open elsewhere`, and `enter` asks first: `Resume "<title>"? It was active 3 minutes ago and may still be open in another terminal.` with **Cancel** focused and **Resume**.
 - **After resuming:** the agent starts on that session, in its directory or worktree, at rest, and the agent pane shows its old conversation; DuoHive types no task (queued messages still arrive at the first rest).
 - **Details:**
-  - The count is `{position} of {visible}`: the position of the highlighted row within the entries that match the search, so the mockup's `(1 of 36)` is that format at the start, and `0 of 0` when none match (the list then reads `No sessions match`).
+  - The title count is the number of sessions that match the search (`36 sessions`, `1 session`; `0 sessions` when none match, and the list then reads `No sessions match` under `＋ New session`); the New row is not counted.
   - An entry shows only the fields it has, in the order age, branch, size, `worktree <task-id>`, `in use by <agent>`, `may be open elsewhere`;
     the branch is cut at 32 cells, and when the line is still too long the leading fields (age, branch, size, worktree) are cut first so the marks stay visible;
     only if the marks alone do not fit are they cut.
@@ -1426,13 +1437,13 @@ The engine's own refusal, for a client that does not know the keys, reads `<agen
   - The 5-minute confirmation is titled `Resume session?`; **Cancel** returns to the picker with its search and cursor intact.
   - A listing that arrives while another dialog, a right-click menu or the first-run wizard is open, or for an agent that no longer exists, is dropped, so a late answer never steals focus.
     A second listing while the picker is open is dropped too.
-  - `Couldn't read <CLI>'s sessions: <reason>` is a footer note in `status.error`, not a dialog.
-  - While the sessions are being read, `r` sets the footer note `reading <CLI>'s sessions…`; the picker opening or the `Couldn't read …` note replaces it, and the next action clears it.
-    `r` is never locked out while it shows.
+  - `Couldn't read <CLI>'s sessions: <reason>` is a footer note in `status.error`; the picker still opens, with `＋ New session` only, so a broken session store never stops you starting the agent.
+  - While the sessions are being read, `enter` (or `r`) sets the footer note `reading <CLI>'s sessions…`; the picker opening, the new session starting or the `Couldn't read …` note replaces it, and the next action clears it.
+    The keys are never locked out while it shows.
   - If a `settings.toml` from v1 already binds `r` to another action, that binding wins: Resume has no key until it is rebound (its footer hint, key-map row and menu key are then empty), and the Keys screen says `resume: r is taken by <action> · rebind it in Keys`.
     A saved `resume = "…"` is always honoured.
-- **Empty:** `No <CLI> sessions for <dir>` with `esc close`.
-  **Unreadable** (an untested Claude Code session format, or `opencode session list` failing): `Couldn't read <CLI>'s sessions: <reason>` in `status.error`, and the agent is unchanged.
+- **Empty:** the picker is not shown; `enter` starts a new session at once.
+  **Unreadable** (an untested Claude Code session format, or `opencode session list` failing): `Couldn't read <CLI>'s sessions: <reason>` in `status.error`, and the picker opens with `＋ New session` only.
 
 ## 5. Interaction rules
 

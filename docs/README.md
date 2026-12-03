@@ -60,6 +60,7 @@ Task checkboxes are kept only while a plan is being built; after it ships, its `
 | [Org boxes](plans/org-boxes-plan.md) · [Docked cards](plans/card-dock-plan.md) | Superseded |
 | [v1.1 resume plan](plans/v1.1-resume-plan.md) | Resume an old session |
 | [Restart resume plan](plans/restart-resume-plan.md) | Pick up where you left off |
+| [Enter start plan](plans/enter-start-plan.md) | `enter` starts or resumes a stopped agent |
 
 ## Research
 
