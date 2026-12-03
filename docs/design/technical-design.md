@@ -148,7 +148,7 @@ OpenCode reports the answer (`permission.replied`, spike S2), where the exceptio
 | From | Event | To |
 |---|---|---|
 | stopped | Give work, `enter` (start or resume), your `@` message, `start_agent` | starting |
-| errored | Give work, your `@` message, `start_agent` (`s` on an errored agent stops it) | starting |
+| errored | Give work, `enter` (start or resume), your `@` message, `start_agent` (`s` on an errored agent stops it) | starting |
 | starting | The CLI is ready and has a task | working |
 | starting | The CLI is ready with no task (`enter`) | idle |
 | starting | Launch fails: CLI missing, pane dies, or not ready within the timeout | errored |
@@ -387,6 +387,8 @@ Three spikes settled the CLI details below ([spike report](../plans/spike-report
   `SessionCatalogRunner` in the binary (`crates/duohive/src/system/sessions.rs`) runs the adapter off the core task, as the model lists are, and sends the `Input`.
   Nothing under `~/.claude` or the user's OpenCode configuration is written (AGENTS.md).
 - **Commands and events.** The TUI's `enter` on a stopped or errored agent (UI §4.13) sends `ListSessions`; a `SessionsListed` with no sessions makes it send `StartAgent` at once, otherwise it opens the picker with its `＋ New session` row, which sends `StartAgent`, and `SessionsUnreadable` opens the picker with that row only.
+  Duo has no sessions to list: `enter` on a stopped or errored Duo sends `StartAgent` with no `ListSessions`.
+  The TUI remembers a `StartAgent` it queued until the agent's next status event or a refusal, so a second answer in that window starts nothing.
   `ListSessions { agent }` is answered by `SessionsListed { agent, sessions }` or `SessionsUnreadable { agent, reason }`.
   The engine marks each listed session `in_use_by` and keeps the last listing per asking agent;
   it sends one request per agent at a time (a repeat `r` while one is in flight sends nothing: the answer already coming serves it), and records the agent's CLI and expanded directory with the request and with the cache: an answer for an agent whose CLI or directory changed meanwhile is dropped with a note (`<agent> changed while its sessions were being read · press r again`), and `ResumeSession` drops a cache whose CLI or directory no longer matches (the usual "isn't in the list" refusal);

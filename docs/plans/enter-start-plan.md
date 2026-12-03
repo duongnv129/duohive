@@ -29,13 +29,13 @@
 | ESR-D1 | **Supersedes the `s` start of the lifecycle.** `s` stops (asks first when running, at once when errored); on a stopped agent it only says the note above. `StartStop` keeps its id `start_stop`; its label is `Stop`. |
 | ESR-D2 | `enter` on a stopped or errored agent, in the org pane, in Needs you or in the agent pane (Selected mode), is `start_or_resume`. Focus stays in the pane it was pressed in. A click on a row or in the pane still only selects or focuses. |
 | ESR-D3 | The picker opens on `＋ New session`. `↓` leaves it for the first session, `↑` from the first session returns to it. Typing in the search moves the highlight to the first match (or to New when none match); New is never filtered out. |
-| ESR-D4 | No sessions: no picker, `StartAgent` at once. Unreadable store: the existing footer note, and the picker opens with New only. Both only when the answer is not dropped (a dialog, menu or wizard is open, or the agent is gone) and only while the agent is still stopped or errored in the model. |
+| ESR-D4 | No sessions: no picker, `StartAgent` at once, and the model records the queued start (`start_queued`) until the agent's next `AgentStatusChanged` or a refused command, so a second answer in that window queues nothing. Unreadable store: the existing footer note, and the picker opens with New only. Both only when the answer is not dropped (a dialog, menu or wizard is open, or the agent is gone) and only while the agent is still stopped or errored in the model. |
 | ESR-D5 | Duo: `enter` on a stopped or errored Duo sends `StartAgent` with no listing (Duo has no picker, as `r` does nothing on it today). |
 | ESR-D6 | `r` is `start_or_resume` too (action id `resume` unchanged), not shown in the footer. The menu's Resume row becomes `Start…`, shows the key `enter`, comes before Stop, and is disabled with `stop it first` while the agent runs. |
 
 ## Review Focus
 
-1. A second `enter` while the listing is in flight, on an agent with no sessions: the second answer must not send a second `StartAgent` (ESR.2).
+1. A second `enter` while the listing is in flight, on an agent with no sessions: the second answer must not send a second `StartAgent`, even before the engine's status event arrives; a later `enter` works again after a refusal (ESR.2).
 2. An answer that arrives while a dialog, a menu or the first-run wizard is open: no picker and no start (ESR.2).
 3. `ListSessions` refused (`<agent> is getting a worktree ready`): the footer note shows, nothing opens, nothing starts (ESR.3).
 4. A stopped or errored Duo: `enter` sends `StartAgent` and no `ListSessions`; a running Duo still types (ESR.3).
@@ -71,16 +71,17 @@
 
 **Interfaces:**
 - Consumes: `ResumePicker::new` (ESR.1).
-- Produces: `UiModel::take_commands(&mut self) -> Vec<Command>` (drains the commands an engine answer queued); `sessions_listed` with an empty list queues `Command::StartAgent { agent }` and opens nothing; `sessions_failed` also opens the picker with no sessions.
+- Produces: `UiModel::take_commands(&mut self) -> Vec<Command>` (drains the commands an engine answer queued); a `start_queued: BTreeSet<AgentName>` field on `UiModel`, filled when `StartAgent` is queued and cleared for an agent by its `Event::AgentStatusChanged` and by `command_rejected`; `sessions_listed` with an empty list queues `Command::StartAgent { agent }` and opens nothing; `sessions_failed` also opens the picker with no sessions.
 
 - [ ] **Step 1: Write the failing tests** (apply `Event::SessionsListed` / `Event::SessionsUnreadable` to a model whose agent is `stopped`):
   - `no_sessions_starts_without_a_picker`: `take_commands() == [StartAgent { agent }]`, `dialog` is `None`, the `reading…` note is gone.
   - `sessions_open_the_picker_on_new`: `dialog` is `Dialog::Resume` with `on_new()`, `take_commands()` empty.
   - `unreadable_opens_new_only_with_the_note`: `error_note` is `Couldn't read Claude Code's sessions: <reason>` and the picker has no sessions.
-  - `a_second_empty_answer_does_not_start_twice` (Review Focus 1): after the first answer, set the agent `starting`, apply a second empty answer → `take_commands()` is empty.
+  - `a_second_empty_answer_does_not_start_twice` (Review Focus 1): apply a second empty answer right after the first, with no engine event between → `take_commands()` is empty.
+  - `a_refusal_or_status_event_clears_the_queued_start`: after the first answer, `command_rejected(..)` (and separately an `AgentStatusChanged` for the agent) → a later empty answer queues `StartAgent` again.
   - `dropped_answers_start_nothing` (Review Focus 2): with a dialog open, then a menu, then the wizard → no command, no picker; likewise for an agent no longer in the org and one already running.
 - [ ] **Step 2: Run** `cargo test -p duohive-tui resume` — Expected: FAIL (no `take_commands`).
-- [ ] **Step 3: Implement.** One private guard `fn can_answer(&self, agent) -> bool` (the existing known/dialog/menu/wizard check plus "the agent's state is stopped or errored") shared by both answers; the outbox is a `Vec<Command>` field on `UiModel`; `app.rs` sends `m.take_commands()` right after `m.apply(event)` with the existing `send` helper.
+- [ ] **Step 3: Implement.** One private guard `fn can_answer(&self, agent) -> bool` (the existing known/dialog/menu/wizard check plus "the agent's state is stopped or errored") shared by both answers, which also refuses an agent in `start_queued`; the outbox is a `Vec<Command>` field on `UiModel`; `app.rs` sends `m.take_commands()` right after `m.apply(event)` with the existing `send` helper.
 - [ ] **Step 4: Run** the same command — Expected: PASS.
 - [ ] **Step 5: Commit** `feat: an agent with no sessions starts at once; an unreadable store still opens the picker`.
 
@@ -125,10 +126,11 @@
 ### Task ESR.5: Close out
 
 **Files:**
-- Modify: this plan's `State`, `docs/plans/status.md`, `CHANGELOG.md`
+- Modify: this plan's `State`, `docs/plans/status.md`, `CHANGELOG.md`, `docs/guide.md`
 
 - [ ] **Step 1:** Add an `### Changed` entry under `[Unreleased]` in `CHANGELOG.md`: `enter` on a stopped or errored agent starts a new session or resumes an old one, from a picker whose first row is `＋ New session` (an agent with no sessions starts at once); `s` only stops; `r` is kept as an alias.
-- [ ] **Step 2:** Run `make check` — Expected: exit 0 (retry `cargo deny` once if the advisory-db fetch fails on the network).
-- [ ] **Step 3 (author's hand check):** in a real session, with a stopped agent that has history and one that has none, in iTerm2 at 80×24 and 120×36: `enter` on the first opens the picker on New and `enter enter` starts a fresh session; `↓ enter` resumes the latest; `enter` on the second starts at once; `s` on a stopped agent shows the note; `s` on a running one asks first; a stopped Duo starts on `enter`; a click on a stopped agent's row only selects; the right-click menu shows `Start…`.
-- [ ] **Step 4:** Set the `State` line to `Built: tasks ESR.1 to ESR.4 on the branch feat/enter-starts-or-resumes, not released` and the `status.md` row the same, keeping the hand check as the open item; check every relative link resolves.
-- [ ] **Step 5: Commit** `docs: enter start plan built; changelog`.
+- [ ] **Step 2:** In `docs/guide.md`, the `enter` row reads `type into the selected agent; start or resume it when it is stopped` and the `s` · `r` · `z` row reads `s` · `z` with `stop · zoom` (the guide describes the build, so it changes here, not before).
+- [ ] **Step 3:** Run `make check` — Expected: exit 0 (retry `cargo deny` once if the advisory-db fetch fails on the network).
+- [ ] **Step 4 (author's hand check):** in a real session, with a stopped agent that has history and one that has none, in iTerm2 at 80×24 and 120×36: `enter` on the first opens the picker on New and `enter enter` starts a fresh session; `↓ enter` resumes the latest; `enter` on the second starts at once; `s` on a stopped agent shows the note; `s` on a running one asks first; a stopped Duo starts on `enter`; a click on a stopped agent's row only selects; the right-click menu shows `Start…`.
+- [ ] **Step 5:** Set the `State` line to `Built: tasks ESR.1 to ESR.4 on the branch feat/enter-starts-or-resumes, not released` and the `status.md` row the same, keeping the hand check as the open item; check every relative link resolves.
+- [ ] **Step 6: Commit** `docs: enter start plan built; changelog`.

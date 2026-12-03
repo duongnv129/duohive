@@ -315,7 +315,7 @@ Resuming hands the agent that whole conversation.
   `enter` on a stopped or errored agent opens the picker with `＋ New session` first (an agent with no sessions starts a new one at once); `r` does the same, and on a running agent it says to stop it first.
   `s` only stops.
   On an errored agent whose CLI session is still up, starting or resuming closes that session first, as `s` does.
-- **The picker** looks like Claude Code's own: a search box, a count (`1 of 36`), and one entry per session, newest first, each a title over a line with its age and, where the CLI provides them, its git branch and size.
+- **The picker** looks like Claude Code's own: a search box and one entry per session, newest first, each a title over a line with its age and, where the CLI provides them, its git branch and size.
   Search matches the title and, where there is one, the branch.
 - **Which sessions:** every session the agent's CLI saved for the agent's directory and for each worktree the agent still keeps, including sessions started outside DuoHive.
   DuoHive's own sessions are listed the same way.

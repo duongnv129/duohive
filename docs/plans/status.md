@@ -104,7 +104,7 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.6. Roadmap and open decisions: [v1.1-roa
 | [org-boxes-plan](org-boxes-plan.md) | Org pane as boxes, a colour per team, a Manager card | **Superseded** by the org tree; merged in #79, replaced before it shipped; the team colour shipped in 0.1.0-alpha.6 | – |
 | [org-tree-plan](org-tree-plan.md) | The org pane as one inline tree | **Shipped** 0.1.0-alpha.6 (#81) | The 100-agent benchmark gate (`duohive bench --gate`); a hand check in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾`, and `←` `→` through a team |
 | [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Built**: tasks RR.1 to RR.9 on the branch `feat/restart-resume`, not released | The hand check (RR.10 step 2: three real agents, `tmux -L duohive kill-server`, a deleted session file, the setting off) |
-| [enter-start-plan](enter-start-plan.md) | `enter` starts or resumes a stopped agent; `s` only stops (UI §4.1, §4.1.2, §4.11, §4.13) | **Planned** | The hand check (ESR.5 step 3) |
+| [enter-start-plan](enter-start-plan.md) | `enter` starts or resumes a stopped agent; `s` only stops (UI §4.1, §4.1.2, §4.11, §4.13) | **Planned** | The hand check (ESR.5 step 4) |
 
 "Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
 
