@@ -105,7 +105,10 @@ fn zoomed_stopped_agent_shows_its_stopped_line() {
     let mut m = zoomed();
     m.selected = NodeKey::Agent(n("pay-qa"));
     let lines = render_lines(&m, &ctx(), 100, 30).join("\n");
-    assert!(lines.contains("○ stopped · space to give work"), "{lines}");
+    assert!(
+        lines.contains("○ stopped · enter to start · space to give work"),
+        "{lines}"
+    );
     assert!(lines.starts_with(" DuoHive › pay-qa (zoomed)"));
 }
 

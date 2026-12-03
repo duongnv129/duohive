@@ -5,8 +5,8 @@ expression: t
  DuoHive  ● 2 · ◆ 2                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ pay-qa · Claude ────────────────────────────┐
 ┃ ⬢ Duo  ◦ idle     2 need you ┃│                                              │
-┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│   ○ stopped · space to give work             │
-┃   ▾ Backend                  ┃│                                              │
+┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│   ○ stopped · enter to start · space to give │
+┃   ▾ Backend                  ┃│work                                          │
 ┃    ● auth-service         2m ┃│                                              │
 ┃ ┌─ Start pay-qa · 1 session ───────────────────────────────────────────────┐ │
 ┃ │ ⌕ Search…                                                                │ │

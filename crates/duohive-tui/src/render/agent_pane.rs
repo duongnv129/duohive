@@ -23,7 +23,7 @@ use crate::tree::roll_up_counts;
 /// UI §4.1.2: the full copy, held back by D7 and P2-D3 until Duo could act on it.
 const EMPTY_ORG: &str =
     "Your org is empty · n to add a team, role or agent, or ask Duo to set one up";
-const STOPPED: &str = "○ stopped · space to give work";
+const STOPPED: &str = "○ stopped · enter to start · space to give work";
 const ERRORED: &str = "✕ errored · s to stop";
 /// The padding cell inside the border (UI §3).
 const PAD: &str = " ";

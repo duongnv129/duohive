@@ -168,7 +168,7 @@ fn footer_matches_focused_pane() {
     let want = [
         (
             Pane::Org,
-            " tab pane · ↑↓ move · enter type · space give work · s start/stop · n new · e edit · z zoom · ? help",
+            " tab pane · ↑↓ move · enter type · space give work · s stop · n new · e edit · z zoom · ? help",
         ),
         (Pane::NeedsYou, " ↑↓ move · enter go to agent · ? help"),
         (
@@ -240,6 +240,51 @@ fn org_footer_has_no_enter_type_for_team_role_stopped_and_errored() {
         let footer = org_footer(key.clone(), 120, 36);
         assert!(!footer.contains("enter type"), "{key:?}: {footer}");
     }
+}
+
+#[test]
+fn org_footer_shows_enter_start_for_a_stopped_or_errored_agent_and_neither_for_a_group() {
+    let stopped = org_footer(NodeKey::Agent(n("pay-qa")), 120, 36);
+    assert!(
+        stopped.starts_with(" tab pane · ↑↓ move · enter start · space give work"),
+        "{stopped}"
+    );
+    let mut errored = spec_model();
+    errored.focus.pane = Pane::Org;
+    errored.selected = NodeKey::Agent(n("billing-api"));
+    errored.agents.get_mut(&n("billing-api")).unwrap().status =
+        status(AgentState::Errored, mins(1));
+    let footer = render_lines(&errored, &ctx(), 120, 36)
+        .last()
+        .unwrap()
+        .clone();
+    assert!(footer.contains(" ↑↓ move · enter start · "), "{footer}");
+    // The compact footer keeps the hint whole.
+    assert_eq!(
+        org_footer(NodeKey::Agent(n("pay-qa")), 80, 24),
+        " tab pane · ↑↓ move · enter start · space give work"
+    );
+    for key in [
+        NodeKey::Team(nn("Payments")),
+        NodeKey::Role(RoleKey {
+            team: Some(nn("Payments")),
+            role: nn("Backend"),
+        }),
+    ] {
+        let footer = org_footer(key.clone(), 120, 36);
+        assert!(
+            !footer.contains("enter start") && !footer.contains("enter type"),
+            "{key:?}: {footer}"
+        );
+    }
+    // A stopped Duo starts on `enter` as well.
+    let mut duo = spec_model();
+    duo.focus.pane = Pane::Org;
+    duo.selected = NodeKey::Duo;
+    duo.agents
+        .insert(n("Duo"), view(status(AgentState::Stopped, mins(5))));
+    let footer = render_lines(&duo, &ctx(), 120, 36).last().unwrap().clone();
+    assert!(footer.contains(" ↑↓ move · enter start · "), "{footer}");
 }
 
 #[test]
@@ -362,7 +407,7 @@ fn agent_pane_footer_fits_what_is_selected() {
     };
     assert_eq!(
         footer(NodeKey::Agent(n("pay-qa"))),
-        " z zoom · space give work · r resume"
+        " enter start · z zoom · space give work"
     );
     let role = NodeKey::Role(RoleKey {
         team: Some(nn("Payments")),
@@ -577,7 +622,7 @@ fn selected_footer_adds_r_resume_for_stopped_and_errored() {
     for state in [AgentState::Stopped, AgentState::Errored] {
         assert_eq!(
             footer(state, qa.clone()),
-            " z zoom · space give work · r resume",
+            " enter start · z zoom · space give work",
             "{state:?}"
         );
     }
@@ -585,10 +630,10 @@ fn selected_footer_adds_r_resume_for_stopped_and_errored() {
         footer(AgentState::Working, qa.clone()),
         " enter type · z zoom · PgUp/PgDn scroll · space give work"
     );
-    // Duo is not resumable here.
+    // A stopped Duo starts on `enter` too (it has no picker).
     assert_eq!(
         footer(AgentState::Stopped, NodeKey::Duo),
-        " z zoom · space give work"
+        " enter start · z zoom · space give work"
     );
 }
 

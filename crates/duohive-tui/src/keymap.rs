@@ -98,7 +98,7 @@ impl ActionId {
     pub fn label(self) -> &'static str {
         match self {
             Self::GiveWork => "Give work",
-            Self::StartStop => "Start / stop",
+            Self::StartStop => "Stop",
             Self::Resume => "Resume",
             Self::New => "New",
             Self::Edit => "Edit",

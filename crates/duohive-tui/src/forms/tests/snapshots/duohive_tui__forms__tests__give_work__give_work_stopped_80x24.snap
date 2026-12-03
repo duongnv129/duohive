@@ -1,13 +1,12 @@
 ---
 source: crates/duohive-tui/src/forms/tests/give_work.rs
-assertion_line: 365
 expression: "lines.join(\"\\n\")"
 ---
  DuoHive  ● 0 · ◆ 0                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ──────┐
 ┃ ⬢ Duo  ◦ idle                ┃│                                              │
-┃ ▾ Payments ───────────────── ┃│   ○ stopped · space to give work             │
-┃   ▾ Backend                  ┃│                                              │
+┃ ▾ Payments ───────────────── ┃│   ○ stopped · enter to start · space to give │
+┃   ▾ Backend                  ┃│work                                          │
 ┃    ○ auth-service         1d ┃│                                              │
 ┃▌   ○ billing-api          3m ┃│                                              │
 ┃   ▾ QA                       ┃│                                              │

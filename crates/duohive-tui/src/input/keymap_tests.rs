@@ -115,7 +115,7 @@ fn conflict_message_names_the_action() {
     assert_eq!(press(&mut m, key('s')), []);
     assert_eq!(
         keys_state(&m).notice.as_deref(),
-        Some("s is already Start / stop · rebind that first")
+        Some("s is already Stop · rebind that first")
     );
 }
 

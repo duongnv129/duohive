@@ -10,10 +10,10 @@ expression: narrow
 │Org pane                                                                      │
 │  ↑↓         move                                                             │
 │  ←→         fold / unfold                                                    │
-│  enter      type to agent                                                    │
+│  enter      type · start / resume                                            │
 │  space      give work                                                        │
-│  s          start / stop                                                     │
-│  r          resume                                                           │
+│  s          stop                                                             │
+│  r          start / resume                                                   │
 │  n          new here…                                                        │
 │  e          edit (Duo: Edit org)                                             │
 │  m          move to…                                                         │

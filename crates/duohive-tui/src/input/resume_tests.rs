@@ -324,7 +324,7 @@ fn unbound_resume_is_not_advertised() {
     let footer = render_lines(&m, &ctx(), 120, 36);
     let last = footer.last().cloned().unwrap_or_default();
     assert!(!last.contains("resume"), "{last}");
-    // The node menu shows no key; the row still works by mouse.
+    // The node menu shows `enter`, which does not depend on `r`; the row works by mouse.
     let menu = super::menu::build(
         &m,
         NodeKey::Agent(agent.clone()),
@@ -335,20 +335,21 @@ fn unbound_resume_is_not_advertised() {
         .iter()
         .position(|r| r.action == ActionId::Resume)
         .expect("resume row");
-    assert_eq!(menu.rows[at].key, "");
+    assert_eq!(menu.rows[at].key, "enter");
     m.menu = Some(menu);
     assert_eq!(super::menu::choose(&mut m, at), list(&agent));
 }
 
 #[test]
-fn bound_resume_is_advertised_in_the_agent_footer() {
+fn the_agent_footer_says_enter_start_and_no_longer_r_resume() {
     let (mut m, _) = selected(AgentState::Stopped);
     m.focus.pane = Pane::Agent;
     let last = render_lines(&m, &ctx(), 120, 36)
         .last()
         .cloned()
         .unwrap_or_default();
-    assert!(last.contains("r resume"), "{last}");
+    assert!(last.contains("enter start"), "{last}");
+    assert!(!last.contains("r resume"), "{last}");
 }
 
 #[test]

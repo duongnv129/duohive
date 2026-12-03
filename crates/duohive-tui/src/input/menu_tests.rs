@@ -97,8 +97,8 @@ fn right_click_menu_lists_every_action_with_its_key() {
         keys,
         [
             ("Give work", "space"),
+            ("Start…", "enter"),
             ("Stop", "s"),
-            ("Resume…", "r"),
             ("Edit", "e"),
             ("New here…", "n"),
             ("Move to…", "m"),
@@ -547,7 +547,7 @@ fn reduce_motion_menu_and_drag() {
 }
 
 #[test]
-fn node_menu_has_resume_disabled_with_reason_while_running() {
+fn node_menu_has_start_disabled_with_reason_while_running() {
     let mut m = model();
     open_menu(&mut m, "billing-api");
     let rows = &m.menu.as_ref().unwrap().rows;
@@ -555,18 +555,22 @@ fn node_menu_has_resume_disabled_with_reason_while_running() {
         .iter()
         .position(|r| r.action == ActionId::Resume)
         .unwrap();
-    assert_eq!(rows[at].label, "Resume…");
-    assert_eq!(rows[at].key, "r");
+    assert_eq!(rows[at].label, "Start…");
+    assert_eq!(rows[at].key, "enter");
     assert_eq!(rows[at].disabled.as_deref(), Some("stop it first"));
-    assert_eq!(rows[at - 1].action, ActionId::StartStop);
+    assert_eq!(rows[at + 1].action, ActionId::StartStop);
+    assert_eq!(rows[at + 1].label, "Stop");
     assert_eq!(super::menu::choose(&mut m, at), []);
-    assert_eq!(m.footer_note.as_deref(), Some("Resume… · stop it first"));
-    // Team, role and Duo menus are unchanged.
-    for node in ["Payments", "Backend", "Duo"] {
+    assert_eq!(m.footer_note.as_deref(), Some("Start… · stop it first"));
+    // Team and role menus have no Start…; Duo's has it, so a stopped Duo starts by mouse.
+    for node in ["Payments", "Backend"] {
         m.menu = None;
         open_menu(&mut m, node);
-        assert!(!labels(&m).contains(&"Resume…".to_owned()), "{node}");
+        assert!(!labels(&m).contains(&"Start…".to_owned()), "{node}");
     }
+    m.menu = None;
+    open_menu(&mut m, "Duo");
+    assert!(labels(&m).contains(&"Start…".to_owned()));
 }
 
 #[test]

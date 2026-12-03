@@ -77,7 +77,7 @@ fn keys_editor_conflict_notice() {
     let mut m = editor_model();
     m.dialog = Some(Dialog::Keys(KeysState {
         cursor: 0,
-        notice: Some("s is already Start / stop · rebind that first".to_owned()),
+        notice: Some("s is already Stop · rebind that first".to_owned()),
         ..KeysState::default()
     }));
     insta::assert_snapshot!(
@@ -99,7 +99,10 @@ fn keys_editor_ignored_settings_line() {
 #[test]
 fn key_map_lists_r_in_the_org_column() {
     let wide = render_lines(&help_model(), &ctx(), 160, 48).join("\n");
-    assert!(wide.lines().any(|l| l.contains("r     resume")), "{wide}");
+    assert!(
+        wide.lines().any(|l| l.contains("r     start / resume")),
+        "{wide}"
+    );
     insta::assert_snapshot!("key_map_resume_160x48", wide);
     // The narrow layout scrolls: scroll to the Org pane group.
     let mut m = spec_model();
