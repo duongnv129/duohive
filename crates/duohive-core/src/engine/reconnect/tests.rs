@@ -723,3 +723,29 @@ fn snapshot_carries_the_stored_view_state() {
     h.store.state.lock().unwrap().view_state = Some(v.clone());
     assert_eq!(snapshot_of(&h.engine.start_up()).view_state, Some(v));
 }
+
+#[test]
+fn a_marked_row_waits_for_the_next_start_when_the_runtime_is_lost() {
+    let mut h = Harness::new();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Working),
+            window: None,
+            ..resumable("auth-service", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    let ev = h.input(Input::Runtime(RuntimeEvent::ConnectionLost {
+        reason: "tmux server gone".into(),
+    }));
+    // Nothing is queued against a lost runtime, and the mark and row stay for the next start.
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, Event::RestoreProgress { .. })),
+        "{ev:?}"
+    );
+    assert!(h.session_requests.lock().unwrap().is_empty());
+    let kept = saved(&h, "auth-service").expect("row kept");
+    assert_eq!(kept.interrupted_from, Some(InterruptedFrom::Working));
+}

@@ -462,6 +462,32 @@ async fn reconnecting_closes_quietly_and_reopens_after() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn resuming_closes_quietly_and_reopens_after() {
+    let view = FakePaneView::default();
+    let m = resting_model();
+    let lines = run_with(m, &view, async |h: &mut Harness| {
+        let id = open_duo(&view, "DUO").await;
+        h.events
+            .send(Event::RestoreProgress { total: 2, done: 0 })
+            .unwrap();
+        sleep(10).await;
+        assert!(!view.receiving(id));
+        h.events
+            .send(Event::RestoreProgress { total: 2, done: 2 })
+            .unwrap();
+        sleep(150).await;
+        assert_eq!(opens(&view).len(), 2);
+        view.push(StreamId(2), reset("DUO AGAIN"));
+        sleep(50).await;
+        h.input.send(key('q')).await.unwrap();
+    })
+    .await;
+    let text = lines.join("\n");
+    assert!(!text.contains("session ended"), "{text}");
+    assert!(text.contains("DUO AGAIN"), "{text}");
+}
+
+#[tokio::test(start_paused = true)]
 async fn hidden_pane_closes_quietly_and_reopens_when_shown() {
     let view = FakePaneView::default();
     let lines = run_with(resting_model(), &view, async |h: &mut Harness| {
