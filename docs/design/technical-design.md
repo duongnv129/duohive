@@ -147,10 +147,10 @@ OpenCode reports the answer (`permission.replied`, spike S2), where the exceptio
 
 | From | Event | To |
 |---|---|---|
-| stopped | Give work, `s`, your `@` message, `start_agent` | starting |
+| stopped | Give work, `enter` (start or resume), your `@` message, `start_agent` | starting |
 | errored | Give work, your `@` message, `start_agent` (`s` on an errored agent stops it) | starting |
 | starting | The CLI is ready and has a task | working |
-| starting | The CLI is ready with no task (`s`) | idle |
+| starting | The CLI is ready with no task (`enter`) | idle |
 | starting | Launch fails: CLI missing, pane dies, or not ready within the timeout | errored |
 | starting | A start-up prompt (workspace trust, login) before any hook | waiting |
 | working | The CLI asks for approval or input | waiting |
@@ -224,7 +224,7 @@ A fresh launch:
 3. **Build the command:** `CliAdapter::launch(spec)` produces the command line and environment:
    - the standing instructions, the hooks, the MCP config and the model and effort;
    - any extra flags (the Claude Code adapter refuses a spec whose flags hold `--dangerously-skip-permissions` or `--allow-dangerously-skip-permissions`: `LaunchError::Invalid`, and the agent ends errored with that reason);
-   - the task as the first prompt, if there is one (`s` starts with none);
+   - the task as the first prompt, if there is one (starting by hand gives none);
    - `DUOHIVE_TOKEN=<per-launch secret>` (§6.1).
 4. **Start the window:** `Runtime::start` opens the agent's window on `tmux -L duohive`, a server DuoHive starts with `-f /dev/null` and `default-shell /bin/sh`, so the user's tmux config (hooks, `destroy-unattached`) and a non-POSIX login shell can't break replies or the launch script (the cost: attaching users get stock key bindings);
    the agent becomes `starting`, and its first hook moves it on.
@@ -386,11 +386,12 @@ Three spikes settled the CLI details below ([spike report](../plans/spike-report
   Reading is I/O, so it sits outside the core: `CliAdapter::list_sessions(home, dirs)` is the seam (its default answers `Unreadable`), implemented by the Claude Code and OpenCode adapters in `duohive-cli`.
   `SessionCatalogRunner` in the binary (`crates/duohive/src/system/sessions.rs`) runs the adapter off the core task, as the model lists are, and sends the `Input`.
   Nothing under `~/.claude` or the user's OpenCode configuration is written (AGENTS.md).
-- **Commands and events.** `ListSessions { agent }` is answered by `SessionsListed { agent, sessions }` or `SessionsUnreadable { agent, reason }`.
+- **Commands and events.** The TUI's `enter` on a stopped or errored agent (UI §4.13) sends `ListSessions`; a `SessionsListed` with no sessions makes it send `StartAgent` at once, otherwise it opens the picker with its `＋ New session` row, which sends `StartAgent`, and `SessionsUnreadable` opens the picker with that row only.
+  `ListSessions { agent }` is answered by `SessionsListed { agent, sessions }` or `SessionsUnreadable { agent, reason }`.
   The engine marks each listed session `in_use_by` and keeps the last listing per asking agent;
   it sends one request per agent at a time (a repeat `r` while one is in flight sends nothing: the answer already coming serves it), and records the agent's CLI and expanded directory with the request and with the cache: an answer for an agent whose CLI or directory changed meanwhile is dropped with a note (`<agent> changed while its sessions were being read · press r again`), and `ResumeSession` drops a cache whose CLI or directory no longer matches (the usual "isn't in the list" refusal);
   `ResumeSession { agent, session_id }` resumes only an id found in that listing (OpenCode's `--session <unknown id>` silently creates a new session, spike R2), then goes through the launch path below and the usual status events.
-  `ListSessions` is refused with `<agent> is running · stop it first` (no key: the core does not know the bindings; the TUI's own note adds the active Start / stop key) or `<agent> is getting a worktree ready` (§5.3);
+  `ListSessions` is refused with `<agent> is running · stop it first` (no key: the core does not know the bindings; the TUI's own note adds the active Stop key) or `<agent> is getting a worktree ready` (§5.3);
   a CLI that isn't installed answers `SessionsUnreadable` with the usual `not found` text.
 - **`ResumeSession` checks, in order**, each refusal a footer note: no such agent (`no agent named <agent>`);
   an id that is not a session id (`that isn't a session id`);

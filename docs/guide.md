@@ -69,8 +69,8 @@ Ask Duo ("add a frontend agent to Payments") or use `n` new, `e` edit, `m` move.
 | `←` `→` | fold / unfold a team or role, or move to its parent / first child |
 | `ctrl+q` | stop typing and go back to the tree with the agent selected; when zoomed, focus stays on the agent pane because the tree is hidden |
 | `space` | give work to the selected agent |
-| `enter` | type into the selected agent |
-| `s` · `r` · `z` | start or stop · resume an old session · zoom |
+| `enter` | type into the selected agent; start or resume it when it is stopped |
+| `s` · `z` | stop · zoom |
 | `n` · `e` · `m` | new · edit · move |
 | `w` · `,` · `o` | worktrees · settings · open `org.toml` |
 | `?` · `q` | all keys · quit (agents keep running) |

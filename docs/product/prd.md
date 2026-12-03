@@ -192,7 +192,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
   - **Prompts stack:** org, then team, then role, then agent. For example, "API URLs use hyphens" is written once, on the Backend role.
   - **Everything else:** the nearest value wins.
 - **Lifecycle:**
-  - **Starting:** an agent starts when it is given work, or when you press `s` on it (it starts with no task and waits, idle).
+  - **Starting:** an agent starts when it is given work, or when you press `enter` on it: a new session with no task (it waits, idle), or an old one you pick (*Resume an old session*).
     It never starts just because DuoHive opened, so 100 defined agents cost nothing until used.
     The one exception is after a restart (v1.1, *Pick up where you left off*): agents that were working, waiting or starting come back.
   - **Giving work, by state:**
@@ -312,9 +312,9 @@ Resuming hands the agent that whole conversation.
 
 **How it works:**
 - **Asked for, never automatic.**
-  `s` still starts a fresh session.
-  `r` on a stopped or errored agent opens the resume picker; on a running agent it says to stop it first.
-  On an errored agent whose CLI session is still up, resuming closes that session first, as `s` does.
+  `enter` on a stopped or errored agent opens the picker with `＋ New session` first (an agent with no sessions starts a new one at once); `r` does the same, and on a running agent it says to stop it first.
+  `s` only stops.
+  On an errored agent whose CLI session is still up, starting or resuming closes that session first, as `s` does.
 - **The picker** looks like Claude Code's own: a search box, a count (`1 of 36`), and one entry per session, newest first, each a title over a line with its age and, where the CLI provides them, its git branch and size.
   Search matches the title and, where there is one, the branch.
 - **Which sessions:** every session the agent's CLI saved for the agent's directory and for each worktree the agent still keeps, including sessions started outside DuoHive.
