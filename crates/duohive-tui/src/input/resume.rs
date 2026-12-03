@@ -9,6 +9,7 @@ use duohive_core::status::AgentState;
 
 use super::{Action, UiEffect, confirm};
 use crate::forms::{ResumePicker, age_text, clean};
+use crate::keymap::ActionId;
 use crate::model::{Dialog, UiModel};
 
 /// What a session with no title is called.
@@ -20,6 +21,43 @@ const NO_DIR: &str = "its directory";
 pub(crate) fn title_of(s: &SessionInfo) -> String {
     let t = clean(&s.title);
     if t.is_empty() { UNTITLED.to_owned() } else { t }
+}
+
+/// The note on `s` for a stopped agent: how to bring it up, with Give work's key as bound.
+pub(super) fn stopped_note(m: &UiModel) -> String {
+    format!(
+        "already stopped · enter start · {} give work",
+        m.keymap.key(ActionId::GiveWork).label()
+    )
+}
+
+/// Whether `enter` on the selected row brings an agent up: a stopped or errored agent, or Duo.
+pub(super) fn brings_up(m: &UiModel) -> bool {
+    super::agent_of(m, &m.selected).is_some_and(|a| !m.view(&a).status.state.is_running())
+}
+
+/// `enter` or `r` on a stopped or errored agent (UI §4.13): list its past sessions, and the
+/// answer opens the picker (or starts a new session at once when there are none); Duo has no
+/// sessions to pick from and starts at once. A running agent says to stop it first; a team
+/// and a role do nothing.
+pub(super) fn start_or_resume(m: &mut UiModel) -> Vec<UiEffect> {
+    let Some(agent) = super::agent_of(m, &m.selected) else {
+        return Vec::new();
+    };
+    if m.view(&agent).status.state.is_running() {
+        // The hint is the live Stop key; unbound, there is none to show.
+        m.footer_note = Some(match m.keymap.key(ActionId::StartStop).label() {
+            key if key.is_empty() => format!("{agent} is running · stop it first"),
+            key => format!("{agent} is running · stop it first ({key})"),
+        });
+        return Vec::new();
+    }
+    if m.org.is_duo(&agent) {
+        return vec![UiEffect::Send(Command::StartAgent { agent })];
+    }
+    // No in-flight flag: a rejected command gets no answer, and the key must never lock out.
+    m.footer_note = Some(m.reading_note(&agent));
+    vec![UiEffect::Send(Command::ListSessions { agent })]
 }
 
 /// A key in the picker: everything printable goes to the search box.

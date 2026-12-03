@@ -23,7 +23,7 @@ use crate::keymap::{ActionId, Context, Keymap};
 use crate::model::{Confirm, Dialog, UiModel};
 use crate::tree::tree_rows;
 
-const GROUP_START_STOP: &str = "s starts or stops an agent";
+const GROUP_STOP: &str = "s stops an agent";
 const DUO_NOT_DELETABLE: &str = "Duo can't be deleted";
 /// Added to the stop question when the agent is in a worktree (UI §4.8).
 const STOP_KEEPS_WORKTREE: &str = "The worktree and its branch are kept.";
@@ -555,6 +555,7 @@ fn org_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
             panes::unfold(m);
             Vec::new()
         }
+        Action::Enter if resume::brings_up(m) => resume::start_or_resume(m),
         Action::Enter => {
             panes::enter(m);
             if m.focus.pane == Pane::Agent {
@@ -564,7 +565,7 @@ fn org_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
             }
         }
         Action::StartStop => start_stop(m),
-        Action::Resume => resume(m),
+        Action::Resume => resume::start_or_resume(m),
         Action::Delete => delete(m),
         Action::New => new_here(m),
         Action::Edit => edit_here(m),
@@ -770,37 +771,19 @@ fn agent_of(m: &UiModel, key: &NodeKey) -> Option<AgentName> {
     }
 }
 
-/// `r`: a stopped or errored agent lists its past sessions; a running one says to stop it
-/// first; a team, a role and Duo do nothing (UI §4.13).
-pub(super) fn resume(m: &mut UiModel) -> Vec<UiEffect> {
-    let NodeKey::Agent(agent) = m.selected.clone() else {
-        return Vec::new();
-    };
-    if m.org.is_duo(&agent) {
-        return Vec::new();
-    }
-    if m.view(&agent).status.state.is_running() {
-        // The hint is the live Start / stop key; unbound, there is none to show.
-        m.footer_note = Some(match m.keymap.key(ActionId::StartStop).label() {
-            key if key.is_empty() => format!("{agent} is running · stop it first"),
-            key => format!("{agent} is running · stop it first ({key})"),
-        });
-        return Vec::new();
-    }
-    // No in-flight flag: a rejected command gets no answer, and `r` must never lock out.
-    m.footer_note = Some(m.reading_note(&agent));
-    vec![UiEffect::Send(Command::ListSessions { agent })]
-}
-
-/// `s`: stopped → start; errored → stop (D16); running → ask first (UI §4.8).
+/// `s` only stops: errored → stop (D16); running → ask first (UI §4.8); stopped → a note that
+/// says how to start (UI §4.11).
 fn start_stop(m: &mut UiModel) -> Vec<UiEffect> {
     let Some(agent) = agent_of(m, &m.selected) else {
-        m.footer_note = Some(GROUP_START_STOP.to_owned());
+        m.footer_note = Some(GROUP_STOP.to_owned());
         return Vec::new();
     };
     let status = &m.view(&agent).status;
     match status.state {
-        AgentState::Stopped => vec![UiEffect::Send(Command::StartAgent { agent })],
+        AgentState::Stopped => {
+            m.footer_note = Some(resume::stopped_note(m));
+            Vec::new()
+        }
         AgentState::Errored => vec![UiEffect::Send(Command::StopAgent { agent })],
         _ => {
             let age = age_of(status, m.now)
@@ -946,6 +929,8 @@ mod worktrees;
 
 #[cfg(test)]
 mod agent_tests;
+#[cfg(test)]
+mod bring_up_tests;
 #[cfg(test)]
 mod chat_tests;
 #[cfg(test)]

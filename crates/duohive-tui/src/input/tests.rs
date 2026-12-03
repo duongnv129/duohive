@@ -93,12 +93,13 @@ fn selecting_a_finished_agent_sends_view_agent() {
 }
 
 #[test]
-fn s_on_stopped_sends_start() {
+fn s_on_stopped_only_says_how_to_start() {
     let mut m = spec_model();
     m.selected = agent("pay-qa");
+    assert_eq!(update(&mut m, Action::StartStop), []);
     assert_eq!(
-        update(&mut m, Action::StartStop),
-        send(Command::StartAgent { agent: n("pay-qa") })
+        m.footer_note.as_deref(),
+        Some("already stopped · enter start · space give work")
     );
     assert_eq!(m.dialog, None);
 }
@@ -187,7 +188,7 @@ fn s_on_groups_and_duo() {
     let mut m = spec_model();
     m.selected = NodeKey::Team(nn("Payments"));
     assert_eq!(update(&mut m, Action::StartStop), []);
-    assert_eq!(m.footer_note.as_deref(), Some("s starts or stops an agent"));
+    assert_eq!(m.footer_note.as_deref(), Some("s stops an agent"));
     assert_eq!(m.dialog, None);
     m.selected = NodeKey::Duo;
     assert_eq!(update(&mut m, Action::StartStop), []);

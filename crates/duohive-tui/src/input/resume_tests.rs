@@ -75,7 +75,7 @@ fn r_on_running_agent_says_stop_it_first() {
 #[test]
 fn running_note_default_is_still_s() {
     let (mut m, _) = selected(AgentState::Working);
-    super::resume(&mut m);
+    super::resume::start_or_resume(&mut m);
     assert_eq!(
         m.footer_note.as_deref(),
         Some("pay-qa is running · stop it first (s)")
@@ -104,7 +104,7 @@ fn running_note_without_a_stop_key_has_no_hint() {
     assert_eq!(m.keymap.rebind(ActionId::Resume, s), Ok(()));
     m.keymap.reset(ActionId::StartStop);
     assert_eq!(m.keymap.key(ActionId::StartStop).label(), "");
-    super::resume(&mut m);
+    super::resume::start_or_resume(&mut m);
     assert_eq!(
         m.footer_note.as_deref(),
         Some("pay-qa is running · stop it first")
@@ -112,7 +112,7 @@ fn running_note_without_a_stop_key_has_no_hint() {
 }
 
 #[test]
-fn r_on_team_or_role_does_nothing() {
+fn r_on_a_team_or_role_does_nothing() {
     let (mut m, _) = selected(AgentState::Stopped);
     let nodes = [
         NodeKey::Team(duohive_core::names::NodeName::parse("Payments").unwrap()),
@@ -120,7 +120,6 @@ fn r_on_team_or_role_does_nothing() {
             team: Some(duohive_core::names::NodeName::parse("Payments").unwrap()),
             role: duohive_core::names::NodeName::parse("QA").unwrap(),
         }),
-        NodeKey::Duo,
     ];
     for node in nodes {
         m.selected = node.clone();
@@ -199,7 +198,7 @@ fn r_in_agent_pane_typing_goes_to_the_agent() {
 }
 
 #[test]
-fn r_in_agent_pane_with_a_team_role_or_duo_selected_does_nothing() {
+fn r_in_agent_pane_with_a_team_or_role_selected_does_nothing() {
     let (mut m, _) = in_agent_pane(AgentState::Stopped);
     let name = |s| duohive_core::names::NodeName::parse(s).unwrap();
     for node in [
@@ -208,7 +207,6 @@ fn r_in_agent_pane_with_a_team_role_or_duo_selected_does_nothing() {
             team: Some(name("Payments")),
             role: name("QA"),
         }),
-        NodeKey::Duo,
     ] {
         m.selected = node.clone();
         m.footer_note = None;

@@ -124,7 +124,11 @@ fn enter_types_only_into_a_running_agent() {
     let mut m = spec_model();
     m.focus.pane = Pane::Agent;
     m.selected = NodeKey::Agent(n("pay-qa"));
-    assert_eq!(press(&mut m, plain(KeyCode::Enter)), []);
+    // A stopped agent is brought up, not typed into (UI §4.13).
+    assert_eq!(
+        press(&mut m, plain(KeyCode::Enter)),
+        [UiEffect::Send(Command::ListSessions { agent: n("pay-qa") })]
+    );
     assert_eq!(m.focus.agent_mode, AgentMode::Selected);
     m.selected = NodeKey::Duo;
     m.live_agent = Some(n("Duo"));
@@ -300,16 +304,15 @@ fn enter_on_the_duo_row_starts_typing() {
 }
 
 #[test]
-fn enter_on_a_stopped_or_errored_agent_row_focuses_the_pane_in_selected() {
+fn enter_on_a_stopped_or_errored_agent_row_brings_it_up_and_keeps_focus() {
     let mut m = org_row(NodeKey::Agent(n("pay-qa")), Some("pay-qa"));
     press(&mut m, plain(KeyCode::Enter));
-    assert_eq!(m.focus.pane, Pane::Agent);
-    assert_eq!(m.focus.agent_mode, AgentMode::Selected);
+    assert_eq!(m.focus.pane, Pane::Org);
     assert_eq!(m.typing_wanted, None);
     let mut m = org_row(NodeKey::Agent(n("squad-2")), Some("squad-2"));
     m.agents.get_mut(&n("squad-2")).unwrap().status = status(AgentState::Errored, mins(1));
     press(&mut m, plain(KeyCode::Enter));
-    assert_eq!(m.focus.agent_mode, AgentMode::Selected);
+    assert_eq!(m.focus.pane, Pane::Org);
     assert_eq!(m.typing_wanted, None);
 }
 
