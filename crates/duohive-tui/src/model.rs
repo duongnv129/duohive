@@ -14,6 +14,7 @@ use duohive_core::inbox::{MessageId, Sender};
 use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, Org, RoleKey};
 use duohive_core::ports::OrgFileError;
+use duohive_core::restore::ViewState;
 use duohive_core::settings::Settings;
 use duohive_core::status::{AgentState, Status};
 use duohive_core::time::Millis;
@@ -154,6 +155,8 @@ pub struct UiModel {
     pub dialog: Option<Dialog>,
     /// Agents still being reattached at start-up; 0 = none.
     pub reconnecting: u32,
+    /// Agents being resumed after a restart: how many were queued, and how many are settled.
+    pub restoring: Option<(u32, u32)>,
     /// The settings in use; `v` changes and saves them.
     pub settings: Settings,
     /// The key bindings in use, built from `settings.keys` (UI §4.11).
@@ -246,6 +249,7 @@ impl UiModel {
             error_note: None,
             dialog: None,
             reconnecting: 0,
+            restoring: None,
             settings: Settings::default(),
             keymap: Keymap::default(),
             keys_notices: Vec::new(),
@@ -351,6 +355,13 @@ impl UiModel {
                 self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
             }
             Event::Reconnected => self.reconnecting = 0,
+            Event::RestoreProgress { total, done } => {
+                let next = (done < total).then_some((total, done));
+                if next == self.restoring {
+                    return false;
+                }
+                self.restoring = next;
+            }
             Event::AgentRunChanged {
                 agent,
                 worktree,
@@ -743,6 +754,10 @@ impl UiModel {
             None => self.wizard = None,
         }
         crate::card_dialog::keep_valid(self);
+        if let Some(saved) = s.view_state {
+            self.folded = saved.folded;
+            self.selected = saved.selected;
+        }
         self.keep_selection_valid();
     }
 
@@ -784,6 +799,14 @@ impl UiModel {
             .entry(agent.clone())
             .or_insert_with(|| UNKNOWN_VIEW.clone()));
         true
+    }
+
+    /// What the org pane remembers between runs: its folds and the selected row.
+    pub fn view_state(&self) -> ViewState {
+        ViewState {
+            folded: self.folded.clone(),
+            selected: self.selected.clone(),
+        }
     }
 
     fn keep_selection_valid(&mut self) {
@@ -988,6 +1011,7 @@ mod tests {
             chat: Vec::new(),
             your_queued: Vec::new(),
             first_run: None,
+            view_state: None,
         };
         assert!(m.apply(Event::Snapshot(Box::new(snap))));
         assert_eq!(m.agents, spec.agents);
@@ -996,5 +1020,52 @@ mod tests {
         assert!(m.settings_error.is_some());
         assert!(m.apply(Event::Reconnected));
         assert_eq!(m.reconnecting, 0);
+    }
+
+    fn snapshot_with(view_state: Option<duohive_core::restore::ViewState>) -> Event {
+        let spec = spec_model();
+        Event::Snapshot(Box::new(duohive_core::event::Snapshot {
+            org: spec.org.clone(),
+            agents: spec.agents.clone(),
+            needs_you: Vec::new(),
+            org_error: None,
+            settings_error: None,
+            reconnecting: 0,
+            worktrees: Vec::new(),
+            cards: Vec::new(),
+            chat: Vec::new(),
+            your_queued: Vec::new(),
+            first_run: None,
+            view_state,
+        }))
+    }
+
+    #[test]
+    fn snapshot_restores_folds_and_selection() {
+        let mut m = UiModel::new(example_org());
+        let payments = NodeKey::Team(duohive_core::names::NodeName::parse("Payments").unwrap());
+        let v = duohive_core::restore::ViewState {
+            folded: BTreeSet::from([payments.clone()]),
+            selected: payments.clone(),
+        };
+        m.apply(snapshot_with(Some(v.clone())));
+        assert_eq!(m.folded, BTreeSet::from([payments.clone()]));
+        assert_eq!(m.selected, payments);
+        assert_eq!(m.view_state(), v);
+    }
+
+    #[test]
+    fn unknown_names_in_view_state_are_ignored_and_selection_falls_back_to_duo() {
+        let mut m = UiModel::new(example_org());
+        let ghost = NodeKey::Agent(n("ghost"));
+        m.apply(snapshot_with(Some(duohive_core::restore::ViewState {
+            folded: BTreeSet::from([
+                ghost.clone(),
+                NodeKey::Team(duohive_core::names::NodeName::parse("Gone").unwrap()),
+            ]),
+            selected: ghost,
+        })));
+        assert!(m.folded.is_empty());
+        assert_eq!(m.selected, NodeKey::Duo);
     }
 }

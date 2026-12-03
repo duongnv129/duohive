@@ -11,13 +11,15 @@ pub(super) use held::Held;
 use held::is_live;
 
 use super::org_edit::drop_refusal;
-use super::{Engine, Exit};
+use super::signals::is_valid_session_id;
+use super::{Engine, Exit, reject};
 use crate::event::Event;
 use crate::hook::HookMessage;
 use crate::launch::WindowId;
 use crate::names::AgentName;
 use crate::org::Org;
 use crate::ports::{LiveWindow, OrgFileError, SessionRow};
+use crate::restore::{InterruptedFrom, ViewState};
 use crate::status::{AgentState, Trigger};
 use crate::worktree::TaskId;
 
@@ -51,16 +53,28 @@ impl Engine {
         // Before the inventory settles any row, so a token is checked against
         // the sessions as they were when DuoHive closed (P3-D24).
         self.take_closed_calls(&rows, &mut out);
+        self.view_state = self.ports.store.load_view_state().unwrap_or_else(|e| {
+            out.push(Event::CommandRejected {
+                reason: format!("couldn't load state: {e}"),
+            });
+            None
+        });
         self.load_inbox(&mut out);
         self.load_chat(&mut out);
         self.load_cards(&mut out);
-        // Stopped means no row: a stale one goes.
+        // Stopped means no row: a stale one goes. The exception is a marked row of an agent the org
+        // names, kept while `resume_after_restart` is on (TD §5.7).
+        let resume = self.settings.resume_after_restart;
         let (stopped, rows): (Vec<_>, Vec<_>) = rows
             .into_iter()
             .partition(|r| r.status.state == AgentState::Stopped);
+        let (kept, stopped): (Vec<_>, Vec<_>) = stopped
+            .into_iter()
+            .partition(|r| resume && r.interrupted_from.is_some() && self.knows(&r.agent));
         for row in stopped {
             self.delete_row(&row.agent, &mut out);
         }
+        let rows: Vec<_> = kept.into_iter().chain(rows).collect();
         let (known, orphans): (Vec<_>, Vec<_>) =
             rows.into_iter().partition(|r| self.knows(&r.agent));
         let running = known.iter().filter(|r| r.status.state.is_running()).count();
@@ -147,6 +161,7 @@ impl Engine {
             out.extend(self.on_exit(&agent, &window, Exit::PaneDied(status)));
         }
         self.finish_reconnect(&mut out);
+        self.start_restore(&mut out);
         out
     }
 
@@ -184,6 +199,17 @@ impl Engine {
         self.deliver_all(out);
     }
 
+    /// `SaveViewState`: stores the org pane's folds and selection; a failure is reported, not fatal.
+    pub(super) fn save_view_state(&mut self, v: ViewState) -> Vec<Event> {
+        match self.ports.store.save_view_state(&v) {
+            Ok(()) => {
+                self.view_state = Some(v);
+                Vec::new()
+            }
+            Err(e) => reject(format!("couldn't save state: {e}")),
+        }
+    }
+
     /// Puts a row's state back, with `last_signal_at = now`: time DuoHive was
     /// closed is not silence it saw. A starting agent gets a fresh start timeout.
     pub(super) fn restore(&mut self, row: SessionRow) -> AgentName {
@@ -201,6 +227,7 @@ impl Engine {
         rt.worktree = row.worktree;
         rt.launched_as_duo = row.launched_as_duo;
         rt.cli_session_id = row.cli_session_id;
+        rt.interrupted_from = row.interrupted_from;
         rt.last_signal_at = now;
         rt.start_deadline = deadline;
         row.agent
@@ -231,13 +258,29 @@ impl Engine {
                     }
                 }
                 None if self.state_of(agent).is_running() => {
-                    self.rt_mut(agent).window = None;
+                    // A session that was busy or about to be is marked, and its row kept, so the
+                    // CLI's own session can be resumed (TD §5.7).
+                    let mark = self.interruption(agent);
+                    let rt = self.rt_mut(agent);
+                    rt.window = None;
+                    rt.interrupted_from = mark;
                     self.change(agent, &Trigger::Stop, None, out);
                 }
                 None => self.set_window(agent, None, out),
             }
         }
         dead
+    }
+
+    /// The mark for a running `agent` whose window is gone: set when resuming is on, the agent was
+    /// working, waiting or starting, and it has a valid CLI session id.
+    fn interruption(&self, agent: &AgentName) -> Option<InterruptedFrom> {
+        let rt = self.agents.get(agent)?;
+        let id = rt.cli_session_id.as_deref()?;
+        if !self.settings.resume_after_restart || !is_valid_session_id(id) {
+            return None;
+        }
+        InterruptedFrom::of(rt.status.state)
     }
 
     /// Step 2: the queued hooks in order, then the live ones buffered meanwhile.

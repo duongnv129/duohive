@@ -24,6 +24,8 @@ pub enum SettingsRow {
     LastReply,
     /// Reduce motion.
     ReduceMotion,
+    /// Resume agents after a restart.
+    ResumeAfterRestart,
     /// Edit the key bindings.
     Keys,
     /// Replace the org from a template (UI §4.8).
@@ -32,7 +34,7 @@ pub enum SettingsRow {
 
 impl SettingsRow {
     /// Every control, top to bottom.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Name,
         Self::Quiet,
         Self::NeedsYou,
@@ -40,6 +42,7 @@ impl SettingsRow {
         Self::Theme,
         Self::LastReply,
         Self::ReduceMotion,
+        Self::ResumeAfterRestart,
         Self::Keys,
         Self::Org,
     ];
@@ -90,6 +93,7 @@ pub fn toggled(s: &Settings, row: SettingsRow) -> Settings {
         SettingsRow::Finished => out.alerts.finished = !s.alerts.finished,
         SettingsRow::LastReply => out.show_last_reply = !s.show_last_reply,
         SettingsRow::ReduceMotion => out.reduce_motion = !s.reduce_motion,
+        SettingsRow::ResumeAfterRestart => out.resume_after_restart = !s.resume_after_restart,
         SettingsRow::Theme => out.theme = cycled(s.theme, true),
         SettingsRow::Name | SettingsRow::Quiet | SettingsRow::Keys | SettingsRow::Org => {}
     }

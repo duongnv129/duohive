@@ -303,8 +303,10 @@ impl Engine {
     /// after a restart; a held row (a running agent no org names) counts.
     fn in_use(&self, row: &WorktreeRow) -> bool {
         let running = self.agents.get(&row.agent).is_some_and(|rt| {
+            // A marked agent is about to be resumed in its worktree (TD §5.7).
             let live = rt.status.state.is_running()
-                || (rt.status.state == AgentState::Errored && rt.window.is_some());
+                || (rt.status.state == AgentState::Errored && rt.window.is_some())
+                || rt.interrupted_from.is_some();
             live && rt.worktree.as_ref() == Some(&row.task)
         });
         running || self.held_in(&row.agent, &row.task) || self.orphan_in(&row.agent, &row.task)

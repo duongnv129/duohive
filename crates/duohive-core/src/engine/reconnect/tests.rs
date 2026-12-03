@@ -11,6 +11,8 @@ use crate::hook::HookMessage;
 use crate::launch::{Token, WindowId};
 use crate::org::Org;
 use crate::ports::{LiveWindow, OrgFileError, RuntimeEvent, SessionRow};
+use crate::restore::{InterruptedFrom, ViewState};
+use crate::settings::Settings;
 use crate::status::{AgentState, Status};
 use crate::testkit::{RuntimeCall, n};
 use crate::time::Millis;
@@ -43,6 +45,7 @@ fn row(agent: &str, state: AgentState, window: Option<&str>, since: Millis) -> S
         worktree: None,
         launched_as_duo: false,
         cli_session_id: None,
+        interrupted_from: None,
     }
 }
 
@@ -488,4 +491,261 @@ fn reconnect_restores_cli_session_id() {
     r.cli_session_id = Some("ses-1".into());
     h.engine.restore(r);
     assert_eq!(h.rt("pay-qa").cli_session_id.as_deref(), Some("ses-1"));
+}
+
+/// A row of an agent whose session can be resumed: it has a CLI session id.
+fn resumable(agent: &str, state: AgentState) -> SessionRow {
+    SessionRow {
+        cli_session_id: Some("ses_abc123".into()),
+        ..row(agent, state, Some("@1"), T0)
+    }
+}
+
+/// The row saved for `agent`, if any.
+fn saved(h: &Harness, agent: &str) -> Option<SessionRow> {
+    h.store
+        .state
+        .lock()
+        .unwrap()
+        .sessions
+        .get(&n(agent))
+        .cloned()
+}
+
+#[test]
+fn working_agent_with_no_window_is_kept_marked() {
+    for (state, mark) in [
+        (AgentState::Working, InterruptedFrom::Working),
+        (AgentState::Waiting, InterruptedFrom::Waiting),
+        (AgentState::Starting, InterruptedFrom::Starting),
+    ] {
+        let mut h = Harness::new();
+        put(&h, resumable("auth-service", state));
+        h.engine.start_up();
+        let ev = inventory(&mut h, Vec::new());
+        assert_eq!(h.state("auth-service"), AgentState::Stopped, "{state:?}");
+        assert_eq!(h.rt("auth-service").status.error, None);
+        assert!(
+            !ev.iter()
+                .any(|e| matches!(e, Event::CommandRejected { .. })),
+            "{ev:?}"
+        );
+        let kept = saved(&h, "auth-service").unwrap_or_else(|| panic!("no row for {state:?}"));
+        assert_eq!(kept.interrupted_from, Some(mark));
+        assert_eq!(kept.status.state, AgentState::Stopped);
+        assert_eq!(kept.cli_session_id.as_deref(), Some("ses_abc123"));
+        assert!(h.engine.needs_you().is_empty());
+    }
+}
+
+#[test]
+fn idle_finished_and_missing_session_id_are_deleted() {
+    let mut h = Harness::new();
+    put(&h, resumable("auth-service", AgentState::Idle));
+    put(&h, resumable("billing-api", AgentState::Finished));
+    put(
+        &h,
+        SessionRow {
+            cli_session_id: None,
+            ..resumable("pay-qa", AgentState::Working)
+        },
+    );
+    h.engine.start_up();
+    inventory(&mut h, Vec::new());
+    for agent in ["auth-service", "billing-api", "pay-qa"] {
+        assert!(!has_row(&h, agent), "{agent}");
+        assert_eq!(h.rt(agent).interrupted_from, None, "{agent}");
+    }
+}
+
+#[test]
+fn setting_off_deletes_the_row() {
+    let mut h = Setup {
+        settings: Settings {
+            resume_after_restart: false,
+            ..Settings::default()
+        },
+        ..Setup::default()
+    }
+    .build();
+    put(&h, resumable("auth-service", AgentState::Working));
+    h.engine.start_up();
+    inventory(&mut h, Vec::new());
+    assert_eq!(h.state("auth-service"), AgentState::Stopped);
+    assert!(!has_row(&h, "auth-service"));
+}
+
+#[test]
+fn setting_off_clears_retained_marks() {
+    let mut h = Setup {
+        settings: Settings {
+            resume_after_restart: false,
+            ..Settings::default()
+        },
+        ..Setup::default()
+    }
+    .build();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Working),
+            window: None,
+            ..resumable("auth-service", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    inventory(&mut h, Vec::new());
+    assert!(!has_row(&h, "auth-service"));
+    assert_eq!(h.rt("auth-service").interrupted_from, None);
+}
+
+#[test]
+fn marked_stopped_row_survives_a_second_start() {
+    let mut h = Harness::new();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Waiting),
+            window: None,
+            ..resumable("auth-service", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    inventory(&mut h, Vec::new());
+    assert_eq!(h.state("auth-service"), AgentState::Stopped);
+    assert_eq!(
+        h.rt("auth-service").interrupted_from,
+        Some(InterruptedFrom::Waiting)
+    );
+    let kept = saved(&h, "auth-service").expect("row kept");
+    assert_eq!(kept.interrupted_from, Some(InterruptedFrom::Waiting));
+}
+
+#[test]
+fn marked_row_of_an_unknown_agent_is_deleted() {
+    let mut h = Harness::new();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Working),
+            window: None,
+            ..resumable("ghost", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    let ev = inventory(&mut h, Vec::new());
+    assert!(!has_row(&h, "ghost"));
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, Event::CommandRejected { .. })),
+        "{ev:?}"
+    );
+}
+
+#[test]
+fn starting_clears_the_mark() {
+    let mut h = Harness::new();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Working),
+            window: None,
+            ..resumable("pay-qa", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    inventory(&mut h, Vec::new());
+    h.start("pay-qa");
+    assert_eq!(h.rt("pay-qa").interrupted_from, None);
+    assert_eq!(saved(&h, "pay-qa").expect("row").interrupted_from, None);
+}
+
+#[test]
+fn stopping_a_resumed_agent_deletes_the_row() {
+    let mut h = Harness::new();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Working),
+            window: None,
+            ..resumable("pay-qa", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    inventory(&mut h, Vec::new());
+    h.start("pay-qa");
+    h.force_errored("pay-qa", "exited unexpectedly (code 1)", Some("@3"));
+    h.send(crate::command::Command::StopAgent { agent: n("pay-qa") });
+    assert_eq!(h.state("pay-qa"), AgentState::Stopped);
+    assert!(!has_row(&h, "pay-qa"));
+}
+
+fn some_view_state() -> ViewState {
+    ViewState {
+        folded: [crate::org::NodeKey::Team(
+            crate::names::NodeName::parse("Payments").unwrap(),
+        )]
+        .into(),
+        selected: crate::org::NodeKey::Agent(n("pay-qa")),
+    }
+}
+
+#[test]
+fn save_view_state_command_writes_the_store() {
+    let mut h = Harness::new();
+    let v = some_view_state();
+    let ev = h.send(crate::command::Command::SaveViewState(v.clone()));
+    assert!(ev.is_empty(), "{ev:?}");
+    assert_eq!(h.store.state.lock().unwrap().view_state, Some(v));
+}
+
+#[test]
+fn a_failed_write_is_reported_not_fatal() {
+    let mut h = Harness::new();
+    h.store.state.lock().unwrap().fail_next_save = true;
+    let ev = h.send(crate::command::Command::SaveViewState(some_view_state()));
+    assert!(
+        matches!(ev.as_slice(), [Event::CommandRejected { reason }] if reason.starts_with("couldn't save state: ")),
+        "{ev:?}"
+    );
+    let v = some_view_state();
+    let ev = h.send(crate::command::Command::SaveViewState(v.clone()));
+    assert!(ev.is_empty(), "{ev:?}");
+    assert_eq!(h.store.state.lock().unwrap().view_state, Some(v));
+}
+
+#[test]
+fn snapshot_carries_the_stored_view_state() {
+    let mut h = Harness::new();
+    assert_eq!(snapshot_of(&h.engine.start_up()).view_state, None);
+    let mut h = Harness::new();
+    let v = some_view_state();
+    h.store.state.lock().unwrap().view_state = Some(v.clone());
+    assert_eq!(snapshot_of(&h.engine.start_up()).view_state, Some(v));
+}
+
+#[test]
+fn a_marked_row_waits_for_the_next_start_when_the_runtime_is_lost() {
+    let mut h = Harness::new();
+    put(
+        &h,
+        SessionRow {
+            interrupted_from: Some(InterruptedFrom::Working),
+            window: None,
+            ..resumable("auth-service", AgentState::Stopped)
+        },
+    );
+    h.engine.start_up();
+    let ev = h.input(Input::Runtime(RuntimeEvent::ConnectionLost {
+        reason: "tmux server gone".into(),
+    }));
+    // Nothing is queued against a lost runtime, and the mark and row stay for the next start.
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, Event::RestoreProgress { .. })),
+        "{ev:?}"
+    );
+    assert!(h.session_requests.lock().unwrap().is_empty());
+    let kept = saved(&h, "auth-service").expect("row kept");
+    assert_eq!(kept.interrupted_from, Some(InterruptedFrom::Working));
 }

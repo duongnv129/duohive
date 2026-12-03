@@ -163,6 +163,7 @@ fn idle_row(agent: &str, token: &str, launched_as_duo: bool) -> SessionRow {
         worktree: None,
         launched_as_duo,
         cli_session_id: None,
+        interrupted_from: None,
     }
 }
 

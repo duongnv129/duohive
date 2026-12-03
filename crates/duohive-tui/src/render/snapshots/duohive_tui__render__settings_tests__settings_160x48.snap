@@ -17,7 +17,6 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃  ◷ squad-3          6m                         ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
 ┃                                         ┌─ Settings · saved to settings.toml ──────────────────────────────────────┐                                         │
 ┃                                         │                                                                          │                                         │
 ┃                                         │  You                                                                     │                                         │
@@ -28,13 +27,14 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃                                         │  Look                                                                    │                                         │
 ┃                                         │    Theme               [ auto ▾ ]                                        │                                         │
 ┃                                         │    Last reply [x]  Reduce motion [ ]                                     │                                         │
+┃                                         │  Restart                                                                 │                                         │
+┃                                         │    [x] Resume working, waiting or starting agents after a restart        │                                         │
 ┃                                         │  Keys                  [ Edit key bindings → ]                           │                                         │
 ┃                                         │  Org                   [ New org from template… ]                        │                                         │
 ┃                                         │    org defaults and Duo: e on the Duo row (Edit org)                     │                                         │
 ┃                                         │                                                                          │                                         │
 ┃                                         │  changes save immediately · esc back                                     │                                         │
 ┃                                         └──────────────────────────────────────────────────────────────────────────┘                                         │
-┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │

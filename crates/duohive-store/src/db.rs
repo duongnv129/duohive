@@ -53,6 +53,11 @@ CREATE TABLE cards(id INTEGER PRIMARY KEY, source TEXT NOT NULL, change TEXT NOT
 ", "
 -- The CLI's own session id; NULL until known. Deleted with the row when the agent stops.
 ALTER TABLE sessions ADD COLUMN cli_session_id TEXT;
+", "
+-- The state the agent was in when its window was found gone at start-up (TD 5.7); ui_state holds the
+-- org pane's folds and selection as JSON.
+ALTER TABLE sessions ADD COLUMN interrupted_from TEXT;
+CREATE TABLE ui_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 "];
 
 pub(crate) fn db_err(what: &str, e: &impl std::fmt::Display) -> StoreError {

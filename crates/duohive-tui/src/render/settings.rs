@@ -1,4 +1,4 @@
-//! Settings (UI §4.10, P2-D13): You, Attention and Look, saved as they change, and where
+//! Settings (UI §4.10, P2-D13): You, Attention, Look and Restart, saved as they change, and where
 //! the org's own settings live.
 
 use duohive_core::settings::Theme;
@@ -29,11 +29,12 @@ const BOX_W: usize = 14;
 const FOCUS: &str = "▌";
 const TITLE: &str = "Settings · saved to settings.toml";
 const FOOTER: &str = "changes save immediately · esc back";
+const RESUME: &str = "Resume working, waiting or starting agents after a restart";
 const ORG_NOTE: &str = "org defaults and Duo: e on the Duo row (Edit org)";
 const BROKEN: &str = "settings.toml has an error · changes last until DuoHive quits";
-/// Border, blank, 3 headings and 6 control lines, the Keys row, the Org heading and its
+/// Border, blank, 4 headings and 7 control lines, the Keys row, the Org heading and its
 /// text, a note line, a blank, the footer, border.
-const HEIGHT: u16 = 16;
+const HEIGHT: u16 = 18;
 
 /// One control or piece of text on a line.
 struct Piece {
@@ -227,16 +228,25 @@ pub(super) fn draw(
         p,
     );
 
-    let keys = control(st, SettingsRow::Keys, "[ Edit key bindings → ]");
-    put(buf, r.x + 1 + GROUP_X, at(10), "Keys", room, muted);
-    draw_pieces(buf, r, (control_x, at(10)), &[keys], p);
+    group(buf, 10, "Restart");
+    let resume = control(
+        st,
+        SettingsRow::ResumeAfterRestart,
+        &format!("{} {RESUME}", check(s.resume_after_restart)),
+    );
+    // The marker takes the cell before the checkbox, so the box lines up with the labels.
+    draw_pieces(buf, r, (label_x - 1, at(11)), &[resume], p);
 
-    group(buf, 11, "Org");
+    let keys = control(st, SettingsRow::Keys, "[ Edit key bindings → ]");
+    put(buf, r.x + 1 + GROUP_X, at(12), "Keys", room, muted);
+    draw_pieces(buf, r, (control_x, at(12)), &[keys], p);
+
+    group(buf, 13, "Org");
     let org = control(st, SettingsRow::Org, "[ New org from template… ]");
-    draw_pieces(buf, r, (control_x, at(11)), &[org], p);
-    put(buf, label_x, at(12), ORG_NOTE, room, muted);
+    draw_pieces(buf, r, (control_x, at(13)), &[org], p);
+    put(buf, label_x, at(14), ORG_NOTE, room, muted);
     if m.settings_error.is_some() {
-        put(buf, label_x, at(13), BROKEN, room, fg(p.attention));
+        put(buf, label_x, at(15), BROKEN, room, fg(p.attention));
     }
     put(buf, r.x + 1 + GROUP_X, at(HEIGHT - 2), FOOTER, room, muted);
     cursor

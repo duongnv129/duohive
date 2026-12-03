@@ -8,6 +8,7 @@ use crate::colour::TeamColour;
 use crate::launch::Token;
 use crate::names::{AgentName, NodeName};
 use crate::org::{DuoConfig, Fields, NodeKey, OrgDefaults, RoleKey};
+use crate::restore::ViewState;
 use crate::settings::Settings;
 use crate::templates::TemplateInput;
 use crate::tool::{CallId, ToolCall};
@@ -56,6 +57,8 @@ pub enum Command {
     },
     /// Re-read `org.toml`.
     ReloadOrg,
+    /// Remember the org pane's folds and selected row (TD §5.7).
+    SaveViewState(ViewState),
     /// List the past sessions an agent could resume.
     ListSessions {
         /// Which agent.

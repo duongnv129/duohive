@@ -438,6 +438,7 @@ pub(crate) async fn run_loop<B: Backend>(
                         }
                     }
                     clock.dirty |= m != before;
+                    save_view_state(&commands, &before, &m, clock.ready).await?;
                 }
                 InputEvent::Paste(text) => {
                     let before = m.clone();
@@ -453,6 +454,7 @@ pub(crate) async fn run_loop<B: Backend>(
                     let before = m.clone();
                     let effects = handle_key(&mut m, k);
                     clock.dirty |= m != before;
+                    save_view_state(&commands, &before, &m, clock.ready).await?;
                     for effect in effects {
                         match effect {
                             UiEffect::Quit => return Ok(()),
@@ -537,6 +539,21 @@ async fn sleep_until(at: Option<Instant>) {
 
 async fn send(commands: &mpsc::Sender<Command>, c: Command) -> Result<(), TuiError> {
     commands.send(c).await.map_err(|_| TuiError::CoreStopped)
+}
+
+/// Sends the org pane's folds and selection when an input moved them (TD §5.7), once the first
+/// snapshot has loaded the saved ones: the one place that sees every key and click.
+async fn save_view_state(
+    commands: &mpsc::Sender<Command>,
+    before: &UiModel,
+    m: &UiModel,
+    ready: bool,
+) -> Result<(), TuiError> {
+    let now = m.view_state();
+    if ready && now != before.view_state() {
+        send(commands, Command::SaveViewState(now)).await?;
+    }
+    Ok(())
 }
 
 /// Runs `cmd` with the terminal handed over. A `ctrl+c` typed while the editor has the

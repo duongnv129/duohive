@@ -15,6 +15,7 @@ mod lifecycle;
 mod org_edit;
 mod reconnect;
 mod replace;
+mod restore;
 mod resume;
 mod rights;
 mod signals;
@@ -52,6 +53,7 @@ use crate::org::Org;
 use crate::ports::{
     Clock, Git, GitEvent, Ids, Notifier, OrgFileError, Runtime, RuntimeEvent, SessionRow, Store,
 };
+use crate::restore::{InterruptedFrom, ViewState};
 use crate::session_catalog::{CatalogError, SessionCatalog, SessionInfo};
 use crate::settings::Settings;
 use crate::status::{AgentState, Status, Trigger, WaitingOn, transition};
@@ -177,7 +179,12 @@ struct AgentRt {
     settle_due: Option<Millis>,
     start_deadline: Option<Millis>,
     last_reply: Option<String>,
+    /// The note shown under the row: the version notice and the restore note, joined.
     notice: Option<String>,
+    /// The untested-CLI-version note of the current launch.
+    version_notice: Option<String>,
+    /// What the restart did to this agent (TD §5.7).
+    restore_note: Option<String>,
     last_task: Option<String>,
     restart_after_stop: bool,
     /// The `NeedsInput { prompt }` text while waiting (Task 13's excerpt).
@@ -195,6 +202,9 @@ struct AgentRt {
     launched_as_duo: bool,
     /// The CLI's own id for the current session: the first valid one the launch reports.
     cli_session_id: Option<String>,
+    /// The state this agent was in when its window was found gone at start-up: it waits to be
+    /// resumed, and its stopped row is kept (TD §5.7).
+    interrupted_from: Option<InterruptedFrom>,
     /// A next-turn paste not yet taken (P2-D11).
     delivery: Option<Delivery>,
     /// The worktree being created for the next launch (P2-D20).
@@ -227,6 +237,8 @@ impl AgentRt {
             start_deadline: None,
             last_reply: None,
             notice: None,
+            version_notice: None,
+            restore_note: None,
             last_task: None,
             restart_after_stop: false,
             waiting_prompt: None,
@@ -237,6 +249,7 @@ impl AgentRt {
             worktree: None,
             launched_as_duo: false,
             cli_session_id: None,
+            interrupted_from: None,
             delivery: None,
             creating: None,
             launch_message: None,
@@ -270,6 +283,10 @@ pub struct Engine {
     /// The listing in flight for each agent, with the fingerprint it was
     /// requested for: one request per agent at a time (v1.1).
     pending_lists: HashMap<AgentName, resume::ListFingerprint>,
+    /// The org pane's saved folds and selection (TD §5.7).
+    view_state: Option<ViewState>,
+    /// Agents interrupted by a restart, waiting to be resumed (TD §5.7).
+    restore: restore::Restore,
     /// The Needs you list last reported in `NeedsYouChanged`.
     needs_you_shown: Vec<NeedsYouItem>,
     /// Set from `start_up` until the start-up inventory is applied (Task 15).
@@ -344,6 +361,8 @@ impl Engine {
             queued_launches: Vec::new(),
             last_listed: HashMap::new(),
             pending_lists: HashMap::new(),
+            view_state: None,
+            restore: restore::Restore::default(),
             needs_you_shown: Vec::new(),
             reconnect: None,
             replaying: false,
@@ -465,6 +484,7 @@ impl Engine {
         }
         match c {
             Command::StartAgent { agent } => self.start_agent(agent),
+            Command::SaveViewState(v) => self.save_view_state(v),
             Command::StopAgent { agent } => self.stop_agent(&agent),
             Command::GiveWork { agent, task, run } => self.give_work(agent, task, run),
             Command::ViewAgent { agent } => self.view_agent(&agent),
@@ -543,6 +563,7 @@ impl Engine {
             chat: self.chat.clone(),
             your_queued: self.your_queued(),
             first_run: self.first_run.clone(),
+            view_state: self.view_state.clone(),
         }
     }
 
@@ -585,7 +606,7 @@ impl Engine {
             .collect()
     }
 
-    /// Moves `agent` by `trigger`, saves its session row (stopped deletes it) and reports the change.
+    /// Moves `agent` by `trigger`, saves its session row (stopped deletes it unless marked) and reports the change.
     /// Returns whether it moved.
     fn change(
         &mut self,
@@ -631,6 +652,9 @@ impl Engine {
         if to != AgentState::Waiting {
             rt.waiting_prompt = None;
         }
+        // What the restart did to the agent is said until it is launched again or starts a turn.
+        let note_cleared = (matches!(trigger, Trigger::Launch) || to == AgentState::Working)
+            && rt.restore_note.take().is_some();
         if to == AgentState::Stopped {
             // A stopped agent has no session: its token must match no hook.
             rt.token = None;
@@ -651,6 +675,9 @@ impl Engine {
             agent: agent.clone(),
             status,
         });
+        if note_cleared {
+            self.refresh_notice(agent, out);
+        }
         self.alert_after(agent, &before, out);
         // P2-D11: leaving rest ends a delivery's wait; a stopped agent runs in no worktree.
         let mut ended = None;
@@ -658,7 +685,8 @@ impl Engine {
             if !to.is_at_rest() {
                 ended = rt.delivery.take().and_then(|d| d.message);
             }
-            if to == AgentState::Stopped {
+            // A marked agent keeps its worktree: it is about to be resumed there (TD §5.7).
+            if to == AgentState::Stopped && rt.interrupted_from.is_none() {
                 rt.worktree = None;
             }
         });
@@ -667,7 +695,7 @@ impl Engine {
         }
         // P3-D23: a turn end, stop or error answers the waits on it.
         self.end_waits(agent, before.state, to, out);
-        if to == AgentState::Stopped {
+        if to == AgentState::Stopped && self.rt_mut(agent).interrupted_from.is_none() {
             self.delete_row(agent, out);
         } else {
             self.save_row(agent, out);
@@ -741,6 +769,7 @@ impl Engine {
             worktree: rt.worktree.clone(),
             launched_as_duo: rt.launched_as_duo,
             cli_session_id: rt.cli_session_id.clone(),
+            interrupted_from: rt.interrupted_from,
         };
         if let Err(e) = self.ports.store.save_session(&row) {
             out.push(Event::CommandRejected {

@@ -18,6 +18,7 @@ use crate::ports::{
     CheckWorktree, Clock, CreateWorktree, Git, Ids, Notifier, OrgFileError, PaneView,
     QueuedToolCall, RemoveWorktree, Runtime, SessionRow, Store, StoreError,
 };
+use crate::restore::ViewState;
 use crate::session_catalog::{CatalogError, SessionCatalog, SessionInfo};
 use crate::settings::Settings;
 use crate::status::WaitingOn;
@@ -281,6 +282,8 @@ pub struct FakeStoreState {
     pub chat: Vec<ChatEntry>,
     /// Cards by id.
     pub cards: BTreeMap<CardId, Card>,
+    /// The saved org-pane view state.
+    pub view_state: Option<ViewState>,
 }
 
 impl Default for FakeStoreState {
@@ -294,6 +297,7 @@ impl Default for FakeStoreState {
             fail_replace: false,
             marked_last_good: Vec::new(),
             saved_settings: Vec::new(),
+            view_state: None,
             sessions: BTreeMap::new(),
             deleted_sessions: Vec::new(),
             worktrees: BTreeMap::new(),
@@ -359,6 +363,15 @@ impl Store for FakeStore {
         let mut st = self.state.lock().unwrap();
         Self::check_save(&mut st)?;
         st.saved_settings.push(s.clone());
+        Ok(())
+    }
+    fn load_view_state(&mut self) -> Result<Option<ViewState>, StoreError> {
+        Ok(self.state.lock().unwrap().view_state.clone())
+    }
+    fn save_view_state(&mut self, v: &ViewState) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_save(&mut st)?;
+        st.view_state = Some(v.clone());
         Ok(())
     }
     fn load_sessions(&mut self) -> Result<Vec<SessionRow>, StoreError> {

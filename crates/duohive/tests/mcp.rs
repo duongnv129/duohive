@@ -48,6 +48,7 @@ fn session(agent: &str, token: &str, as_duo: bool) -> SessionRow {
         worktree: None,
         launched_as_duo: as_duo,
         cli_session_id: None,
+        interrupted_from: None,
     }
 }
 

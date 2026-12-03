@@ -68,6 +68,8 @@ pub struct Settings {
     pub legacy_org_layout: (),
     /// Reduce motion.
     pub reduce_motion: bool,
+    /// Resume agents that were working, waiting or starting after a restart (TD §5.7).
+    pub resume_after_restart: bool,
     /// Key overrides.
     pub keys: BTreeMap<String, String>,
 }
@@ -82,6 +84,7 @@ impl Default for Settings {
             show_last_reply: true,
             legacy_org_layout: (),
             reduce_motion: false,
+            resume_after_restart: true,
             keys: BTreeMap::new(),
         }
     }
@@ -104,6 +107,7 @@ mod tests {
         assert_eq!(s.quiet_after_minutes, 5);
         assert_eq!(s.quiet_after(), Duration::from_secs(300));
         assert!(s.show_last_reply);
+        assert!(s.resume_after_restart);
         assert_eq!(s.theme, Theme::Auto);
         assert!(s.alerts.needs_you && s.alerts.finished);
         assert!(!s.reduce_motion && s.keys.is_empty() && s.your_name.is_none());

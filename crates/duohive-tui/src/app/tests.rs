@@ -9,8 +9,13 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::collections::BTreeSet;
+
 use duohive_core::command::Command;
 use duohive_core::event::{Event, Snapshot};
+use duohive_core::names::NodeName;
+use duohive_core::org::NodeKey;
+use duohive_core::restore::ViewState;
 use duohive_core::settings::Settings;
 use duohive_core::status::AgentState;
 use duohive_core::testkit::{FakePaneView, example_org, n};
@@ -153,6 +158,7 @@ pub(super) fn snapshot(m: &UiModel) -> Event {
         chat: Vec::new(),
         your_queued: Vec::new(),
         first_run: None,
+        view_state: None,
     }))
 }
 
@@ -371,6 +377,13 @@ async fn keys_send_commands_and_redraw() {
                 .unwrap();
         }
         h.input.send(key('s')).await.unwrap();
+        // Each move saved the selection first; the start follows.
+        for _ in 0..3 {
+            assert!(matches!(
+                h.commands.recv().await,
+                Some(Command::SaveViewState(_))
+            ));
+        }
         assert_eq!(
             h.commands.recv().await,
             Some(Command::StartAgent {
@@ -759,4 +772,91 @@ async fn a_halted_app_draws_nothing() {
     .await;
     assert!(matches!(result, Err(TuiError::Halted)), "{result:?}");
     assert_eq!(count(&h), 0);
+}
+
+fn arrow(code: KeyCode) -> InputEvent {
+    InputEvent::Key(KeyEvent::new(code, KeyModifiers::NONE))
+}
+
+#[tokio::test(start_paused = true)]
+async fn folding_a_team_sends_save_view_state() {
+    let (mut h, mut p) = harness();
+    h.events.send(snapshot(&idle_model())).unwrap();
+    let app = run_app_on(
+        &mut p.terminal,
+        p.input,
+        cfg(true),
+        &mut p.events,
+        p.commands,
+        Some(p.first_frame),
+    );
+    let driver = async {
+        (&mut h.first_frame).await.unwrap();
+        let payments = NodeKey::Team(NodeName::parse("Payments").unwrap());
+        h.input.send(arrow(KeyCode::Down)).await.unwrap();
+        assert_eq!(
+            h.commands.recv().await,
+            Some(Command::SaveViewState(ViewState {
+                folded: BTreeSet::new(),
+                selected: payments.clone(),
+            }))
+        );
+        h.input.send(arrow(KeyCode::Left)).await.unwrap();
+        assert_eq!(
+            h.commands.recv().await,
+            Some(Command::SaveViewState(ViewState {
+                folded: BTreeSet::from([payments.clone()]),
+                selected: payments,
+            }))
+        );
+        h.input.send(key('q')).await.unwrap();
+    };
+    let (result, ()) = tokio::join!(app, driver);
+    result.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_key_that_changes_nothing_sends_nothing() {
+    let (mut h, mut p) = harness();
+    h.events.send(snapshot(&idle_model())).unwrap();
+    let app = run_app_on(
+        &mut p.terminal,
+        p.input,
+        cfg(true),
+        &mut p.events,
+        p.commands,
+        Some(p.first_frame),
+    );
+    let driver = async {
+        (&mut h.first_frame).await.unwrap();
+        // Up on Duo, the first row, moves nothing.
+        h.input.send(arrow(KeyCode::Up)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(h.commands.try_recv().is_err());
+        h.input.send(key('q')).await.unwrap();
+    };
+    let (result, ()) = tokio::join!(app, driver);
+    result.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn nothing_is_sent_before_the_first_snapshot() {
+    let (mut h, mut p) = harness();
+    let app = run_app_on(
+        &mut p.terminal,
+        p.input,
+        cfg(true),
+        &mut p.events,
+        p.commands,
+        Some(p.first_frame),
+    );
+    let driver = async {
+        // A move before the saved state has loaded must not overwrite it.
+        h.input.send(arrow(KeyCode::Down)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(h.commands.try_recv().is_err());
+        h.input.send(key('q')).await.unwrap();
+    };
+    let (result, ()) = tokio::join!(app, driver);
+    result.unwrap();
 }

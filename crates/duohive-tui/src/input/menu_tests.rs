@@ -353,6 +353,20 @@ fn click_settings_rows() {
 }
 
 #[test]
+fn click_resume_after_restart_row() {
+    let mut m = model();
+    update(&mut m, Action::Settings);
+    let out = click_text(
+        &mut m,
+        "Resume working, waiting or starting agents after a restart",
+    );
+    assert!(
+        matches!(out.as_slice(), [UiEffect::Send(Command::UpdateSettings(s))] if !s.resume_after_restart),
+        "{out:?}"
+    );
+}
+
+#[test]
 fn click_move_to_rows() {
     let mut m = spec_model_on_screen();
     m.selected = NodeKey::Agent(n("pay-qa"));

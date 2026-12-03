@@ -5,10 +5,9 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
  DuoHive  ● 2 · ◆ 2                                                             
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ──────────────────────┐
 ┃ ⬢ Duo  ◦ idle     2 need you ┃│                                              │
-┃ ▾ Payments ───────── ● 1 ◆ 1 ┃│    ● working                                 │
 ┃ ┌─ Settings · saved to settings.toml ──────────────────────────────────────┐ │
-┃▌│                                                                          │ │
-┃ │  You                                                                     │ │
+┃ │                                                                          │ │
+┃▌│  You                                                                     │ │
 ┃ │    Your name          ▌[ Duong ]                                         │ │
 ┃ │  Attention                                                               │ │
 ┃ │    Quiet after         [ 5 ] minutes                                     │ │
@@ -16,13 +15,14 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃ │  Look                                                                    │ │
 ┃ │    Theme               [ auto ▾ ]                                        │ │
 ┃ │    Last reply [x]  Reduce motion [ ]                                     │ │
-┃ │  Keys                  [ Edit key bindings → ]                           │ │
-┣━│  Org                   [ New org from template… ]                        │ │
+┃ │  Restart                                                                 │ │
+┃ │    [x] Resume working, waiting or starting agents after a restart        │ │
+┣━│  Keys                  [ Edit key bindings → ]                           │ │
+┃ │  Org                   [ New org from template… ]                        │ │
 ┃ │    org defaults and Duo: e on the Duo row (Edit org)                     │ │
-┃ │                                                                          │ │
-┗━│  changes save immediately · esc back                                     │─┘
-┌─└──────────────────────────────────────────────────────────────────────────┘─┐
-│                                                                              │
+┗━│                                                                          │─┘
+┌─│  changes save immediately · esc back                                     │─┐
+│ └──────────────────────────────────────────────────────────────────────────┘ │
 │ ❯                                                                            │
 └──────────────────────────────────────────────────────────────────────────────┘
  ↑↓ move · space change · esc back

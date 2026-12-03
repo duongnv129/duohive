@@ -324,6 +324,7 @@ fn reconnecting_state_in_agent_pane() {
             chat: Vec::new(),
             your_queued: Vec::new(),
             first_run: None,
+            view_state: None,
         }))
     };
     let mut m = UiModel::new(spec.org.clone());
@@ -589,4 +590,39 @@ fn selected_footer_adds_r_resume_for_stopped_and_errored() {
         footer(AgentState::Stopped, NodeKey::Duo),
         " z zoom · space give work"
     );
+}
+
+/// The agent pane's text, to the right of the org pane.
+fn agent_pane_text(m: &UiModel) -> String {
+    render_lines(m, &ctx(), 100, 30)
+        .iter()
+        .map(|l| l.chars().skip(50).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn banner_says_resuming_with_the_count() {
+    let mut m = spec_model();
+    assert!(m.apply(Event::RestoreProgress { total: 6, done: 3 }));
+    assert!(
+        agent_pane_text(&m).contains("│   Resuming 6 agents… 3 done"),
+        "{}",
+        agent_pane_text(&m)
+    );
+    m.apply(Event::RestoreProgress { total: 1, done: 0 });
+    assert!(agent_pane_text(&m).contains("Resuming 1 agent… 0 done"));
+    // The last one settled: the banner goes.
+    assert!(m.apply(Event::RestoreProgress { total: 6, done: 6 }));
+    assert!(!agent_pane_text(&m).contains("Resuming"));
+}
+
+#[test]
+fn reconnecting_banner_wins_while_both_are_set() {
+    let mut m = spec_model();
+    m.reconnecting = 2;
+    m.apply(Event::RestoreProgress { total: 6, done: 3 });
+    let text = agent_pane_text(&m);
+    assert!(text.contains("Reconnecting to 2 agents…"), "{text}");
+    assert!(!text.contains("Resuming"), "{text}");
 }
