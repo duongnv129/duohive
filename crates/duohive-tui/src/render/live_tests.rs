@@ -417,3 +417,20 @@ fn role_summary_defaults_wrap_under_their_value() {
         }
     }
 }
+
+#[test]
+fn the_resuming_banner_hides_a_live_terminal() {
+    let mut m = spec_model();
+    m.selected = NodeKey::Agent(n("auth-service"));
+    m.restoring = Some((6, 3));
+    let term = term_for(&m, 120, 36, b"$ live-output", (2, 0));
+    let screen = LiveScreen {
+        agent: &n("auth-service"),
+        term: &term,
+        first_row: 0,
+        no_color: false,
+    };
+    let text = render_live_lines(&m, &ctx(), Some(screen), 120, 36).join("\n");
+    assert!(text.contains("Resuming 6 agents… 3 done"), "{text}");
+    assert!(!text.contains("live-output"), "{text}");
+}

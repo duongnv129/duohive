@@ -140,7 +140,11 @@ impl Engine {
         let mut failure = None;
         for event in self.resume_session(agent.clone(), session.id.clone()) {
             match event {
-                Event::CommandRejected { reason } => {
+                // A refusal means the resume failed only when no launch followed: a store error
+                // raised by a launch that went ahead is for the user, not for the agent's note.
+                Event::CommandRejected { reason }
+                    if self.state_of(agent) == AgentState::Stopped =>
+                {
                     failure.get_or_insert(reason);
                 }
                 other => out.push(other),

@@ -122,11 +122,11 @@ fn waiting_hint(m: &UiModel, room: usize) -> Option<String> {
     Some(truncate_end(hint, room))
 }
 
-/// The agent whose pane is shown: none while reconnecting, with an empty org, or with a
+/// The agent whose pane is shown: none while reconnecting or resuming, with an empty org, or with a
 /// team or role selected.
 fn shown_agent(m: &UiModel) -> Option<&AgentName> {
     let empty = m.org.teams.is_empty() && m.org.roles.is_empty();
-    if m.reconnecting > 0 || empty {
+    if m.reconnecting > 0 || m.restoring.is_some() || empty {
         return None;
     }
     m.selected_agent()

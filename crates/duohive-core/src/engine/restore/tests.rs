@@ -528,3 +528,21 @@ fn failure_note_stays_until_the_agent_starts() {
     h.start("pay-qa");
     assert_eq!(h.rt("pay-qa").notice, None);
 }
+
+#[test]
+fn a_store_refusal_during_a_successful_resume_is_not_a_failure() {
+    let (mut h, _) = restoring(&["pay-qa"]);
+    h.store.state.lock().unwrap().fail_next_save = true;
+    let ev = answer(&mut h, "pay-qa", Ok(vec![session("pay-qa")]));
+    assert_eq!(h.state("pay-qa"), AgentState::Starting);
+    assert!(
+        !h.rt("pay-qa")
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("couldn't resume")),
+        "{:?}",
+        h.rt("pay-qa").notice
+    );
+    // The user still hears about the store error.
+    assert!(ev.iter().any(|e| matches!(e, Event::CommandRejected { reason } if reason.starts_with("couldn't save state"))), "{ev:?}");
+}

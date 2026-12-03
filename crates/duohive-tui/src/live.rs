@@ -134,7 +134,7 @@ impl Live {
     /// view isn't ready, the pane is hidden or the app is reconnecting.
     fn wanted(&mut self, m: &UiModel) -> Option<(AgentName, PaneSize)> {
         let empty = m.org.teams.is_empty() && m.org.roles.is_empty();
-        if m.reconnecting > 0 || empty || !self.view.ready() {
+        if m.reconnecting > 0 || m.restoring.is_some() || empty || !self.view.ready() {
             return None;
         }
         let agent = m.selected_agent()?;
