@@ -267,7 +267,7 @@ fn reading_note_does_not_stick_after_the_picker_opens() {
     press(&mut m, key('r'));
     m.apply(duohive_core::event::Event::SessionsListed {
         agent,
-        sessions: Vec::new(),
+        sessions: crate::fixtures::three_sessions(),
     });
     assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
     assert_eq!(m.footer_note, None);
@@ -370,6 +370,141 @@ fn no_collision_leaves_defaults_unchanged() {
     assert_eq!(press(&mut m, key('r')), list(&agent));
 }
 
+// ---- The engine's answers start or open (ESR-D4) ----
+
+fn listed(
+    agent: &AgentName,
+    sessions: Vec<duohive_core::session_catalog::SessionInfo>,
+) -> duohive_core::event::Event {
+    duohive_core::event::Event::SessionsListed {
+        agent: agent.clone(),
+        sessions,
+    }
+}
+
+fn start(agent: &AgentName) -> Vec<duohive_core::command::Command> {
+    vec![Command::StartAgent {
+        agent: agent.clone(),
+    }]
+}
+
+#[test]
+fn no_sessions_starts_without_a_picker() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    press(&mut m, key('r'));
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    assert_eq!(m.dialog, None);
+    assert_eq!(m.footer_note, None);
+    assert_eq!(m.take_commands(), []);
+}
+
+#[test]
+fn sessions_open_the_picker_on_new() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, crate::fixtures::three_sessions()));
+    let Some(Dialog::Resume(p)) = &m.dialog else {
+        panic!("no picker: {:?}", m.dialog);
+    };
+    assert!(p.on_new());
+    assert_eq!(m.take_commands(), []);
+}
+
+#[test]
+fn unreadable_opens_new_only_with_the_note() {
+    let (mut m, agent) = selected(AgentState::Errored);
+    m.apply(duohive_core::event::Event::SessionsUnreadable {
+        agent,
+        reason: "disk gone".to_owned(),
+    });
+    let Some(Dialog::Resume(p)) = &m.dialog else {
+        panic!("no picker: {:?}", m.dialog);
+    };
+    assert!(p.on_new() && p.sessions.is_empty());
+    assert_eq!(
+        m.error_note.as_deref(),
+        Some("Couldn't read Claude Code's sessions: disk gone")
+    );
+    assert_eq!(m.take_commands(), []);
+}
+
+#[test]
+fn a_second_empty_answer_does_not_start_twice() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn a_refusal_clears_the_queued_start() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    m.apply(duohive_core::event::Event::CommandRejected {
+        reason: "pay-qa is getting a worktree ready".to_owned(),
+    });
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn a_status_event_clears_the_queued_start() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    m.apply(duohive_core::event::Event::AgentStatusChanged {
+        agent: agent.clone(),
+        status: status(AgentState::Stopped, mins(0)),
+    });
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn dropped_answers_start_nothing() {
+    let answer = |m: &mut UiModel, agent: &AgentName| {
+        m.apply(listed(agent, Vec::new()));
+        m.apply(duohive_core::event::Event::SessionsUnreadable {
+            agent: agent.clone(),
+            reason: "x".to_owned(),
+        });
+    };
+    // Another dialog is open.
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.dialog = Some(Dialog::Worktrees(WorktreeList::default()));
+    answer(&mut m, &agent);
+    assert_eq!(
+        (
+            m.take_commands(),
+            matches!(m.dialog, Some(Dialog::Worktrees(_)))
+        ),
+        (vec![], true)
+    );
+    // A menu is open.
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.menu = Some(super::menu::build(
+        &m,
+        NodeKey::Agent(agent.clone()),
+        ratatui::layout::Position::new(0, 0),
+    ));
+    answer(&mut m, &agent);
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+    // The first-run wizard is open.
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.wizard = Some(crate::first_run::FirstRun::replace(Vec::new(), None));
+    answer(&mut m, &agent);
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+    // The agent is gone.
+    let (mut m, _) = selected(AgentState::Stopped);
+    answer(&mut m, &n("ghost"));
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+    // The agent is already running.
+    let (mut m, agent) = selected(AgentState::Working);
+    answer(&mut m, &agent);
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+}
+
 // ---- The picker (UI §4.13) ----
 
 mod picker {
@@ -468,7 +603,7 @@ mod picker {
     }
 
     #[test]
-    fn unreadable_is_a_footer_note_and_no_dialog() {
+    fn unreadable_is_a_footer_note_and_the_picker_offers_new_only() {
         let (mut m, agent) = resume_model(Vec::new());
         m.dialog = None;
         let before = m.agents.clone();
@@ -476,7 +611,7 @@ mod picker {
             agent,
             reason: "boom".to_owned(),
         });
-        assert_eq!(m.dialog, None);
+        assert!(picker(&m).on_new() && picker(&m).sessions.is_empty());
         assert_eq!(
             m.footer_note.as_deref(),
             Some("Couldn't read Claude Code's sessions: boom")

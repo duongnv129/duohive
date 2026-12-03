@@ -5,6 +5,7 @@ use duohive_core::command::Command;
 use duohive_core::inherit::resolve;
 use duohive_core::names::AgentName;
 use duohive_core::session_catalog::SessionInfo;
+use duohive_core::status::AgentState;
 
 use super::{Action, UiEffect, confirm};
 use crate::forms::{ResumePicker, age_text, clean};
@@ -98,10 +99,38 @@ impl UiModel {
         if self.footer_note.as_deref() == Some(self.reading_note(agent).as_str()) {
             self.footer_note = None;
         }
-        let known = self.org.is_duo(agent) || self.org.find_agent(agent).is_some();
-        if self.dialog.is_some() || self.wizard.is_some() || self.menu.is_some() || !known {
+        if !self.can_answer(agent) {
             return;
         }
+        // Nothing to pick from: the agent starts a new session at once.
+        if sessions.is_empty() {
+            self.start_queued.insert(agent.clone());
+            self.outbox.push(Command::StartAgent {
+                agent: agent.clone(),
+            });
+            return;
+        }
+        self.open_picker(agent, sessions);
+    }
+
+    /// Whether an engine answer about `agent`'s sessions may act: the agent exists and is
+    /// stopped or errored with no start already queued, and no dialog, menu or wizard is
+    /// up (a late answer never steals focus or starts an agent behind your back).
+    fn can_answer(&self, agent: &AgentName) -> bool {
+        let known = self.org.is_duo(agent) || self.org.find_agent(agent).is_some();
+        known
+            && self.dialog.is_none()
+            && self.wizard.is_none()
+            && self.menu.is_none()
+            && !self.start_queued.contains(agent)
+            && matches!(
+                self.view(agent).status.state,
+                AgentState::Stopped | AgentState::Errored
+            )
+    }
+
+    /// Opens the picker for `agent` over `sessions`, on `＋ New session`.
+    fn open_picker(&mut self, agent: &AgentName, sessions: Vec<SessionInfo>) {
         let resolved = resolve(&self.org, agent).ok();
         let cli = resolved.as_ref().map_or(self.org.defaults.cli, |r| r.cli);
         let dir = resolved
@@ -127,5 +156,10 @@ impl UiModel {
         let note = format!("Couldn't read {cli}'s sessions: {}", clean(reason));
         self.footer_note = Some(note.clone());
         self.error_note = Some(note);
+        // A broken session store must not stop you starting the agent: the picker still
+        // opens, with `＋ New session` only.
+        if self.can_answer(agent) {
+            self.open_picker(agent, Vec::new());
+        }
     }
 }

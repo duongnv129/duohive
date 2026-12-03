@@ -197,6 +197,12 @@ pub struct UiModel {
     /// A click or `enter` asked to type into this agent, whose live terminal isn't showing
     /// yet; Typing starts when it is (click-to-type, CT-D4).
     pub typing_wanted: Option<AgentName>,
+    /// Commands an engine answer asked for, sent by the app loop (`take_commands`): the
+    /// start of an agent that has no sessions to pick from (UI §4.13).
+    pub(crate) outbox: Vec<Command>,
+    /// Agents whose `StartAgent` is queued or sent and whose next status event has not
+    /// arrived, so a second answer in that window starts nothing.
+    pub(crate) start_queued: BTreeSet<AgentName>,
     /// A left press inside the agent pane that may become a click and start Typing on
     /// release (CT-D2); dropped by a drag, a key, another press, a wheel tick, a menu or a
     /// dialog.
@@ -269,6 +275,8 @@ impl UiModel {
             scrolled: false,
             live_agent: None,
             typing_wanted: None,
+            outbox: Vec::new(),
+            start_queued: BTreeSet::new(),
             click: None,
             zoomed: false,
             zoom_from: crate::focus::Pane::Org,
@@ -303,6 +311,11 @@ impl UiModel {
         self.keys_notices = notices;
     }
 
+    /// The commands an engine answer asked for, taken for the app loop to send.
+    pub fn take_commands(&mut self) -> Vec<Command> {
+        std::mem::take(&mut self.outbox)
+    }
+
     /// Applies an engine event; `true` when the screen needs a redraw.
     pub fn apply(&mut self, e: Event) -> bool {
         match e {
@@ -317,6 +330,7 @@ impl UiModel {
                 }
             }
             Event::AgentStatusChanged { agent, status } => {
+                self.start_queued.remove(&agent);
                 let changed = self.update_view(&agent, |v| v.status = status);
                 self.sync_give_work(&agent);
                 return changed;
@@ -416,6 +430,8 @@ impl UiModel {
 
     /// The engine refused a command: whatever was waiting on it says so.
     fn command_rejected(&mut self, reason: String) {
+        // The refused command may have been a start; none is waiting on an answer now.
+        self.start_queued.clear();
         match &mut self.dialog {
             Some(Dialog::Form(f)) if f.saving => f.reject(reason),
             // The answer was refused: the card can be answered again.
