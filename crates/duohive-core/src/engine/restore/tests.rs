@@ -567,3 +567,38 @@ fn giving_up_releases_the_agents_worktree() {
     assert_eq!(h.state("pay-qa"), AgentState::Stopped);
     assert_eq!(h.rt("pay-qa").worktree, None);
 }
+
+#[test]
+fn a_refused_resume_releases_the_agents_worktree() {
+    let mut h = Harness::new();
+    let task = crate::worktree::TaskId("t".into());
+    let row = SessionRow {
+        worktree: Some(task.clone()),
+        ..marked("pay-qa")
+    };
+    h.store
+        .state
+        .lock()
+        .unwrap()
+        .sessions
+        .insert(row.agent.clone(), row);
+    h.engine.start_up();
+    h.input(Input::Runtime(RuntimeEvent::Inventory(Vec::new())));
+    // The session is listed, but the worktree it ran in has no row any more: the resume is refused.
+    let listed = SessionInfo {
+        worktree: Some(task),
+        ..session("pay-qa")
+    };
+    answer(&mut h, "pay-qa", Ok(vec![listed]));
+    assert_eq!(h.state("pay-qa"), AgentState::Stopped);
+    assert_eq!(h.rt("pay-qa").worktree, None);
+    assert!(
+        h.rt("pay-qa")
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("couldn't resume")),
+        "{:?}",
+        h.rt("pay-qa").notice
+    );
+    assert!(h.claude.launches.lock().unwrap().is_empty());
+}
