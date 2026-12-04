@@ -11,7 +11,7 @@
 | Version | What it is | State | Detail |
 |---|---|---|---|
 | **v1** | Phases 0 to 5: the org, standing agents, one screen, Duo and messaging, scale and polish, the open-source launch | **In progress**: phases 0 to 3 done; phase 4 built, sign-off open; phase 5 alpha pre-releases published, launch steps open | [v1](#v1-phases-0-to-5) |
-| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: eight plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.6; pick up after a restart is built, not released | [v1.1](#v11-feature-plans) |
+| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: ten plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.7 | [v1.1](#v11-feature-plans) |
 | **Later** | Candidates, not agreed | **Later** | [Later](#later) |
 
 ## Open items
@@ -91,7 +91,7 @@ Phases 0 to 3 have no open task boxes.
 
 ## v1.1: feature plans
 
-Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.6. Roadmap and open decisions: [v1.1-roadmap](v1.1-roadmap.md).
+Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.7. Roadmap and open decisions: [v1.1-roadmap](v1.1-roadmap.md).
 
 | Plan | Feature | State | Open: author |
 |---|---|---|---|
@@ -103,8 +103,8 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.6. Roadmap and open decisions: [v1.1-roa
 | [org-click-select-plan](org-click-select-plan.md) | A click on a row only selects | **Shipped** 0.1.0-alpha.5 (#72) | The hand check (OCS.4: click, `enter`, `ctrl+q` and a Needs you row) |
 | [org-boxes-plan](org-boxes-plan.md) | Org pane as boxes, a colour per team, a Manager card | **Superseded** by the org tree; merged in #79, replaced before it shipped; the team colour shipped in 0.1.0-alpha.6 | – |
 | [org-tree-plan](org-tree-plan.md) | The org pane as one inline tree | **Shipped** 0.1.0-alpha.6 (#81) | The 100-agent benchmark gate (`duohive bench --gate`); a hand check in iTerm2 at 100×30, 120×36 and 80×24, in `dark`, `light`, `auto` and `NO_COLOR`, a click on a `▾`, and `←` `→` through a team |
-| [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Built**: tasks RR.1 to RR.9 on the branch `feat/restart-resume`, not released | The hand check (RR.10 step 2: three real agents, `tmux -L duohive kill-server`, a deleted session file, the setting off) |
-| [enter-start-plan](enter-start-plan.md) | `enter` starts or resumes a stopped agent; `s` only stops (UI §4.1, §4.1.2, §4.11, §4.13) | **Built**: tasks ESR.1 to ESR.4 on the branch `feat/enter-start-impl`, not released | The hand check (ESR.5 step 4) |
+| [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Shipped** 0.1.0-alpha.7 (#85) | The hand check (RR.10 step 2: three real agents, `tmux -L duohive kill-server`, a deleted session file, the setting off) |
+| [enter-start-plan](enter-start-plan.md) | `enter` starts or resumes a stopped agent; `s` only stops (UI §4.1, §4.1.2, §4.11, §4.13) | **Shipped** 0.1.0-alpha.7 (#87) | The hand check (ESR.5 step 4) |
 
 "Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
 
