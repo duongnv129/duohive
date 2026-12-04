@@ -187,6 +187,23 @@ fn the_stopped_note_shows_give_work_as_bound() {
 }
 
 #[test]
+fn the_stopped_note_without_a_give_work_key_names_no_key() {
+    let (mut m, _) = model(AgentState::Stopped);
+    let moved = parse_binding("x").unwrap();
+    assert_eq!(m.keymap.rebind(ActionId::GiveWork, moved), Ok(()));
+    // Resume takes `space`, so resetting Give work leaves it unbound.
+    let space = parse_binding("space").unwrap();
+    assert_eq!(m.keymap.rebind(ActionId::Resume, space), Ok(()));
+    m.keymap.reset(ActionId::GiveWork);
+    assert_eq!(m.keymap.key(ActionId::GiveWork).label(), "");
+    press(&mut m, key(KeyCode::Char('s')));
+    assert_eq!(
+        m.footer_note.as_deref(),
+        Some("already stopped · enter start")
+    );
+}
+
+#[test]
 fn s_on_an_errored_agent_still_stops_and_on_a_running_one_still_asks() {
     let (mut m, agent) = model(AgentState::Errored);
     assert_eq!(

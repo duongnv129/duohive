@@ -23,12 +23,12 @@ pub(crate) fn title_of(s: &SessionInfo) -> String {
     if t.is_empty() { UNTITLED.to_owned() } else { t }
 }
 
-/// The note on `s` for a stopped agent: how to bring it up, with Give work's key as bound.
+/// The note on `s` for a stopped agent: how to bring it up, with Give work's key when it is bound.
 pub(super) fn stopped_note(m: &UiModel) -> String {
-    format!(
-        "already stopped · enter start · {} give work",
-        m.keymap.key(ActionId::GiveWork).label()
-    )
+    match m.keymap.key(ActionId::GiveWork).label() {
+        key if key.is_empty() => "already stopped · enter start".to_owned(),
+        key => format!("already stopped · enter start · {key} give work"),
+    }
 }
 
 /// Whether `enter` on the selected row brings an agent up: a stopped or errored agent, or Duo.
