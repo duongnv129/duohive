@@ -1,6 +1,6 @@
 # `enter` starts or resumes a stopped agent; `s` only stops — Implementation Plan
 
-**State:** Built: tasks ESR.1 to ESR.4 on the branch `feat/enter-start-impl`, not released
+**State:** Shipped in 0.1.0-alpha.7 (#87) · the hand check (ESR.5 step 4) is open
 
 **History:** Plan, 2026-12-03. Approved by the author 2026-12-03 (UI, PRD, TD and guide edits approved first): `enter` on a stopped or errored agent opens the resume picker with `＋ New session` first (or starts at once when there are no sessions); `s` only stops; the cursor opens on New; `r` stays as an alias. Not built.
 

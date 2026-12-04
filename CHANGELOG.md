@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.7] - 2026-12-04
+
 ### Changed
 
 - **`enter` starts or resumes a stopped agent, and `s` only stops.** `enter` on a stopped or errored agent opens a picker whose first row is `＋ New session` (highlighted, so `enter enter` starts a fresh one) above its old sessions; an agent with no sessions starts at once, and Duo starts directly. `s` on a stopped agent says `already stopped · enter start · space give work`. The footer, the stopped pane and the right-click menu (`Start…`) say so, and `r` stays as an alias.

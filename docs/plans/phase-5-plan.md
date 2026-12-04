@@ -1,6 +1,6 @@
 # DuoHive Phase 5 Implementation Plan — Open-source launch
 
-**State:** In progress · agent tasks built and alpha releases published (0.1.0-alpha.1 to 0.1.0-alpha.6) · the launch steps are open
+**State:** In progress · agent tasks built and alpha releases published (0.1.0-alpha.1 to 0.1.0-alpha.7) · the launch steps are open
 
 **History:** Agent tasks built 2026-10-23 (5.1, 5.2, 5.3a, 5.4, 5.5a); alpha releases published through CI (`v0.1.0-alpha.1`, `v0.1.0-alpha.2`); the author's launch steps are open (5.3b release candidate and v1.0.0, 5.6–5.9; 5.5b removed by the author, P5-D12); every item is in the [status board](status.md) · plan verified by a third review round, both reviewers PASS, 2026-10-23 · outline written 2026-10-05, reviewed against the PRD, UI/UX spec, technical design and the repository by two independent reviewers on 2026-10-23 (both FAIL on the outline; every finding is resolved below), expanded into this task-by-task plan 2026-10-23. Depends on phase 4, which is **built, with its benchmark done in CI and the author's acceptance open** (see [Entry gate](#entry-gate)).
 
