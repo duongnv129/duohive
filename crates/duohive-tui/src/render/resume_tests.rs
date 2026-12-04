@@ -9,6 +9,7 @@ use crate::fixtures::{
 };
 use crate::model::UiModel;
 use crate::render::RenderCtx;
+use crate::render::resume::session_slots;
 use crate::theme::Palette;
 
 const SIZES: [(u16, u16); 2] = [(80, 24), (160, 48)];
@@ -310,4 +311,126 @@ fn short_lines_are_unchanged() {
         line,
         "3 minutes ago · fix/payout-retry · 4.2MB · may be open elsewhere"
     );
+}
+
+fn thirty() -> Vec<duohive_core::session_catalog::SessionInfo> {
+    (0..30)
+        .map(|i| {
+            session(
+                &format!("Session {i:02}"),
+                Duration::from_secs(600 + i * 600),
+                Some("main"),
+                1000,
+            )
+        })
+        .collect()
+}
+
+/// Rows of the picker, from its titled top border to the next bottom border.
+fn box_rows(t: &str) -> usize {
+    let lines: Vec<&str> = t.lines().collect();
+    let Some(top) = lines.iter().position(|l| l.contains("─ Start pay-qa")) else {
+        return 0;
+    };
+    lines[top..]
+        .iter()
+        .position(|l| l.contains('└'))
+        .map_or(0, |n| n + 1)
+}
+
+fn picker(m: &mut UiModel) -> &mut crate::forms::ResumePicker {
+    match &mut m.dialog {
+        Some(crate::model::Dialog::Resume(p)) => p,
+        _ => panic!("the resume picker is open"),
+    }
+}
+
+#[test]
+fn a_long_list_is_capped_at_six_entries() {
+    let (m, _) = resume_model(thirty());
+    let t = text(&m, 160, 48);
+    assert_eq!(box_rows(&t), 24, "{t}");
+    assert!(t.contains("New session") && t.contains("Session 04"), "{t}");
+    assert!(!t.contains("Session 05") && t.contains("↓ more"), "{t}");
+}
+
+#[test]
+fn new_stays_pinned_when_the_window_scrolls() {
+    let (mut m, _) = resume_model(thirty());
+    let p = picker(&mut m);
+    p.at_new = false;
+    p.cursor = 29;
+    let t = text(&m, 160, 48);
+    assert!(t.contains("New session"), "{t}");
+    assert!(t.contains("Session 29") && t.contains("Session 25"), "{t}");
+    assert!(!t.contains("Session 24") && !t.contains("↓ more"), "{t}");
+}
+
+#[test]
+fn a_search_keeps_the_height() {
+    for needle in ["Session 0", "Session 00", "zzz"] {
+        let (mut m, _) = resume_model(thirty());
+        for c in needle.chars() {
+            picker(&mut m).type_char(c);
+        }
+        let t = text(&m, 160, 48);
+        assert_eq!(box_rows(&t), 24, "{needle}\n{t}");
+        assert_eq!(t.contains("No sessions match"), needle == "zzz", "{t}");
+    }
+}
+
+#[test]
+fn few_sessions_shrink_the_box() {
+    let (mut m, _) = resume_model(three_sessions());
+    assert_eq!(box_rows(&text(&m, 160, 48)), 18);
+    picker(&mut m).step(true);
+    assert_eq!(box_rows(&text(&m, 160, 48)), 18);
+}
+
+#[test]
+fn slots_follow_the_cap_the_screen_and_the_search() {
+    // (screen rows, sessions, searching) -> session slots
+    for ((rows, sessions, searching), want) in [
+        ((48, 30, false), 5),
+        ((24, 30, false), 4),
+        ((14, 30, false), 1),
+        ((10, 30, false), 1),
+        ((48, 3, false), 3),
+        ((48, 0, false), 0),
+        ((48, 3, true), 3),
+        ((48, 0, true), 1),
+    ] {
+        assert_eq!(session_slots(rows, sessions, searching), want);
+    }
+}
+
+#[test]
+fn a_click_on_new_works_while_scrolled() {
+    let (mut m, _) = resume_model(thirty());
+    m.screen = ratatui::layout::Rect::new(0, 0, 160, 48);
+    let p = picker(&mut m);
+    p.at_new = false;
+    p.cursor = 29;
+    let lines = render_lines(&m, &ctx(), 160, 48);
+    let y = lines
+        .iter()
+        .position(|l| l.contains("New session"))
+        .unwrap();
+    let at = ratatui::layout::Position {
+        x: 45,
+        y: u16::try_from(y).unwrap(),
+    };
+    let keys = crate::render::keys_at(&m, at).expect("New is clickable");
+    let ups = keys
+        .iter()
+        .filter(|k| **k == crate::input::Action::Up)
+        .count();
+    assert_eq!(ups, 30, "{keys:?}");
+    assert_eq!(keys.last(), Some(&crate::input::Action::DialogEnter));
+}
+
+#[test]
+fn capped_snapshot() {
+    let (m, _) = resume_model(thirty());
+    insta::assert_snapshot!("resume_capped_160x48", text(&m, 160, 48));
 }
