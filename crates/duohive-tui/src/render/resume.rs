@@ -20,6 +20,8 @@ const ENTRY_ROWS: usize = 3;
 const CHROME_ROWS: usize = 4;
 /// Border rows plus the screen rows left over.
 const SCREEN_MARGIN: usize = 4;
+/// Most sessions shown under the pinned `＋ New session`: six entries in all (UI §4.13).
+const MAX_SESSION_SLOTS: usize = 5;
 /// Longest branch shown before the in-use and recent marks, so those are never cut.
 const BRANCH_CELLS: usize = 32;
 /// The least of the lead worth showing next to the marks; below it only the marks show.
@@ -86,6 +88,26 @@ fn fit_details(lead: &str, marks: &str, room: usize) -> String {
     format!("{}{SEP}{marks}", truncate_end(lead, lead_room))
 }
 
+/// How many sessions the box shows under `＋ New session`: the CLI's sessions up to
+/// `MAX_SESSION_SLOTS`, fewer on a screen too short for them but never under one, and at
+/// least one while searching so the height holds and `No sessions match` has its row.
+pub(super) fn session_slots(screen_rows: u16, sessions: usize, searching: bool) -> usize {
+    let fits = (usize::from(screen_rows).saturating_sub(CHROME_ROWS + SCREEN_MARGIN) / ENTRY_ROWS)
+        .saturating_sub(1)
+        .max(1);
+    let slots = fits.min(MAX_SESSION_SLOTS).min(sessions);
+    if searching { slots.max(1) } else { slots }
+}
+
+/// Makes the entry at `pos` clickable: a click does what `enter` does on it.
+fn record_hit(r: Rect, y: u16, pos: usize, at: usize) {
+    let delta = isize::try_from(pos).unwrap_or(0) - isize::try_from(at).unwrap_or(0);
+    super::hits::record(
+        Rect::new(r.x + 1, y, r.width.saturating_sub(2), 2),
+        super::hits::row_keys(delta),
+    );
+}
+
 /// Draws the picker centred over `area`; returns where the terminal cursor goes.
 ///
 /// The entries are `＋ New session` (position 0) then the sessions the search keeps; the
@@ -98,17 +120,13 @@ pub(super) fn draw(
     p: &Palette,
 ) -> Position {
     let visible = s.visible();
-    // A search that matches nothing keeps a slot for `No sessions match`.
-    let total = 1 + visible.len().max(usize::from(!s.search.is_empty()));
-    let capacity =
-        (usize::from(area.height).saturating_sub(CHROME_ROWS + SCREEN_MARGIN) / ENTRY_ROWS).max(1);
-    let shown = capacity.min(total);
+    let slots = session_slots(area.height, s.sessions.len(), !s.search.is_empty());
     let title = format!("Start {} · {}", s.agent, s.count_label());
     let r = frame_box(
         buf,
         area,
         WIDTH,
-        CHROME_ROWS + ENTRY_ROWS * shown,
+        CHROME_ROWS + ENTRY_ROWS * (1 + slots),
         &title,
         p,
     );
@@ -116,38 +134,30 @@ pub(super) fn draw(
     let inside = Style::default().fg(p.fg).bg(p.bg_panel);
     let muted = Style::default().fg(p.fg_muted).bg(p.bg_panel);
     let cursor = draw_search(buf, r, &s.search, room, inside, muted);
+    // Where the highlight is among the entries: 0 on New, then one per session.
     let at = if s.on_new() {
         0
     } else {
         s.cursor.min(visible.len().saturating_sub(1)) + 1
     };
-    let first = (at + 1).saturating_sub(shown);
-    for pos in (first..total).take(shown) {
-        let y = r.y + 3 + u16::try_from((pos - first) * ENTRY_ROWS).unwrap_or(0);
-        let selected = pos == at;
-        match (pos, visible.get(pos.wrapping_sub(1))) {
-            (0, _) => draw_new(buf, r, y, selected, p),
-            (_, Some(session)) => {
-                let recent = s.needs_confirm(session, now_ms);
-                draw_entry(buf, r, y, (session, recent, selected), now_ms, p);
-            }
-            _ => {
-                put(buf, r.x + TEXT_X, y, NO_MATCH, room, muted);
-            }
-        }
-        if pos == 0 || visible.get(pos - 1).is_some() {
-            let delta = isize::try_from(pos).unwrap_or(0) - isize::try_from(at).unwrap_or(0);
-            super::hits::record(
-                Rect::new(r.x + 1, y, r.width.saturating_sub(2), 2),
-                super::hits::row_keys(delta),
-            );
-        }
+    let first = at.saturating_sub(slots);
+    let row_y = |entry: usize| r.y + 3 + u16::try_from(entry * ENTRY_ROWS).unwrap_or(0);
+    draw_new(buf, r, row_y(0), s.on_new(), p);
+    record_hit(r, row_y(0), 0, at);
+    if visible.is_empty() && !s.search.is_empty() {
+        put(buf, r.x + TEXT_X, row_y(1), NO_MATCH, room, muted);
+    }
+    for (slot, session) in visible.iter().skip(first).take(slots).enumerate() {
+        let (y, pos) = (row_y(slot + 1), first + slot + 1);
+        let recent = s.needs_confirm(session, now_ms);
+        draw_entry(buf, r, y, (session, recent, pos == at), now_ms, p);
+        record_hit(r, y, pos, at);
     }
     draw_foot(
         buf,
         r,
         (s.on_new(), !s.search.is_empty()),
-        first + shown < total,
+        first + slots < visible.len(),
         p,
     );
     cursor

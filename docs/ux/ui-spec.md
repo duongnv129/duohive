@@ -1434,6 +1434,9 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 - **Search:** typing filters the sessions by title and branch, and the title count becomes the number that match (below); `＋ New session` stays. `esc` clears the search first, then closes.
 - **Written in the last 5 minutes:** the entry adds `may be open elsewhere`, and `enter` asks first: `Resume "<title>"? It was active 3 minutes ago and may still be open in another terminal.` with **Cancel** focused and **Resume**.
 - **After resuming:** the agent starts on that session, in its directory or worktree, at rest, and the agent pane shows its old conversation; DuoHive types no task (queued messages still arrive at the first rest).
+- **Height:** the picker shows `＋ New session` and at most 5 sessions (6 entries, 24 rows with the border), however tall the terminal is; a terminal too short for that shows as many as fit, never fewer than New and 1 session.
+  `＋ New session` stays at the top while the sessions scroll under it, and `↓ more` shows while sessions lie below the window.
+  The box is as tall as the CLI's sessions need, up to that cap, and a search never makes it shorter: fewer matches than the window leave blank rows, and `No sessions match` takes the first session row.
 - **Details:**
   - The title count is the number of sessions that match the search (`36 sessions`, `1 session`; `0 sessions` when none match, and the list then reads `No sessions match` under `＋ New session`); the New row is not counted.
   - An entry shows only the fields it has, in the order age, branch, size, `worktree <task-id>`, `in use by <agent>`, `may be open elsewhere`;

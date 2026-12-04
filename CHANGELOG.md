@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 - **Eight team colours.** `rose`, `moss`, `ice` and `clay` join `teal`, `violet`, `slate` and `orchid`, so a fifth sibling team no longer repeats a colour (the ninth does). The Colour row of the team and role forms shows all eight, four to a line. Existing orgs keep their colours. No two hues look alike: the eight are spread round the colour wheel, with a test on the distance between every pair, and under the default `auto` theme the four new hues are fixed 256-colour shades. An older build refuses an `org.toml` that names a new hue.
 
+### Changed
+
+- **The Start picker no longer fills the terminal.** It shows `＋ New session`, pinned at the top, and at most 5 sessions under it (24 rows with the border), however tall the terminal is. The sessions scroll under the pinned row, and a search keeps the height instead of shrinking the box.
+
 ## [0.1.0-alpha.7] - 2026-12-04
 
 ### Changed
