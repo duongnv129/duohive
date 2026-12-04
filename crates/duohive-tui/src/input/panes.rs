@@ -185,6 +185,11 @@ pub(super) fn needs_you_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
             let Some(agent) = needs_you_enter(m) else {
                 return Vec::new();
             };
+            // A stopped or errored agent is brought up from where `enter` was pressed.
+            if !on_card && super::resume::brings_up(m) {
+                m.focus.pane = Pane::NeedsYou;
+                return super::resume::start_or_resume(m);
+            }
             // A card's row goes to the card; it never starts Typing.
             if !on_card {
                 super::agent::request_typing(m, false);

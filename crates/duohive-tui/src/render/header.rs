@@ -23,8 +23,8 @@ const MAX_BANNER_LINES: usize = 3;
 /// Added to a form's keys while a prompt field has focus.
 const NEWLINE_KEY: &str = " · alt+enter new line";
 const AGENT_KEYS: &str = " enter type · z zoom · PgUp/PgDn scroll · space give work";
-/// A stopped agent has no terminal to type in or scroll.
-const AGENT_KEYS_STOPPED: &str = " z zoom · space give work";
+/// A stopped or errored agent has no terminal to type in or scroll; `enter` brings it up.
+const AGENT_KEYS_STOPPED: &str = " enter start · z zoom · space give work";
 /// A team or role's summary: no agent keys apply there.
 const SUMMARY_KEYS: &str = " tab pane · esc back";
 const CHAT_KEYS: &str = " enter send · alt+enter new line · tab pane";
@@ -199,8 +199,8 @@ pub(super) fn draw_footer(buf: &mut Buffer, r: Rect, m: &UiModel, p: &Palette, c
         (None, Some(Dialog::Card(d))) => card_dialog_keys(m, d),
         (None, Some(Dialog::Settings(s))) => settings_keys(s).to_owned(),
         (None, _) => match m.focus.pane {
-            Pane::Org if compact => org_keys_compact(&m.keymap, enter_types(m)),
-            Pane::Org => org_keys(&m.keymap, enter_types(m)),
+            Pane::Org if compact => org_keys_compact(&m.keymap, enter_hint(m)),
+            Pane::Org => org_keys(&m.keymap, enter_hint(m)),
             Pane::NeedsYou => needs_you_keys(&m.keymap),
             Pane::Agent if m.typing() => return typing_footer(buf, r, m, p),
             Pane::Agent => agent_keys(m),
@@ -213,28 +213,28 @@ pub(super) fn draw_footer(buf: &mut Buffer, r: Rect, m: &UiModel, p: &Palette, c
     put(buf, r.x, r.y, &text, usize::from(r.width), fg(color));
 }
 
-/// `enter` on the selected row would start Typing: an agent or Duo that takes input
-/// (CT-D3, OCS-D4). A team, a role, and a stopped or errored agent do not.
-fn enter_types(m: &UiModel) -> bool {
+/// What `enter` does on the selected row, with its separator: `enter type` for an agent or
+/// Duo that takes input (CT-D3, OCS-D4), `enter start` for a stopped or errored one (UI §4.13),
+/// nothing on a team or a role.
+fn enter_hint(m: &UiModel) -> &'static str {
     let agent = match &m.selected {
         NodeKey::Agent(a) => a,
         NodeKey::Duo => &m.org.duo.name,
-        NodeKey::Team(_) | NodeKey::Role(_) => return false,
+        NodeKey::Team(_) | NodeKey::Role(_) => return "",
     };
-    m.view(agent).status.state.is_running()
-}
-
-/// The `enter type` hint, with its separator, when `enter` would type (OCS-D4).
-fn enter_hint(can_type: bool) -> &'static str {
-    if can_type { "enter type · " } else { "" }
+    if m.view(agent).status.state.is_running() {
+        "enter type · "
+    } else {
+        "enter start · "
+    }
 }
 
 /// The org pane's keys (P2-D9), with `? help` (UI §4.11).
-fn org_keys(km: &Keymap, can_type: bool) -> String {
+fn org_keys(km: &Keymap, enter: &str) -> String {
     let k = |a| km.key(a).label();
     format!(
-        " tab pane · ↑↓ move · {}{} give work · {} start/stop · {} new · {} edit · {} zoom · {} help",
-        enter_hint(can_type),
+        " tab pane · ↑↓ move · {}{} give work · {} stop · {} new · {} edit · {} zoom · {} help",
+        enter,
         k(ActionId::GiveWork),
         k(ActionId::StartStop),
         k(ActionId::New),
@@ -245,10 +245,10 @@ fn org_keys(km: &Keymap, can_type: bool) -> String {
 }
 
 /// The org pane's keys in the compact layout (UI §4.1's compact mock).
-fn org_keys_compact(km: &Keymap, can_type: bool) -> String {
+fn org_keys_compact(km: &Keymap, enter: &str) -> String {
     format!(
         " tab pane · ↑↓ move · {}{} give work",
-        enter_hint(can_type),
+        enter,
         km.key(ActionId::GiveWork).label()
     )
 }
@@ -276,16 +276,11 @@ fn card_dialog_keys(m: &UiModel, d: &crate::card_dialog::CardDialog) -> String {
     )
 }
 
-/// The agent pane's keys for what it shows: a running agent's terminal, a stopped
-/// agent's line or a team or role's summary.
+/// The agent pane's keys for what it shows: a running agent's terminal, a stopped or
+/// errored agent's line (Duo included) or a team or role's summary.
 fn agent_keys(m: &UiModel) -> String {
     match m.selected_agent() {
         Some(a) if m.view(a).status.state.is_running() => AGENT_KEYS.to_owned(),
-        // A stopped or errored agent can resume (UI §4.13); Duo cannot.
-        Some(a) if !m.org.is_duo(a) => match m.keymap.key(ActionId::Resume).label() {
-            key if key.is_empty() => AGENT_KEYS_STOPPED.to_owned(),
-            key => format!("{AGENT_KEYS_STOPPED} · {key} resume"),
-        },
         Some(_) => AGENT_KEYS_STOPPED.to_owned(),
         None => SUMMARY_KEYS.to_owned(),
     }

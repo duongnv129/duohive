@@ -522,6 +522,10 @@ async fn sync_live(
     if let Some(c) = live.typing_change(m) {
         send(commands, c).await?;
     }
+    // What an engine answer asked for, such as the start of an agent with no sessions.
+    for c in m.take_commands() {
+        send(commands, c).await?;
+    }
     Ok(dirty)
 }
 

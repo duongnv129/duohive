@@ -22,7 +22,7 @@ expression: "render_lines(&help_model(), &ctx(), 80, 24).join(\"\\n\")"
 │Org pane                                                                      │
 │  ↑↓         move                                                             │
 │  ←→         fold / unfold                                                    │
-│  enter      type to agent                                                    │
+│  enter      type · start / resume                                            │
 │  space      give work                                                        │
 │↓ more · PgUp/PgDn scroll                                                     │
 └──────────────────────────────────────────────────────────────────────────────┘

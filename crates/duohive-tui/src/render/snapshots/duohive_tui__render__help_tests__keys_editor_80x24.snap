@@ -7,7 +7,7 @@ expression: "render_lines(&editor_model(), &ctx(), 80, 24).join(\"\\n\")"
 ┃ │                                                                          │ │
 ┃ │  Action                  Key                                             │ │
 ┃ │▌ Give work               space                                           │ │
-┃▌│  Start / stop            s                                               │ │
+┃▌│  Stop                    s                                               │ │
 ┃ │  Resume                  r                                               │ │
 ┃ │  New                     n                                               │ │
 ┃ │  Edit                    e                                               │ │

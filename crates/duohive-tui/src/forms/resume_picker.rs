@@ -32,14 +32,16 @@ pub struct ResumePicker {
     pub sessions: Vec<SessionInfo>,
     /// The search box.
     pub search: String,
-    /// The highlighted row of [`Self::visible`].
+    /// The highlighted row of [`Self::visible`], when the highlight is not on `＋ New session`.
     pub cursor: usize,
+    /// Whether the highlight is on the pinned `＋ New session` row above the list.
+    pub at_new: bool,
     /// While the confirmation is up: the row it asks about.
     pub confirm: Option<usize>,
 }
 
 impl ResumePicker {
-    /// A picker over `sessions`, on the newest.
+    /// A picker over `sessions`, on `＋ New session`.
     pub fn new(
         agent: AgentName,
         cli_label: String,
@@ -53,6 +55,7 @@ impl ResumePicker {
             sessions,
             search: String::new(),
             cursor: 0,
+            at_new: true,
             confirm: None,
         }
     }
@@ -71,17 +74,25 @@ impl ResumePicker {
             .collect()
     }
 
-    /// `1 of 36`; `0 of 0` when nothing matches.
+    /// The sessions the search keeps, counted: `36 sessions`, `1 session`, `0 sessions`.
+    /// The pinned `＋ New session` row is not counted.
     pub fn count_label(&self) -> String {
-        let total = self.visible().len();
-        if total == 0 {
-            return "0 of 0".to_owned();
+        match self.visible().len() {
+            1 => "1 session".to_owned(),
+            n => format!("{n} sessions"),
         }
-        format!("{} of {total}", self.cursor.min(total - 1) + 1)
     }
 
-    /// The highlighted session.
+    /// Whether the highlight is on `＋ New session`.
+    pub fn on_new(&self) -> bool {
+        self.at_new
+    }
+
+    /// The highlighted session; `None` on `＋ New session`.
     pub fn selected(&self) -> Option<&SessionInfo> {
+        if self.at_new {
+            return None;
+        }
         self.visible().get(self.cursor).copied()
     }
 
@@ -95,23 +106,45 @@ impl ResumePicker {
         now_ms.saturating_sub(s.updated_ms) < RECENT_MS
     }
 
-    /// Moves the highlight one row, staying in the list.
+    /// Moves the highlight one row: `＋ New session` sits above the first session, and the
+    /// highlight stays in that list.
     pub fn step(&mut self, down: bool) {
-        self.cursor = if down {
-            (self.cursor + 1).min(self.visible().len().saturating_sub(1))
-        } else {
-            self.cursor.saturating_sub(1)
-        };
+        let last = self.visible().len().saturating_sub(1);
+        if down {
+            if self.at_new && !self.visible().is_empty() {
+                self.at_new = false;
+                self.cursor = 0;
+            } else if !self.at_new {
+                self.cursor = (self.cursor + 1).min(last);
+            }
+        } else if !self.at_new {
+            if self.cursor == 0 {
+                self.at_new = true;
+            } else {
+                self.cursor -= 1;
+            }
+        }
     }
 
-    /// Moves the highlight a page.
+    /// Moves the highlight a page; paging up from the first rows returns to `＋ New session`.
     pub fn page(&mut self, down: bool) {
         let last = self.visible().len().saturating_sub(1);
-        self.cursor = if down {
-            (self.cursor + PAGE_ROWS).min(last)
-        } else {
-            self.cursor.saturating_sub(PAGE_ROWS)
-        };
+        if down {
+            if self.visible().is_empty() {
+                return;
+            }
+            self.cursor = if self.at_new {
+                0
+            } else {
+                (self.cursor + PAGE_ROWS).min(last)
+            };
+            self.at_new = false;
+        } else if !self.at_new {
+            if self.cursor == 0 {
+                self.at_new = true;
+            }
+            self.cursor = self.cursor.saturating_sub(PAGE_ROWS);
+        }
     }
 
     /// A character typed in the search box.
@@ -120,19 +153,26 @@ impl ResumePicker {
             return;
         }
         self.search.push(c);
-        self.cursor = 0;
+        self.on_first_match();
     }
 
     /// Backspace in the search box.
     pub fn backspace(&mut self) {
         self.search.pop();
-        self.cursor = 0;
+        self.on_first_match();
     }
 
     /// Empties the search box.
     pub fn clear_search(&mut self) {
         self.search.clear();
+        self.on_first_match();
+    }
+
+    /// After the search changes: the highlight goes to the first match, or to `＋ New session`
+    /// when nothing matches.
+    fn on_first_match(&mut self) {
         self.cursor = 0;
+        self.at_new = self.visible().is_empty();
     }
 }
 
@@ -233,11 +273,11 @@ mod tests {
     #[test]
     fn search_filters_by_title_and_branch_and_updates_the_count() {
         let mut p = picker(three_sessions());
-        assert_eq!(p.count_label(), "1 of 3");
+        assert_eq!(p.count_label(), "3 sessions");
         type_str(&mut p, "WEBHOOK");
         let titles: Vec<_> = p.visible().iter().map(|s| s.title.as_str()).collect();
         assert_eq!(titles, ["Flaky webhook test"]);
-        assert_eq!(p.count_label(), "1 of 1");
+        assert_eq!(p.count_label(), "1 session");
         p.clear_search();
         // A branch match.
         type_str(&mut p, "main");
@@ -245,10 +285,10 @@ mod tests {
         p.clear_search();
         // Title and branch both match one entry once; two entries match "payout".
         type_str(&mut p, "payout");
-        assert_eq!(p.count_label(), "1 of 2");
+        assert_eq!(p.count_label(), "2 sessions");
         p.clear_search();
         type_str(&mut p, "zzz");
-        assert_eq!(p.count_label(), "0 of 0");
+        assert_eq!(p.count_label(), "0 sessions");
     }
 
     #[test]
@@ -333,11 +373,62 @@ mod tests {
     #[test]
     fn cursor_clamps_and_pages() {
         let mut p = picker(three_sessions());
-        p.step(false);
-        assert_eq!(p.cursor, 0);
-        p.page(true);
+        p.step(true);
+        p.step(true);
+        p.step(true);
+        p.step(true);
         assert_eq!(p.cursor, 2);
         p.page(false);
         assert_eq!(p.cursor, 0);
+        assert!(!p.on_new());
+        p.page(true);
+        assert_eq!(p.cursor, 2);
+    }
+
+    #[test]
+    fn picker_opens_on_new_session() {
+        let p = picker(three_sessions());
+        assert!(p.on_new());
+        assert_eq!(p.selected(), None);
+    }
+
+    #[test]
+    fn down_leaves_new_and_up_returns() {
+        let mut p = picker(three_sessions());
+        p.step(true);
+        assert!(!p.on_new());
+        assert_eq!(
+            p.selected().map(|s| s.title.as_str()),
+            Some("Retry loop for failed payouts")
+        );
+        p.step(false);
+        assert!(p.on_new());
+        p.step(false);
+        assert!(p.on_new());
+    }
+
+    #[test]
+    fn typing_moves_off_new_to_first_match() {
+        let mut p = picker(three_sessions());
+        p.type_char('f');
+        assert!(!p.on_new());
+        assert!(p.selected().is_some());
+        p.clear_search();
+        type_str(&mut p, "zzz");
+        assert!(p.on_new());
+        assert_eq!(p.selected(), None);
+        assert_eq!(p.count_label(), "0 sessions");
+        p.clear_search();
+        assert_eq!(p.visible().len(), 3);
+    }
+
+    #[test]
+    fn a_picker_with_no_sessions_stays_on_new() {
+        let mut p = picker(Vec::new());
+        assert!(p.on_new());
+        p.step(true);
+        p.page(true);
+        assert!(p.on_new());
+        assert_eq!(p.count_label(), "0 sessions");
     }
 }

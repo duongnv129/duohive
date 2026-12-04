@@ -1435,12 +1435,12 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
   - A session with no title, prompt or command shows `(untitled)`.
   - A click on a row does what `enter` does; the wheel moves the highlight; while searching, the hint reads `esc clear search`.
   - The 5-minute confirmation is titled `Resume session?`; **Cancel** returns to the picker with its search and cursor intact.
-  - A listing that arrives while another dialog, a right-click menu or the first-run wizard is open, or for an agent that no longer exists, is dropped, so a late answer never steals focus.
+  - A listing that arrives while another dialog, a right-click menu or the first-run wizard is open, while you are Typing into an agent, or for an agent that no longer exists, is dropped, so a late answer never steals focus.
     A second listing while the picker is open is dropped too.
   - `Couldn't read <CLI>'s sessions: <reason>` is a footer note in `status.error`; the picker still opens, with `＋ New session` only, so a broken session store never stops you starting the agent.
   - While the sessions are being read, `enter` (or `r`) sets the footer note `reading <CLI>'s sessions…`; the picker opening, the new session starting or the `Couldn't read …` note replaces it, and the next action clears it.
     The keys are never locked out while it shows.
-  - If a `settings.toml` from v1 already binds `r` to another action, that binding wins: Resume has no key until it is rebound (its footer hint, key-map row and menu key are then empty), and the Keys screen says `resume: r is taken by <action> · rebind it in Keys`.
+  - If a `settings.toml` from v1 already binds `r` to another action, that binding wins: Resume has no key until it is rebound (its key-map row is then empty; `enter` and the menu's `Start…` row still work), and the Keys screen says `resume: r is taken by <action> · rebind it in Keys`.
     A saved `resume = "…"` is always honoured.
 - **Empty:** the picker is not shown; `enter` starts a new session at once.
   **Unreadable** (an untested Claude Code session format, or `opencode session list` failing): `Couldn't read <CLI>'s sessions: <reason>` in `status.error`, and the picker opens with `＋ New session` only.

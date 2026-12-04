@@ -6,10 +6,10 @@ expression: "render_lines(&help_model(), &ctx(), 100, 30).join(\"\\n\")"
 │Everywhere                       Org pane                         Agent pane                      │
 │  tab       next pane/field        ↑↓    move                       enter      start typing       │
 │  shift+tab previous pane          ←→    fold / unfold              ctrl+q     stop typing        │
-│  ?         this help              enter type to agent              z          zoom / restore     │
+│  ?         this help              enter type · start / resume      z          zoom / restore     │
 │  ,         settings               space give work                  space      give work          │
-│  w         worktrees              s     start / stop               PgUp/Dn    scroll back        │
-│  f         filter tree by stat    r     resume                                                   │
+│  w         worktrees              s     stop                       PgUp/Dn    scroll back        │
+│  f         filter tree by stat    r     start / resume                                           │
 │  esc       back one level         n     new here…                Chat (Duo)                      │
 │  q         quit (agents run on    e     edit (Duo: Edit org)       enter      send               │
 │  ctrl+c    quit if not typing     m     move to…                   alt+enter  new line           │

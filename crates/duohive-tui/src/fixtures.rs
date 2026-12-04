@@ -497,9 +497,20 @@ pub fn resume_model(sessions: Vec<SessionInfo>) -> (UiModel, AgentName) {
     m.agents
         .insert(agent.clone(), view(status(AgentState::Stopped, mins(30))));
     m.selected = NodeKey::Agent(agent.clone());
-    m.apply(Event::SessionsListed {
-        agent: agent.clone(),
-        sessions,
-    });
+    if sessions.is_empty() {
+        // The engine's empty answer starts the agent and opens no picker (UI §4.13).
+        let picker = crate::forms::ResumePicker::new(
+            agent.clone(),
+            "Claude Code".to_owned(),
+            "its directory".to_owned(),
+            sessions,
+        );
+        m.dialog = Some(crate::model::Dialog::Resume(Box::new(picker)));
+    } else {
+        m.apply(Event::SessionsListed {
+            agent: agent.clone(),
+            sessions,
+        });
+    }
     (m, agent)
 }

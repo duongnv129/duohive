@@ -87,7 +87,7 @@ fn stopped_agent_shows_give_work_hint() {
     m.selected = NodeKey::Agent(n("pay-qa"));
     let text = render_lines(&m, &ctx(), 120, 36).join("\n");
     assert!(
-        text.contains("│   ○ stopped · space to give work"),
+        text.contains("│   ○ stopped · enter to start · space to give work"),
         "{text}"
     );
     assert!(!text.contains("s to start"));

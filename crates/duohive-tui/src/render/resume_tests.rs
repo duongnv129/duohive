@@ -25,15 +25,63 @@ fn text(m: &UiModel, w: u16, h: u16) -> String {
 fn entries_show_title_age_branch_size_newest_first() {
     let (m, _) = resume_model(three_sessions());
     let t = text(&m, 120, 36);
-    assert!(t.contains("Resume pay-qa (1 of 3)"), "{t}");
+    assert!(t.contains("Start pay-qa · 3 sessions"), "{t}");
     assert!(t.contains("⌕ Search…"));
     assert!(t.contains("3 minutes ago · fix/payout-retry · 4.2MB · may be open elsewhere"));
     assert!(t.contains("1 day ago · main · 7.2MB"));
     assert!(t.contains("2 days ago · fix/webhook-flake · 610KB"));
     let pos = |s: &str| t.find(s).unwrap();
     assert!(pos("Retry loop") < pos("Payout ledger") && pos("Payout ledger") < pos("Flaky"));
-    assert!(t.contains("▌ Retry loop for failed payouts"));
-    assert!(t.contains("enter resume · type to search · ↑↓ move · esc cancel"));
+    assert!(t.contains("enter start · type to search · ↑↓ move · esc cancel"));
+}
+
+#[test]
+fn new_session_is_pinned_first_and_highlighted_on_open() {
+    let (m, _) = resume_model(three_sessions());
+    let t = text(&m, 120, 36);
+    assert!(t.contains("▌ ＋") && t.contains("New session"), "{t}");
+    assert!(
+        t.contains("A fresh session with no task; the agent waits, idle"),
+        "{t}"
+    );
+    assert!(t.find("New session").unwrap() < t.find("Retry loop").unwrap());
+    assert!(!t.contains("▌ Retry loop"), "{t}");
+}
+
+#[test]
+fn the_hint_says_resume_when_a_session_is_highlighted() {
+    let (mut m, _) = resume_model(three_sessions());
+    if let Some(crate::model::Dialog::Resume(p)) = &mut m.dialog {
+        p.step(true);
+    }
+    let t = text(&m, 120, 36);
+    assert!(t.contains("▌ Retry loop for failed payouts"), "{t}");
+    assert!(!t.contains("▌ ＋"), "{t}");
+    assert!(
+        t.contains("enter resume · type to search · ↑↓ move · esc cancel"),
+        "{t}"
+    );
+}
+
+#[test]
+fn no_match_keeps_new_and_says_so_under_it() {
+    let (mut m, _) = resume_model(three_sessions());
+    for c in "zzz".chars() {
+        if let Some(crate::model::Dialog::Resume(p)) = &mut m.dialog {
+            p.type_char(c);
+        }
+    }
+    let t = text(&m, 120, 36);
+    assert!(t.contains("Start pay-qa · 0 sessions"), "{t}");
+    assert!(t.contains("▌ ＋") && t.contains("New session"), "{t}");
+    assert!(
+        t.find("New session").unwrap() < t.find("No sessions match").unwrap(),
+        "{t}"
+    );
+    assert!(
+        t.contains("enter start · type to search · ↑↓ move · esc clear search"),
+        "{t}"
+    );
 }
 
 #[test]
@@ -76,21 +124,20 @@ fn search_filters_and_the_count_follows() {
         }
     }
     let t = text(&m, 120, 36);
-    assert!(t.contains("Resume pay-qa (1 of 1)"), "{t}");
+    assert!(t.contains("Start pay-qa · 1 session"), "{t}");
     assert!(t.contains("⌕ webhook"));
+    assert!(t.contains("New session"), "{t}");
     assert!(!t.contains("Payout ledger"));
 }
 
 #[test]
-fn empty_shows_no_cli_sessions_for_dir() {
+fn a_picker_with_no_sessions_shows_new_only() {
     let (m, _) = resume_model(Vec::new());
     let t = text(&m, 120, 36);
-    let line = t
-        .lines()
-        .find(|l| l.contains("No Claude Code sessions for"))
-        .unwrap();
-    assert!(line.contains("No Claude Code sessions for "), "{t}");
-    assert!(t.contains("esc close"));
+    assert!(t.contains("Start pay-qa · 0 sessions"), "{t}");
+    assert!(t.contains("▌ ＋") && t.contains("New session"), "{t}");
+    assert!(!t.contains("No sessions match"), "{t}");
+    assert!(t.contains("enter start · type to search"), "{t}");
 }
 
 #[test]
@@ -150,6 +197,7 @@ fn a_long_list_scrolls_with_more_at_the_foot() {
     let t = text(&m, 80, 24);
     assert!(t.contains("↓ more"), "{t}");
     if let Some(crate::model::Dialog::Resume(p)) = &mut m.dialog {
+        p.at_new = false;
         p.cursor = 29;
     }
     let t = text(&m, 80, 24);
@@ -168,6 +216,18 @@ fn snapshots() {
     }
     let (empty, _) = resume_model(Vec::new());
     insta::assert_snapshot!("resume_empty_80x24", text(&empty, 80, 24));
+    let (mut on_session, _) = resume_model(three_sessions());
+    if let Some(crate::model::Dialog::Resume(p)) = &mut on_session.dialog {
+        p.step(true);
+    }
+    insta::assert_snapshot!("resume_on_session_80x24", text(&on_session, 80, 24));
+    let (mut no_match, _) = resume_model(three_sessions());
+    for c in "zzz".chars() {
+        if let Some(crate::model::Dialog::Resume(p)) = &mut no_match.dialog {
+            p.type_char(c);
+        }
+    }
+    insta::assert_snapshot!("resume_no_match_80x24", text(&no_match, 80, 24));
 }
 
 #[test]

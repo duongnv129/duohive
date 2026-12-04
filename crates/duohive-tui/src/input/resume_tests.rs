@@ -75,7 +75,7 @@ fn r_on_running_agent_says_stop_it_first() {
 #[test]
 fn running_note_default_is_still_s() {
     let (mut m, _) = selected(AgentState::Working);
-    super::resume(&mut m);
+    super::resume::start_or_resume(&mut m);
     assert_eq!(
         m.footer_note.as_deref(),
         Some("pay-qa is running · stop it first (s)")
@@ -104,7 +104,7 @@ fn running_note_without_a_stop_key_has_no_hint() {
     assert_eq!(m.keymap.rebind(ActionId::Resume, s), Ok(()));
     m.keymap.reset(ActionId::StartStop);
     assert_eq!(m.keymap.key(ActionId::StartStop).label(), "");
-    super::resume(&mut m);
+    super::resume::start_or_resume(&mut m);
     assert_eq!(
         m.footer_note.as_deref(),
         Some("pay-qa is running · stop it first")
@@ -112,7 +112,7 @@ fn running_note_without_a_stop_key_has_no_hint() {
 }
 
 #[test]
-fn r_on_team_or_role_does_nothing() {
+fn r_on_a_team_or_role_does_nothing() {
     let (mut m, _) = selected(AgentState::Stopped);
     let nodes = [
         NodeKey::Team(duohive_core::names::NodeName::parse("Payments").unwrap()),
@@ -120,7 +120,6 @@ fn r_on_team_or_role_does_nothing() {
             team: Some(duohive_core::names::NodeName::parse("Payments").unwrap()),
             role: duohive_core::names::NodeName::parse("QA").unwrap(),
         }),
-        NodeKey::Duo,
     ];
     for node in nodes {
         m.selected = node.clone();
@@ -199,7 +198,7 @@ fn r_in_agent_pane_typing_goes_to_the_agent() {
 }
 
 #[test]
-fn r_in_agent_pane_with_a_team_role_or_duo_selected_does_nothing() {
+fn r_in_agent_pane_with_a_team_or_role_selected_does_nothing() {
     let (mut m, _) = in_agent_pane(AgentState::Stopped);
     let name = |s| duohive_core::names::NodeName::parse(s).unwrap();
     for node in [
@@ -208,7 +207,6 @@ fn r_in_agent_pane_with_a_team_role_or_duo_selected_does_nothing() {
             team: Some(name("Payments")),
             role: name("QA"),
         }),
-        NodeKey::Duo,
     ] {
         m.selected = node.clone();
         m.footer_note = None;
@@ -267,7 +265,7 @@ fn reading_note_does_not_stick_after_the_picker_opens() {
     press(&mut m, key('r'));
     m.apply(duohive_core::event::Event::SessionsListed {
         agent,
-        sessions: Vec::new(),
+        sessions: crate::fixtures::three_sessions(),
     });
     assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
     assert_eq!(m.footer_note, None);
@@ -326,7 +324,7 @@ fn unbound_resume_is_not_advertised() {
     let footer = render_lines(&m, &ctx(), 120, 36);
     let last = footer.last().cloned().unwrap_or_default();
     assert!(!last.contains("resume"), "{last}");
-    // The node menu shows no key; the row still works by mouse.
+    // The node menu shows `enter`, which does not depend on `r`; the row works by mouse.
     let menu = super::menu::build(
         &m,
         NodeKey::Agent(agent.clone()),
@@ -337,20 +335,21 @@ fn unbound_resume_is_not_advertised() {
         .iter()
         .position(|r| r.action == ActionId::Resume)
         .expect("resume row");
-    assert_eq!(menu.rows[at].key, "");
+    assert_eq!(menu.rows[at].key, "enter");
     m.menu = Some(menu);
     assert_eq!(super::menu::choose(&mut m, at), list(&agent));
 }
 
 #[test]
-fn bound_resume_is_advertised_in_the_agent_footer() {
+fn the_agent_footer_says_enter_start_and_no_longer_r_resume() {
     let (mut m, _) = selected(AgentState::Stopped);
     m.focus.pane = Pane::Agent;
     let last = render_lines(&m, &ctx(), 120, 36)
         .last()
         .cloned()
         .unwrap_or_default();
-    assert!(last.contains("r resume"), "{last}");
+    assert!(last.contains("enter start"), "{last}");
+    assert!(!last.contains("r resume"), "{last}");
 }
 
 #[test]
@@ -368,6 +367,172 @@ fn no_collision_leaves_defaults_unchanged() {
     assert!(m.keys_notices.is_empty(), "{:?}", m.keys_notices);
     assert_eq!(m.keymap.key(ActionId::Resume).label(), "r");
     assert_eq!(press(&mut m, key('r')), list(&agent));
+}
+
+// ---- The engine's answers start or open (ESR-D4) ----
+
+fn listed(
+    agent: &AgentName,
+    sessions: Vec<duohive_core::session_catalog::SessionInfo>,
+) -> duohive_core::event::Event {
+    duohive_core::event::Event::SessionsListed {
+        agent: agent.clone(),
+        sessions,
+    }
+}
+
+fn start(agent: &AgentName) -> Vec<duohive_core::command::Command> {
+    vec![Command::StartAgent {
+        agent: agent.clone(),
+    }]
+}
+
+#[test]
+fn no_sessions_starts_without_a_picker() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    press(&mut m, key('r'));
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    assert_eq!(m.dialog, None);
+    assert_eq!(m.footer_note, None);
+    assert_eq!(m.take_commands(), []);
+}
+
+#[test]
+fn sessions_open_the_picker_on_new() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, crate::fixtures::three_sessions()));
+    let Some(Dialog::Resume(p)) = &m.dialog else {
+        panic!("no picker: {:?}", m.dialog);
+    };
+    assert!(p.on_new());
+    assert_eq!(m.take_commands(), []);
+}
+
+#[test]
+fn unreadable_opens_new_only_with_the_note() {
+    let (mut m, agent) = selected(AgentState::Errored);
+    m.apply(duohive_core::event::Event::SessionsUnreadable {
+        agent,
+        reason: "disk gone".to_owned(),
+    });
+    let Some(Dialog::Resume(p)) = &m.dialog else {
+        panic!("no picker: {:?}", m.dialog);
+    };
+    assert!(p.on_new() && p.sessions.is_empty());
+    assert_eq!(
+        m.error_note.as_deref(),
+        Some("Couldn't read Claude Code's sessions: disk gone")
+    );
+    assert_eq!(m.take_commands(), []);
+}
+
+#[test]
+fn a_second_empty_answer_does_not_start_twice() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn a_refusal_clears_the_queued_start() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    m.apply(duohive_core::event::Event::CommandRejected {
+        reason: "pay-qa is getting a worktree ready".to_owned(),
+    });
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn a_status_event_clears_the_queued_start() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    m.apply(duohive_core::event::Event::AgentStatusChanged {
+        agent: agent.clone(),
+        status: status(AgentState::Stopped, mins(0)),
+    });
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn dropped_answers_start_nothing() {
+    let answer = |m: &mut UiModel, agent: &AgentName| {
+        m.apply(listed(agent, Vec::new()));
+        m.apply(duohive_core::event::Event::SessionsUnreadable {
+            agent: agent.clone(),
+            reason: "x".to_owned(),
+        });
+    };
+    // Another dialog is open.
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.dialog = Some(Dialog::Worktrees(WorktreeList::default()));
+    answer(&mut m, &agent);
+    assert_eq!(
+        (
+            m.take_commands(),
+            matches!(m.dialog, Some(Dialog::Worktrees(_)))
+        ),
+        (vec![], true)
+    );
+    // A menu is open.
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.menu = Some(super::menu::build(
+        &m,
+        NodeKey::Agent(agent.clone()),
+        ratatui::layout::Position::new(0, 0),
+    ));
+    answer(&mut m, &agent);
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+    // The first-run wizard is open.
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.wizard = Some(crate::first_run::FirstRun::replace(Vec::new(), None));
+    answer(&mut m, &agent);
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+    // The agent is gone.
+    let (mut m, _) = selected(AgentState::Stopped);
+    answer(&mut m, &n("ghost"));
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+    // The agent is already running.
+    let (mut m, agent) = selected(AgentState::Working);
+    answer(&mut m, &agent);
+    assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
+}
+
+#[test]
+fn a_refusal_while_the_wizard_is_open_still_clears_the_queued_start() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    m.wizard = Some(crate::first_run::FirstRun::replace(Vec::new(), None));
+    m.apply(duohive_core::event::Event::CommandRejected {
+        reason: "the directory is missing".to_owned(),
+    });
+    m.wizard = None;
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn an_answer_while_you_type_into_another_agent_is_dropped() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.live_agent = Some(n("auth-service"));
+    m.focus.pane = Pane::Agent;
+    m.focus.agent_mode = crate::focus::AgentMode::Typing;
+    assert!(m.typing());
+    m.apply(listed(&agent, crate::fixtures::three_sessions()));
+    m.apply(listed(&agent, Vec::new()));
+    m.apply(duohive_core::event::Event::SessionsUnreadable {
+        agent,
+        reason: "x".to_owned(),
+    });
+    assert_eq!((m.dialog.is_none(), m.take_commands()), (true, vec![]));
+    assert!(m.typing());
 }
 
 // ---- The picker (UI §4.13) ----
@@ -423,7 +588,7 @@ mod picker {
         let (m, agent) = resume_model(three_sessions());
         let p = picker(&m);
         assert_eq!(p.agent, agent);
-        assert_eq!(p.cursor, 0);
+        assert!(p.on_new());
         assert_eq!(p.cli_label, "Claude Code");
         assert_eq!(p.sessions.len(), 3);
     }
@@ -468,7 +633,7 @@ mod picker {
     }
 
     #[test]
-    fn unreadable_is_a_footer_note_and_no_dialog() {
+    fn unreadable_is_a_footer_note_and_the_picker_offers_new_only() {
         let (mut m, agent) = resume_model(Vec::new());
         m.dialog = None;
         let before = m.agents.clone();
@@ -476,7 +641,7 @@ mod picker {
             agent,
             reason: "boom".to_owned(),
         });
-        assert_eq!(m.dialog, None);
+        assert!(picker(&m).on_new() && picker(&m).sessions.is_empty());
         assert_eq!(
             m.footer_note.as_deref(),
             Some("Couldn't read Claude Code's sessions: boom")
@@ -487,6 +652,7 @@ mod picker {
     #[test]
     fn enter_sends_resume_session() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         press_key(&mut m, code(KeyCode::Down));
         let out = press_key(&mut m, code(KeyCode::Enter));
         assert_eq!(out, [resume_cmd("Payout ledger migration")]);
@@ -527,6 +693,7 @@ mod picker {
         sessions[1].in_use_by = Some(n("squad-2"));
         let (mut m, _) = resume_model(sessions);
         press_key(&mut m, code(KeyCode::Down));
+        press_key(&mut m, code(KeyCode::Down));
         let out = press_key(&mut m, code(KeyCode::Enter));
         assert_eq!(out, []);
         assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
@@ -539,6 +706,7 @@ mod picker {
     #[test]
     fn enter_on_recent_asks_with_cancel_focused() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         let out = press_key(&mut m, code(KeyCode::Enter));
         assert_eq!(out, []);
         let Some(Dialog::Confirm(c)) = &m.dialog else {
@@ -577,6 +745,7 @@ mod picker {
     #[test]
     fn y_on_the_confirmation_resumes() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         press_key(&mut m, code(KeyCode::Enter));
         let out = press_key(&mut m, code(KeyCode::Char('y')));
         assert_eq!(out, [resume_cmd("Retry loop for failed payouts")]);
@@ -603,6 +772,7 @@ mod picker {
     #[test]
     fn click_confirm_buttons() {
         let (mut m, _) = resume_model(three_sessions());
+        press_key(&mut m, code(KeyCode::Down));
         press_key(&mut m, code(KeyCode::Enter));
         let screen = Rect::new(0, 0, 120, 36);
         let (x, y) = cell_of(&m, screen, "[ n Cancel ]");
@@ -627,25 +797,61 @@ mod picker {
         let (mut m, _) = resume_model(three_sessions());
         let wheel = |kind: MouseEventKind| -> MouseEvent { mouse(kind, 60, 18) };
         on_mouse(&mut m, wheel(MouseEventKind::ScrollDown));
+        assert_eq!((picker(&m).on_new(), picker(&m).cursor), (false, 0));
+        on_mouse(&mut m, wheel(MouseEventKind::ScrollDown));
         assert_eq!(picker(&m).cursor, 1);
         on_mouse(&mut m, wheel(MouseEventKind::ScrollUp));
-        assert_eq!(picker(&m).cursor, 0);
+        on_mouse(&mut m, wheel(MouseEventKind::ScrollUp));
+        assert!(picker(&m).on_new());
     }
 
     #[test]
     fn empty_list_opens_and_esc_closes() {
         let (mut m, _) = resume_model(Vec::new());
         assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
-        assert_eq!(press_key(&mut m, code(KeyCode::Enter)), []);
-        assert!(matches!(m.dialog, Some(Dialog::Resume(_))));
         press_key(&mut m, code(KeyCode::Esc));
         assert_eq!(m.dialog, None);
+    }
+
+    #[test]
+    fn enter_on_new_sends_start_agent() {
+        let (mut m, agent) = resume_model(three_sessions());
+        let out = press_key(&mut m, code(KeyCode::Enter));
+        assert_eq!(out, [UiEffect::Send(Command::StartAgent { agent })]);
+        assert_eq!(m.dialog, None);
+    }
+
+    #[test]
+    fn click_on_the_new_row_does_what_enter_does() {
+        let (mut m, agent) = resume_model(three_sessions());
+        let (x, y) = cell_of(&m, Rect::new(0, 0, 120, 36), "New session");
+        let out = on_mouse(&mut m, press(x, y));
+        assert_eq!(out, [UiEffect::Send(Command::StartAgent { agent })]);
+        assert_eq!(m.dialog, None);
+    }
+
+    #[test]
+    fn a_click_on_a_session_moves_off_new_and_resumes_it() {
+        let (mut m, _) = resume_model(three_sessions());
+        let (x, y) = cell_of(&m, Rect::new(0, 0, 120, 36), "Payout ledger migration");
+        let out = on_mouse(&mut m, press(x, y));
+        assert_eq!(out, [resume_cmd("Payout ledger migration")]);
+    }
+
+    #[test]
+    fn enter_after_searching_resumes_the_first_match_not_new() {
+        let (mut m, _) = resume_model(three_sessions());
+        type_str(&mut m, "ledger");
+        let out = press_key(&mut m, code(KeyCode::Enter));
+        assert_eq!(out, [resume_cmd("Payout ledger migration")]);
     }
 
     #[test]
     fn up_down_page_clamp() {
         let (mut m, _) = resume_model(three_sessions());
         press_key(&mut m, code(KeyCode::Up));
+        assert!(picker(&m).on_new());
+        press_key(&mut m, code(KeyCode::PageDown));
         assert_eq!(picker(&m).cursor, 0);
         press_key(&mut m, code(KeyCode::PageDown));
         assert_eq!(picker(&m).cursor, 2);
@@ -653,6 +859,8 @@ mod picker {
         assert_eq!(picker(&m).cursor, 2);
         press_key(&mut m, code(KeyCode::PageUp));
         assert_eq!(picker(&m).cursor, 0);
+        press_key(&mut m, code(KeyCode::PageUp));
+        assert!(picker(&m).on_new());
         let _ = Action::Up;
     }
 }

@@ -68,11 +68,11 @@ fn actions(node: &NodeKey) -> &'static [ActionId] {
         Delete, Edit, GiveWork, LastReply, Move, New, Resume, StartStop, Worktrees, Zoom,
     };
     match node {
-        NodeKey::Duo => &[Edit, New, Zoom, Worktrees, LastReply],
+        NodeKey::Duo => &[Resume, Edit, New, Zoom, Worktrees, LastReply],
         NodeKey::Team(_) => &[New, Edit, Move, Delete, Worktrees, LastReply],
         NodeKey::Role(_) => &[GiveWork, New, Edit, Move, Delete, Worktrees, LastReply],
         NodeKey::Agent(_) => &[
-            GiveWork, StartStop, Resume, Edit, New, Move, Delete, Zoom, Worktrees, LastReply,
+            GiveWork, Resume, StartStop, Edit, New, Move, Delete, Zoom, Worktrees, LastReply,
         ],
     }
 }
@@ -85,16 +85,9 @@ fn row(m: &UiModel, node: &NodeKey, action: ActionId) -> MenuRow {
     };
     let (label, disabled) = match action {
         ActionId::GiveWork => ("Give work", None),
-        ActionId::StartStop => (
-            if state == Some(AgentState::Stopped) {
-                "Start"
-            } else {
-                "Stop"
-            },
-            None,
-        ),
+        ActionId::StartStop => ("Stop", None),
         ActionId::Resume => (
-            "Resume…",
+            "Start…",
             state
                 .is_some_and(AgentState::is_running)
                 .then(|| "stop it first".to_owned()),
@@ -134,7 +127,12 @@ fn row(m: &UiModel, node: &NodeKey, action: ActionId) -> MenuRow {
     MenuRow {
         action,
         label: label.to_owned(),
-        key: m.keymap.key(action).label(),
+        // `enter` brings an agent up whatever `r` is bound to (UI §4.13).
+        key: if action == ActionId::Resume {
+            "enter".to_owned()
+        } else {
+            m.keymap.key(action).label()
+        },
         disabled,
     }
 }

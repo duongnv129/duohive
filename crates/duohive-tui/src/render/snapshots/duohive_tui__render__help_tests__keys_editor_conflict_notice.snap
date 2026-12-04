@@ -6,8 +6,8 @@ expression: "render_lines(&m, &ctx(), 80, 24).join(\"\\n\")"
 ┏━┌─ Key bindings ───────────────────────────────────────────────────────────┐─┐
 ┃ │                                                                          │ │
 ┃ │  Action                  Key                                             │ │
-┃ │▌ Give work               s is already Start / stop · rebind that first   │ │
-┃▌│  Start / stop            s                                               │ │
+┃ │▌ Give work               s is already Stop · rebind that first           │ │
+┃▌│  Stop                    s                                               │ │
 ┃ │  Resume                  r                                               │ │
 ┃ │  New                     n                                               │ │
 ┃ │  Edit                    e                                               │ │

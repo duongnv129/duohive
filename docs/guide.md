@@ -55,7 +55,7 @@ In the Duo pane, `@auth-service run the tests again` goes straight to that agent
 
 ### Continue an old session
 
-Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`r`**. Pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
+Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`enter`**. If the agent has no sessions to continue, it starts a new one at once and no picker appears. Otherwise pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
 
 ### Change the org
 
@@ -69,8 +69,8 @@ Ask Duo ("add a frontend agent to Payments") or use `n` new, `e` edit, `m` move.
 | `←` `→` | fold / unfold a team or role, or move to its parent / first child |
 | `ctrl+q` | stop typing and go back to the tree with the agent selected; when zoomed, focus stays on the agent pane because the tree is hidden |
 | `space` | give work to the selected agent |
-| `enter` | type into the selected agent |
-| `s` · `r` · `z` | start or stop · resume an old session · zoom |
+| `enter` | type into the selected agent; start or resume it when it is stopped |
+| `s` · `z` | stop · zoom |
 | `n` · `e` · `m` | new · edit · move |
 | `w` · `,` · `o` | worktrees · settings · open `org.toml` |
 | `?` · `q` | all keys · quit (agents keep running) |

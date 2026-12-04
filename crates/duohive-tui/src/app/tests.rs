@@ -376,14 +376,33 @@ async fn keys_send_commands_and_redraw() {
                 .await
                 .unwrap();
         }
-        h.input.send(key('s')).await.unwrap();
-        // Each move saved the selection first; the start follows.
+        h.input
+            .send(InputEvent::Key(KeyEvent::new(
+                KeyCode::Enter,
+                KeyModifiers::NONE,
+            )))
+            .await
+            .unwrap();
+        // Each move saved the selection first; the sessions are asked for next.
         for _ in 0..3 {
             assert!(matches!(
                 h.commands.recv().await,
                 Some(Command::SaveViewState(_))
             ));
         }
+        assert_eq!(
+            h.commands.recv().await,
+            Some(Command::ListSessions {
+                agent: n("auth-service")
+            })
+        );
+        // No sessions to pick from: the answer starts the agent, sent by the app loop.
+        h.events
+            .send(Event::SessionsListed {
+                agent: n("auth-service"),
+                sessions: Vec::new(),
+            })
+            .unwrap();
         assert_eq!(
             h.commands.recv().await,
             Some(Command::StartAgent {

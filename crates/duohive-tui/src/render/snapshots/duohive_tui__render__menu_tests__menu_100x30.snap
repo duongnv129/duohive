@@ -5,13 +5,13 @@ expression: text
  DuoHive   6 agents · ● 0 working · ◆ 0 need you · ? help                                           
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ pay-qa · Claude ──────────────────────────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
-┃ ▾ Payments ─────────────────────────────────── ┃│   ○ stopped · space to give work               │
-┃   ▾ Backend                                    ┃│                                                │
+┃ ▾ Payments ─────────────────────────────────── ┃│   ○ stopped · enter to start · space to give   │
+┃   ▾ Backend                                    ┃│work                                            │
 ┃    ○ auth-service   1d                         ┃│                                                │
 ┃    ○ billing-api  ┌─ pay-qa ──────────┐        ┃│                                                │
 ┃   ▾ QA            │ Give work   space │        ┃│                                                │
-┃▌   ○ pay-qa       │ Start       s     │        ┃│                                                │
-┃ ▾ Generalist ─────│ Resume…     r     │─────── ┃│                                                │
+┃▌   ○ pay-qa       │ Start…      enter │        ┃│                                                │
+┃ ▾ Generalist ─────│ Stop        s     │─────── ┃│                                                │
 ┃  ○ squad-1        │ Edit        e     │        ┃│                                                │
 ┃  ○ squad-2        │ New here…   n     │        ┃│                                                │
 ┃  ○ squad-3        │ Move to…    m     │        ┃│                                                │
@@ -31,4 +31,4 @@ expression: text
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- tab pane · ↑↓ move · space give work · s start/stop · n new · e edit · z zoom · ? help
+ tab pane · ↑↓ move · enter start · space give work · s stop · n new · e edit · z zoom · ? help
