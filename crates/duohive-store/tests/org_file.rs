@@ -307,7 +307,7 @@ fn an_unknown_colour_gives_the_td_text_with_its_line() {
     assert_eq!(err.line, Some(10), "{err:?}");
     assert_eq!(
         err.message,
-        "unknown colour \"tael\" · teal, violet, slate, orchid, rose, sand, ice or clay"
+        "unknown colour \"tael\" · teal, violet, slate, orchid, rose, moss, ice or clay"
     );
 }
 

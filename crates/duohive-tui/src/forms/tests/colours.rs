@@ -21,7 +21,7 @@ fn new_team_form_starts_on_the_next_free_colour() {
     assert_eq!(
         names,
         [
-            "teal", "violet", "slate", "orchid", "rose", "sand", "ice", "clay"
+            "teal", "violet", "slate", "orchid", "rose", "moss", "ice", "clay"
         ]
     );
 }
@@ -122,7 +122,7 @@ fn the_colour_row_shows_all_eight_names_in_two_lines_each_in_its_hue() {
         (0, "slate", TeamColour::Slate, true),
         (0, "orchid", TeamColour::Orchid, false),
         (1, "rose", TeamColour::Rose, false),
-        (1, "sand", TeamColour::Sand, false),
+        (1, "moss", TeamColour::Moss, false),
         (1, "ice", TeamColour::Ice, false),
         (1, "clay", TeamColour::Clay, false),
     ] {

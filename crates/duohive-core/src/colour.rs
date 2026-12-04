@@ -19,8 +19,8 @@ pub enum TeamColour {
     Orchid,
     /// Rose.
     Rose,
-    /// Sand.
-    Sand,
+    /// Moss.
+    Moss,
     /// Ice, a pale cyan.
     Ice,
     /// Clay.
@@ -38,7 +38,7 @@ impl fmt::Display for ColourError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "unknown colour \"{}\" · teal, violet, slate, orchid, rose, sand, ice or clay",
+            "unknown colour \"{}\" · teal, violet, slate, orchid, rose, moss, ice or clay",
             self.given
         )
     }
@@ -54,7 +54,7 @@ impl TeamColour {
         Self::Slate,
         Self::Orchid,
         Self::Rose,
-        Self::Sand,
+        Self::Moss,
         Self::Ice,
         Self::Clay,
     ];
@@ -67,7 +67,7 @@ impl TeamColour {
             Self::Slate => "slate",
             Self::Orchid => "orchid",
             Self::Rose => "rose",
-            Self::Sand => "sand",
+            Self::Moss => "moss",
             Self::Ice => "ice",
             Self::Clay => "clay",
         }
@@ -113,7 +113,7 @@ mod tests {
         let err = TeamColour::parse("tael").unwrap_err();
         assert_eq!(
             err.to_string(),
-            "unknown colour \"tael\" · teal, violet, slate, orchid, rose, sand, ice or clay"
+            "unknown colour \"tael\" · teal, violet, slate, orchid, rose, moss, ice or clay"
         );
         assert!(TeamColour::parse("Teal").is_err());
     }

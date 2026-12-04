@@ -6,7 +6,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
 
-**Goal:** `rose`, `sand`, `ice` and `clay` join `teal`, `violet`, `slate` and `orchid` as team colours.
+**Goal:** `rose`, `moss`, `ice` and `clay` join `teal`, `violet`, `slate` and `orchid` as team colours.
 
 **Architecture:** `TeamColour` gains four variants appended to `ALL`, so existing orgs keep their colours; the wrap moves from the fifth sibling to the ninth. The theme maps each new hue to a shade (`dark`, `light`) or to an existing hue's ANSI colour (`auto`). The form's Colour row takes two lines of four names, because eight radio entries do not fit the 72 to 80 column forms.
 
@@ -16,11 +16,12 @@
 
 [AGENTS.md](../../AGENTS.md) and [Phase 0's](phase-0-plan.md#global-constraints): `make check` before every commit; conventional commits, no `Co-Authored-By`, no trace of Claude or Anthropic, never push; no `unwrap`/`expect` outside tests; `duohive-core` does no I/O; test first.
 
-- hues, in `ALL` order: `teal`, `violet`, `slate`, `orchid`, `rose`, `sand`, `ice`, `clay`;
-- `dark` / `light`: rose #E8879F / #B0365A, sand #C8B98A / #7A6A2C, ice #9AD0EA / #2B6F95, clay #D08A62 / #9A4A24;
-- `auto`: rose → bright magenta, sand → `fg.muted`, ice → cyan, clay → magenta;
-- the unknown-colour error: `unknown colour "tael" · teal, violet, slate, orchid, rose, sand, ice or clay`;
-- name contrast on `bg` (dark, light): rose 7.54 / 5.71, sand 9.67 / 5.13, ice 11.30 / 5.28, clay 6.73 / 5.95.
+- hues, in `ALL` order: `teal`, `violet`, `slate`, `orchid`, `rose`, `moss`, `ice`, `clay`;
+- `dark` / `light`: rose #EDB6BD / #D31756, moss #95BF40 / #517915, ice #198DE6 / #1577C1, clay #B9785B / #834321;
+- `auto`: rose → 256-colour 168, moss → 106, ice → 74, clay → 130 (the older four keep their ANSI colours);
+- no two hues look alike: every pair on `dark` and `light` is at least ΔE 25 apart (CIE76 in L*a*b*), and no two share a colour under `auto`;
+- the unknown-colour error: `unknown colour "tael" · teal, violet, slate, orchid, rose, moss, ice or clay`;
+- name contrast on `bg` (dark, light): rose 10.80 / 5.00, moss 8.81 / 4.91, ice 5.38 / 4.53, clay 5.30 / 7.21.
 
 ## Review Focus
 
@@ -35,7 +36,7 @@
 
 **Files:** `crates/duohive-core/src/colour.rs`, `crates/duohive-core/src/engine/org_edit/tests/colours.rs`
 
-**Interfaces:** Produces `TeamColour::{Rose, Sand, Ice, Clay}`, `TeamColour::ALL: [TeamColour; 8]`; `next_free` and `at` wrap modulo `ALL.len()`.
+**Interfaces:** Produces `TeamColour::{Rose, Moss, Ice, Clay}`, `TeamColour::ALL: [TeamColour; 8]`; `next_free` and `at` wrap modulo `ALL.len()`.
 
 - [ ] Update the tests first: `parse_accepts_the_eight_names_and_refuses_others` (the new error text); `next_free_takes_the_first_unused_then_wraps` (all eight used gives `Teal`, nine used gives `Violet`); `colour_of_derives_from_position_when_unset` (the fifth sibling is `Rose`); serde round-trips `"clay"`. Run them: they fail.
 - [ ] Add the variants, extend `ALL` and the `name` match, and replace the literal `4` and the message text. Run `cargo test -p duohive-core`: pass.
@@ -47,7 +48,7 @@
 
 **Interfaces:** Consumes Task 1. `Palette::hue(TeamColour)` returns the Global Constraints value for each look; mono stays `Color::Reset`.
 
-- [ ] Extend `team_hues_meet_the_contrast_floor` with the eight ratios above (dark and light) and `auto_maps_hues_to_ansi` with the four `auto` mappings; `mono_has_no_colour` already runs over `ALL`. Run: fail.
+- [ ] Extend `team_hues_meet_the_contrast_floor` with the eight ratios above (dark and light), `auto_maps_hues_to_ansi` with the four `auto` mappings and add `no_two_hues_look_alike`; `mono_has_no_colour` already runs over `ALL`. Run: fail.
 - [ ] Extend the `dark` and `light` tables to eight entries and the `auto` match. Check `lowest_on_wash` and the typing-row tests still pass with the new hues in the loop (their lowest hue is still `teal`); if a figure moves, the spec's §6 row is wrong and is fixed with it.
 - [ ] `cargo test -p duohive-tui colour`: pass.
 
@@ -67,4 +68,4 @@
 
 - [ ] Redraw the §4.4.1 mock as two lines of radio marks; add the plan to `status.md` (v1.1) and an Unreleased changelog line. The guide never names the hues, so it is unchanged.
 - [ ] `make check` passes.
-- [ ] **TC.4, hand check (author):** open the New team form and an org of eight or more teams in `auto`, `dark` and `light`, and look at `sand` and `clay` beside the amber `status.attention` and the ivory Duo row, and at `rose` beside `status.error`.
+- [ ] **TC.4, hand check (author):** open the New team form and an org of eight or more teams in `auto`, `dark` and `light`, and look at `moss` beside the green `status.done`, `ice` beside the blue accent and `rose` beside `status.error`.

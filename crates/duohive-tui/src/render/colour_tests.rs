@@ -14,6 +14,9 @@ use crate::theme::palette_for;
 
 const THEMES: [Theme; 3] = [Theme::Auto, Theme::Dark, Theme::Light];
 
+/// The least CIE76 distance between two team hues on `dark` or `light` (UI §2.3).
+const MIN_HUE_DELTA_E: f64 = 25.0;
+
 fn ctx_for(theme: Theme) -> RenderCtx {
     RenderCtx {
         palette: palette_for(theme, false),
@@ -197,8 +200,8 @@ mod tokens {
 
     #[test]
     fn team_hues_meet_the_contrast_floor() {
-        let want_dark = [7.92, 6.53, 6.13, 7.36, 7.54, 9.67, 11.30, 6.73];
-        let want_light = [4.91, 6.88, 7.00, 5.83, 5.71, 5.13, 5.28, 5.95];
+        let want_dark = [7.92, 6.53, 6.13, 7.36, 10.80, 8.81, 5.38, 5.30];
+        let want_light = [4.91, 6.88, 7.00, 5.83, 5.00, 4.91, 4.53, 7.21];
         for (i, c) in TeamColour::ALL.into_iter().enumerate() {
             let d = hue_ratio(&dark(), c);
             near(d, want_dark[i], &format!("dark {c:?}"));
@@ -218,9 +221,9 @@ mod tokens {
 
     #[test]
     fn selected_agent_text_meets_4_5_on_the_wash() {
-        near(lowest_on_wash(&dark(), dark().fg), 6.21, "dark fg");
-        near(lowest_on_wash(&dark(), WHITE), 9.18, "dark white");
-        near(lowest_on_wash(&light(), light().fg), 8.89, "light fg");
+        near(lowest_on_wash(&dark(), dark().fg), 6.29, "dark fg");
+        near(lowest_on_wash(&dark(), WHITE), 9.30, "dark white");
+        near(lowest_on_wash(&light(), light().fg), 8.63, "light fg");
     }
 
     #[test]
@@ -272,14 +275,78 @@ mod tokens {
         assert_eq!(p.hue(TeamColour::Violet), Color::Magenta);
         assert_eq!(p.hue(TeamColour::Slate), p.fg_muted);
         assert_eq!(p.hue(TeamColour::Orchid), Color::LightMagenta);
-        // The four newer hues share the ANSI colour of an older one (UI §2.3).
-        assert_eq!(p.hue(TeamColour::Rose), Color::LightMagenta);
-        assert_eq!(p.hue(TeamColour::Sand), p.fg_muted);
-        assert_eq!(p.hue(TeamColour::Ice), Color::Cyan);
-        assert_eq!(p.hue(TeamColour::Clay), Color::Magenta);
+        // The four newer hues are fixed 256-colour shades, so no two hues repeat (UI §2.3).
+        assert_eq!(p.hue(TeamColour::Rose), Color::Indexed(168));
+        assert_eq!(p.hue(TeamColour::Moss), Color::Indexed(106));
+        assert_eq!(p.hue(TeamColour::Ice), Color::Indexed(74));
+        assert_eq!(p.hue(TeamColour::Clay), Color::Indexed(130));
         // No wash under auto: the tint is the hue itself, and the painter paints no background.
         assert_eq!(p.tint(TeamColour::Teal, 30), Color::Cyan);
         assert_eq!(p.manager, Color::Reset);
+    }
+
+    /// CIE L*a*b* of an RGB colour, for the perceptual distance between two hues.
+    fn lab(c: Color) -> [f64; 3] {
+        let Color::Rgb(r, g, b) = c else {
+            panic!("not an RGB colour: {c:?}");
+        };
+        let lin = |v: u8| {
+            let v = f64::from(v) / 255.0;
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let (r, g, b) = (lin(r), lin(g), lin(b));
+        let x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+        let y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        let z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+        let f = |t: f64| {
+            if t > 0.008856 {
+                t.cbrt()
+            } else {
+                7.787 * t + 16.0 / 116.0
+            }
+        };
+        [
+            116.0 * f(y) - 16.0,
+            500.0 * (f(x) - f(y)),
+            200.0 * (f(y) - f(z)),
+        ]
+    }
+
+    fn delta_e(a: Color, b: Color) -> f64 {
+        let (a, b) = (lab(a), lab(b));
+        a.iter()
+            .zip(b)
+            .map(|(x, y)| (x - y).powi(2))
+            .sum::<f64>()
+            .sqrt()
+    }
+
+    #[test]
+    fn no_two_hues_look_alike() {
+        for theme in [Theme::Dark, Theme::Light] {
+            let p = palette_for(theme, false);
+            for (i, a) in TeamColour::ALL.into_iter().enumerate() {
+                for b in TeamColour::ALL.into_iter().skip(i + 1) {
+                    let d = delta_e(p.hue(a), p.hue(b));
+                    assert!(
+                        d >= super::MIN_HUE_DELTA_E,
+                        "{theme:?}: {a:?} and {b:?} are {d:.1} apart"
+                    );
+                }
+            }
+        }
+        // Under `auto` the terminal picks the shades, so the least that can be promised is
+        // that no two hues are asked for the same colour.
+        let p = palette_for(Theme::Auto, false);
+        for (i, a) in TeamColour::ALL.into_iter().enumerate() {
+            for b in TeamColour::ALL.into_iter().skip(i + 1) {
+                assert_ne!(p.hue(a), p.hue(b), "auto: {a:?} and {b:?} share a colour");
+            }
+        }
     }
 
     #[test]
