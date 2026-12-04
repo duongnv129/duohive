@@ -174,17 +174,22 @@ impl Palette {
     }
 
     /// A team's hue: its own colour on `dark` and `light`, the ANSI colour under `auto`
-    /// (`slate` is `fg.muted`), none under `NO_COLOR`.
+    /// (`slate` is `fg.muted`; `rose`, `sand`, `ice` and `clay` share the ANSI colour of
+    /// `orchid`, `slate`, `teal` and `violet`), none under `NO_COLOR`.
     pub fn hue(&self, c: TeamColour) -> Color {
         let table = match self.look {
-            Look::Dark => [0x4FB8B0, 0xA08AE6, 0x8B93A7, 0xD48AC0],
-            Look::Light => [0x1F7A74, 0x5B45B0, 0x4F566B, 0x9B3F86],
+            Look::Dark => [
+                0x4FB8B0, 0xA08AE6, 0x8B93A7, 0xD48AC0, 0xE8879F, 0xC8B98A, 0x9AD0EA, 0xD08A62,
+            ],
+            Look::Light => [
+                0x1F7A74, 0x5B45B0, 0x4F566B, 0x9B3F86, 0xB0365A, 0x7A6A2C, 0x2B6F95, 0x9A4A24,
+            ],
             Look::Auto => {
                 return match c {
-                    TeamColour::Teal => Color::Cyan,
-                    TeamColour::Violet => Color::Magenta,
-                    TeamColour::Slate => self.fg_muted,
-                    TeamColour::Orchid => Color::LightMagenta,
+                    TeamColour::Teal | TeamColour::Ice => Color::Cyan,
+                    TeamColour::Violet | TeamColour::Clay => Color::Magenta,
+                    TeamColour::Slate | TeamColour::Sand => self.fg_muted,
+                    TeamColour::Orchid | TeamColour::Rose => Color::LightMagenta,
                 };
             }
             Look::Mono => return Color::Reset,

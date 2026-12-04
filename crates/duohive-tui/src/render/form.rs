@@ -7,7 +7,9 @@ use ratatui::style::{Color, Modifier, Style};
 use super::{LIGHT, draw_box, fg, put};
 use crate::dir_suggest::DirSuggest;
 use crate::format::{one_line, pad_right, truncate_end, width};
-use crate::forms::{Chooser, Field, FieldId, FieldKind, Form, PROMPT_MAX_ROWS, VISIBLE_ROWS};
+use crate::forms::{
+    COLOUR_NAMES_PER_ROW, Chooser, Field, FieldId, FieldKind, Form, PROMPT_MAX_ROWS, VISIBLE_ROWS,
+};
 use crate::input::Action;
 use crate::theme::Palette;
 
@@ -100,6 +102,12 @@ pub(super) fn draw_form(buf: &mut Buffer, area: Rect, f: &Form, p: &Palette) -> 
             Row::Fields(group) => {
                 if let Some(c) = draw_fields(buf, line, f, group, p, &mut popup) {
                     cursor = Some(c);
+                }
+            }
+            Row::Cont(i, k) if f.fields.get(*i).is_some_and(|x| x.id == FieldId::Colour) => {
+                if let Some(fld) = f.fields.get(*i) {
+                    let x = line.x0 + fld.look.indent + fld.look.label_w;
+                    draw_colours(buf, line, x, (f, *i), *k, p);
                 }
             }
             Row::Cont(i, k) => {
@@ -256,7 +264,7 @@ fn draw_fields<'a>(
             *popup = Some((cx, line.y, fld));
         }
         let (next, at) = if fld.id == FieldId::Colour {
-            (draw_colours(buf, line, cx, (f, i), focused, p), None)
+            (draw_colours(buf, line, cx, (f, i), 0, p), None)
         } else {
             let drawn = draw_control(buf, line, cx, fld, focused, p);
             record_field(f, i, fld, cx, drawn.0, line.y);
@@ -312,14 +320,15 @@ fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
     );
 }
 
-/// The Colour row: the four hue names, each drawn in its own hue, the chosen one marked `(•)`
-/// and bold; `←` `→` or a click on a name choose it (UI §4.4.1).
+/// One line of the Colour row: its four of the eight hue names, each drawn in its own hue,
+/// the chosen one marked `(•)` and bold; `←` `→` or a click on a name choose it (UI §4.4.1).
+/// `row` 0 is the field's own line, drawn from `x`; row 1 is the line below.
 fn draw_colours(
     buf: &mut Buffer,
     line: Line,
     x: u16,
     (f, i): (&Form, usize),
-    focused: bool,
+    row: usize,
     p: &Palette,
 ) -> u16 {
     let Some(fld) = f.fields.get(i) else {
@@ -328,8 +337,15 @@ fn draw_colours(
     let FieldKind::Choice(names) = &fld.kind else {
         return x;
     };
+    let focused = f.focus == i;
     let mut cx = x;
-    for (k, name) in names.iter().enumerate() {
+    let from = row * COLOUR_NAMES_PER_ROW;
+    for (k, name) in names
+        .iter()
+        .enumerate()
+        .skip(from)
+        .take(COLOUR_NAMES_PER_ROW)
+    {
         let hue = duohive_core::colour::TeamColour::ALL
             .get(k)
             .map_or(p.fg, |c| p.hue(*c));

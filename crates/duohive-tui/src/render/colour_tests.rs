@@ -197,8 +197,8 @@ mod tokens {
 
     #[test]
     fn team_hues_meet_the_contrast_floor() {
-        let want_dark = [7.92, 6.53, 6.13, 7.36];
-        let want_light = [4.91, 6.88, 7.00, 5.83];
+        let want_dark = [7.92, 6.53, 6.13, 7.36, 7.54, 9.67, 11.30, 6.73];
+        let want_light = [4.91, 6.88, 7.00, 5.83, 5.71, 5.13, 5.28, 5.95];
         for (i, c) in TeamColour::ALL.into_iter().enumerate() {
             let d = hue_ratio(&dark(), c);
             near(d, want_dark[i], &format!("dark {c:?}"));
@@ -218,8 +218,8 @@ mod tokens {
 
     #[test]
     fn selected_agent_text_meets_4_5_on_the_wash() {
-        near(lowest_on_wash(&dark(), dark().fg), 7.26, "dark fg");
-        near(lowest_on_wash(&dark(), WHITE), 10.73, "dark white");
+        near(lowest_on_wash(&dark(), dark().fg), 6.21, "dark fg");
+        near(lowest_on_wash(&dark(), WHITE), 9.18, "dark white");
         near(lowest_on_wash(&light(), light().fg), 8.89, "light fg");
     }
 
@@ -272,6 +272,11 @@ mod tokens {
         assert_eq!(p.hue(TeamColour::Violet), Color::Magenta);
         assert_eq!(p.hue(TeamColour::Slate), p.fg_muted);
         assert_eq!(p.hue(TeamColour::Orchid), Color::LightMagenta);
+        // The four newer hues share the ANSI colour of an older one (UI §2.3).
+        assert_eq!(p.hue(TeamColour::Rose), Color::LightMagenta);
+        assert_eq!(p.hue(TeamColour::Sand), p.fg_muted);
+        assert_eq!(p.hue(TeamColour::Ice), Color::Cyan);
+        assert_eq!(p.hue(TeamColour::Clay), Color::Magenta);
         // No wash under auto: the tint is the hue itself, and the painter paints no background.
         assert_eq!(p.tint(TeamColour::Teal, 30), Color::Cyan);
         assert_eq!(p.manager, Color::Reset);

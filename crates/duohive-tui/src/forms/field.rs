@@ -7,6 +7,12 @@ use crate::input::Action;
 /// Most rows an Own prompt shows; past it the box scrolls (UI §4.4.1).
 pub const PROMPT_MAX_ROWS: usize = 4;
 
+/// Lines of the Colour row: eight names, [`COLOUR_NAMES_PER_ROW`] to a line (UI §4.4.1).
+pub const COLOUR_ROWS: u16 = 2;
+
+/// Colour names drawn on one line of the Colour row.
+pub const COLOUR_NAMES_PER_ROW: usize = 4;
+
 /// Which setting a field edits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FieldId {
@@ -209,9 +215,13 @@ impl Field {
         usize::from(self.look.inner).saturating_sub(label)
     }
 
-    /// Rows the field takes: one, except a prompt, which grows with its text up to
-    /// [`PROMPT_MAX_ROWS`] (UI §4.4.1).
+    /// Rows the field takes: one, except the Colour row, which takes [`COLOUR_ROWS`] for its
+    /// eight names, and a prompt, which grows with its text up to [`PROMPT_MAX_ROWS`]
+    /// (UI §4.4.1).
     pub fn height(&self) -> u16 {
+        if self.id == FieldId::Colour {
+            return COLOUR_ROWS;
+        }
         if self.kind != FieldKind::Prompt {
             return 1;
         }
