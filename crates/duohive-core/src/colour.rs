@@ -1,11 +1,11 @@
-//! A team's colour (TD §7, UI §2.3): one of four named hues, never a free value, so every
+//! A team's colour (TD §7, UI §2.3): one of eight named hues, never a free value, so every
 //! hue's contrast is known. The core only names them; the theme says how they render.
 
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// One of the four team colours, in palette order.
+/// One of the eight team colours, in palette order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TeamColour {
@@ -17,9 +17,17 @@ pub enum TeamColour {
     Slate,
     /// Orchid.
     Orchid,
+    /// Rose.
+    Rose,
+    /// Moss.
+    Moss,
+    /// Ice, a pale cyan.
+    Ice,
+    /// Clay.
+    Clay,
 }
 
-/// A colour name that is not one of the four.
+/// A colour name that is not one of the eight.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ColourError {
     /// What was written.
@@ -30,7 +38,7 @@ impl fmt::Display for ColourError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "unknown colour \"{}\" · teal, violet, slate or orchid",
+            "unknown colour \"{}\" · teal, violet, slate, orchid, rose, moss, ice or clay",
             self.given
         )
     }
@@ -40,7 +48,16 @@ impl std::error::Error for ColourError {}
 
 impl TeamColour {
     /// The palette, in the order colours are handed out.
-    pub const ALL: [TeamColour; 4] = [Self::Teal, Self::Violet, Self::Slate, Self::Orchid];
+    pub const ALL: [TeamColour; 8] = [
+        Self::Teal,
+        Self::Violet,
+        Self::Slate,
+        Self::Orchid,
+        Self::Rose,
+        Self::Moss,
+        Self::Ice,
+        Self::Clay,
+    ];
 
     /// The lowercase name, as written in `org.toml`.
     pub fn name(self) -> &'static str {
@@ -49,6 +66,10 @@ impl TeamColour {
             Self::Violet => "violet",
             Self::Slate => "slate",
             Self::Orchid => "orchid",
+            Self::Rose => "rose",
+            Self::Moss => "moss",
+            Self::Ice => "ice",
+            Self::Clay => "clay",
         }
     }
 
@@ -62,8 +83,8 @@ impl TeamColour {
             })
     }
 
-    /// The first palette colour `used` doesn't hold; with all four taken, `ALL[len % 4]`
-    /// (the fifth sibling takes teal, the sixth violet).
+    /// The first palette colour `used` doesn't hold; with all eight taken, `ALL[len % 8]`
+    /// (the ninth sibling takes teal, the tenth violet).
     pub fn next_free(used: &[TeamColour]) -> TeamColour {
         Self::ALL
             .into_iter()
@@ -79,20 +100,20 @@ impl TeamColour {
 
 #[cfg(test)]
 mod tests {
-    use super::TeamColour::{Orchid, Slate, Teal, Violet};
+    use super::TeamColour::{Clay, Orchid, Rose, Slate, Teal, Violet};
     use super::*;
     use crate::org::{NodeKey, RoleKey};
     use crate::testkit::{example_org, n};
 
     #[test]
-    fn parse_accepts_the_four_names_and_refuses_others() {
+    fn parse_accepts_the_eight_names_and_refuses_others() {
         for c in TeamColour::ALL {
             assert_eq!(TeamColour::parse(c.name()), Ok(c));
         }
         let err = TeamColour::parse("tael").unwrap_err();
         assert_eq!(
             err.to_string(),
-            "unknown colour \"tael\" · teal, violet, slate or orchid"
+            "unknown colour \"tael\" · teal, violet, slate, orchid, rose, moss, ice or clay"
         );
         assert!(TeamColour::parse("Teal").is_err());
     }
@@ -104,6 +125,7 @@ mod tests {
             serde_json::from_str::<TeamColour>("\"orchid\"").unwrap(),
             Orchid
         );
+        assert_eq!(serde_json::to_string(&Clay).unwrap(), "\"clay\"");
         assert!(serde_json::from_str::<TeamColour>("\"Teal\"").is_err());
     }
 
@@ -111,11 +133,19 @@ mod tests {
     fn next_free_takes_the_first_unused_then_wraps() {
         assert_eq!(TeamColour::next_free(&[]), Teal);
         assert_eq!(TeamColour::next_free(&[Teal, Slate]), Violet);
-        assert_eq!(TeamColour::next_free(&[Teal, Violet, Slate, Orchid]), Teal);
-        assert_eq!(
-            TeamColour::next_free(&[Teal, Violet, Slate, Orchid, Teal]),
-            Violet
-        );
+        assert_eq!(TeamColour::next_free(&[Teal, Violet, Slate, Orchid]), Rose);
+        assert_eq!(TeamColour::next_free(&TeamColour::ALL), Teal);
+        let mut nine = TeamColour::ALL.to_vec();
+        nine.push(Teal);
+        assert_eq!(TeamColour::next_free(&nine), Violet);
+    }
+
+    #[test]
+    fn at_hands_out_the_palette_in_order_and_wraps_at_the_ninth() {
+        assert_eq!(TeamColour::at(3), Orchid);
+        assert_eq!(TeamColour::at(4), Rose);
+        assert_eq!(TeamColour::at(7), Clay);
+        assert_eq!(TeamColour::at(8), Teal);
     }
 
     #[test]

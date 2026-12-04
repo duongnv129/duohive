@@ -18,7 +18,12 @@ fn new_team_form_starts_on_the_next_free_colour() {
         FieldKind::Choice(n) => n.clone(),
         other => panic!("not a choice: {other:?}"),
     };
-    assert_eq!(names, ["teal", "violet", "slate", "orchid"]);
+    assert_eq!(
+        names,
+        [
+            "teal", "violet", "slate", "orchid", "rose", "moss", "ice", "clay"
+        ]
+    );
 }
 
 #[test]
@@ -83,39 +88,83 @@ fn save_sends_the_colour_in_the_draft() {
     assert_eq!(role.color, None);
 }
 
-#[test]
-fn the_colour_row_shows_all_four_names_each_in_its_hue() {
-    let o = org();
+/// The Colour row's two lines: four names on the row, four on the one below (UI §4.4.1).
+fn colour_lines(m: &UiModel) -> (ratatui::buffer::Buffer, [(usize, String); 2]) {
+    let buf = render_buffer(m, &ctx(), 100, 30);
+    let lines = crate::fixtures::lines_of(&buf);
+    let y = lines
+        .iter()
+        .position(|l| l.contains("Colour"))
+        .expect("the Colour row");
+    let pair = [(y, lines[y].clone()), (y + 1, lines[y + 1].clone())];
+    (buf, pair)
+}
+
+fn new_team_model() -> UiModel {
     let mut m = model();
+    m.screen = ratatui::layout::Rect::new(0, 0, 100, 30);
     m.dialog = Some(Dialog::Form(Box::new(Form::new_team(
-        &o,
+        &org(),
         &dirs(),
         Path::new(HOME),
     ))));
-    let buf = render_buffer(&m, &ctx(), 100, 30);
+    m
+}
+
+#[test]
+fn the_colour_row_shows_all_eight_names_in_two_lines_each_in_its_hue() {
+    let m = new_team_model();
+    let (buf, lines) = colour_lines(&m);
     let p = crate::theme::Palette::dark();
-    let lines = crate::fixtures::lines_of(&buf);
-    let (y, line) = lines
-        .iter()
-        .enumerate()
-        .find(|(_, l)| l.contains("Colour"))
-        .expect("the Colour row");
-    for (name, hue, chosen) in [
-        ("teal", TeamColour::Teal, false),
-        ("violet", TeamColour::Violet, false),
-        ("slate", TeamColour::Slate, true),
-        ("orchid", TeamColour::Orchid, false),
+    for (row, name, hue, chosen) in [
+        (0, "teal", TeamColour::Teal, false),
+        (0, "violet", TeamColour::Violet, false),
+        (0, "slate", TeamColour::Slate, true),
+        (0, "orchid", TeamColour::Orchid, false),
+        (1, "rose", TeamColour::Rose, false),
+        (1, "moss", TeamColour::Moss, false),
+        (1, "ice", TeamColour::Ice, false),
+        (1, "clay", TeamColour::Clay, false),
     ] {
-        let x = line.chars().take_while(|_| true).collect::<Vec<_>>();
+        let (y, line) = &lines[row];
         let at = line
             .find(name)
             .unwrap_or_else(|| panic!("no {name} in {line}"));
-        let col = x[..line[..at].chars().count()].len();
-        let cell = &buf[(u16::try_from(col).unwrap(), u16::try_from(y).unwrap())];
+        let col = line[..at].chars().count();
+        let cell = &buf[(u16::try_from(col).unwrap(), u16::try_from(*y).unwrap())];
         assert_eq!(cell.fg, p.hue(hue), "{name}");
         assert_eq!(cell.modifier.contains(Modifier::BOLD), chosen, "{name}");
     }
-    assert!(line.contains("(•) slate"), "{line}");
+    assert!(lines[0].1.contains("(•) slate"), "{}", lines[0].1);
+    assert!(!lines[1].1.contains("violet"), "{}", lines[1].1);
+}
+
+#[test]
+fn the_second_line_aligns_with_the_first() {
+    let m = new_team_model();
+    let (_, lines) = colour_lines(&m);
+    let first = lines[0].1.find("( )").expect("a mark on line one");
+    let second = lines[1].1.find("( )").expect("a mark on line two");
+    assert_eq!(
+        lines[0].1[..first].chars().count(),
+        lines[1].1[..second].chars().count()
+    );
+}
+
+#[test]
+fn a_click_on_clay_steps_the_choice_there() {
+    let m = new_team_model();
+    let (_, lines) = colour_lines(&m);
+    let (y, line) = &lines[1];
+    let col = line[..line.find("clay").expect("clay")].chars().count();
+    let at = ratatui::layout::Position {
+        x: u16::try_from(col).unwrap(),
+        y: u16::try_from(*y).unwrap(),
+    };
+    let keys = crate::render::keys_at(&m, at).expect("clay is clickable");
+    // Slate is the third name, clay the eighth: five steps right.
+    let rights = keys.iter().filter(|k| **k == crate::input::Action::Right);
+    assert_eq!(rights.count(), 5);
 }
 
 #[test]

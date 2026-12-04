@@ -165,7 +165,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
         └── web-app
 ```
 
-- **Colour:** each team (and each role directly under you) has one colour from a small fixed palette, given in turn, among the teams and the roles directly under you, when it is created and changeable in its edit form; its roles and agents are drawn in it.
+- **Colour:** each team (and each role directly under you) has one colour from a small fixed palette of eight, given in turn, among the teams and the roles directly under you, when it is created and changeable in its edit form; its roles and agents are drawn in it.
   It is saved in `org.toml`, so a shared org looks the same to everyone.
 - **Levels:** three fixed levels under you: team → role → agent.
   - Teams are optional: a role can sit directly under you.

@@ -100,8 +100,8 @@ There are three themes:
 | `selection` | Selected row background in lists other than the org pane (the org pane uses the hue washes below) | none: `▌` and bold | #1F2430 | #ECEFF5 |
 
 **Team hues.** A team, or a role directly under Duo, has one hue from this palette, and the roles inside a team use their team's.
-The teams and the roles directly under Duo (the *siblings*) take the colours in turn, teams first and each kind in file order: the first takes `teal`, the next `violet`, then `slate`, then `orchid`, and the fifth wraps to `teal` again.
-A new team or top-level role takes the first colour no sibling uses, or, when all four are used, the colour at index `n` of the palette, counted round from `teal`, where `n` is the number of siblings it joins (the fifth sibling takes `teal`, the sixth `violet`, and so on round the palette, wherever it sorts).
+The teams and the roles directly under Duo (the *siblings*) take the colours in turn, teams first and each kind in file order: the first takes `teal`, the next `violet`, then `slate`, `orchid`, `rose`, `moss`, `ice` and `clay`, and the ninth wraps to `teal` again.
+A new team or top-level role takes the first colour no sibling uses, or, when all eight are used, the colour at index `n` of the palette, counted round from `teal`, where `n` is the number of siblings it joins (the ninth sibling takes `teal`, the tenth `violet`, and so on round the palette, wherever it sorts).
 `org.toml` can set one (`color`, TD §7).
 Every use of a hue is derived from it:
 
@@ -118,7 +118,14 @@ Every use of a hue is derived from it:
 | `violet` | #a08ae6 | #5B45B0 | ANSI magenta |
 | `slate` | #8b93a7 | #4F566B | `fg.muted` |
 | `orchid` | #d48ac0 | #9B3F86 | ANSI bright magenta |
+| `rose` | #EDB6BD | #D31756 | 256-colour 168 |
+| `moss` | #95BF40 | #517915 | 256-colour 106 |
+| `ice` | #198DE6 | #1577C1 | 256-colour 74 |
+| `clay` | #B9785B | #834321 | 256-colour 130 |
 
+No two hues may look alike, so the eight are spread round the colour wheel, away from the status colours and `manager`: `moss` is a green-yellow, not the green of `status.done`; `ice` a blue, not the accent; `rose` a pink, not the red of `status.error`.
+On `dark` and `light` every two hues are at least 25 apart in CIE L*a*b* (ΔE), and a test fails if a change brings two closer.
+Under `auto` the four newer hues are fixed 256-colour shades, because the sixteen ANSI colours have no spare one, so the terminal's own theme does not recolour them; no two hues ever ask for the same colour.
 Under `auto` DuoHive paints no background, so the 65% rule, the wash and the white text on a hue are not available: a rule is the hue's ANSI colour, the wash is dropped (the bar and the bold name remain), and a solid row is the colour reversed.
 
 **The Manager colour.** Duo is not a team, so it takes no team hue: it has its own warm neutral, `manager`, `#EDE6D6` (ivory) on `dark` and `#5C5646` on `light`, and the terminal's foreground under `auto`.
@@ -684,7 +691,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Validation:** checked as you type, with an error line under the field. `Save` stays disabled until the form is valid.
 - **Flags:** error under Flags: `--dangerously-skip-permissions is never allowed` (or the `--allow-…` twin); the form can't be saved.
 - **Renaming:** only while the agent is stopped and has no worktrees; otherwise the name field is read-only with the reason under it.
-- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: the four hue names (§2.3), each drawn in its own hue, with `←` `→` (or a click) choosing one.
+- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: the eight hue names (§2.3), four to a line on two lines, each drawn in its own hue, with `←` `→` (or a click) choosing one.
   A new team or top-level role starts on the next colour no sibling uses.
   A role inside a team has no `Colour` row: it takes its team's.
   Changing it takes effect when the form is saved, and the Org pane redraws.
@@ -781,7 +788,8 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 ┌─ New team ───────────────────────────────────────────────────────────┐
 │                                                                      │
 │  Name         [ Growth______________ ]                               │
-│  Colour       [ teal ]  violet  slate  orchid          ← → choose    │
+│  Colour       ( ) teal   ( ) violet   (•) slate   ( ) orchid         │
+│               ( ) rose   ( ) moss   ( ) ice   ( ) clay               │
 │  Defaults for its roles and agents (empty = inherit from the org)    │
 │    CLI        [ inherit: Claude Code ▾ ]                             │
 │    Directory  [ ~/code/growth_______________ ]                       │
@@ -1478,10 +1486,14 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 | `violet` | 6.53 | 6.88 |
 | `slate` | 6.13 | 7.00 |
 | `orchid` | 7.36 | 5.83 |
+| `rose` | 10.80 | 5.00 |
+| `moss` | 8.81 | 4.91 |
+| `ice` | 5.38 | 4.53 |
+| `clay` | 5.30 | 7.21 |
 | `manager` (on `bg`) | 15.17 | 7.00 |
-| Selected row: the bold name and `fg` on the 30% wash of the lowest hue | 7.26 | 8.89 |
+| Selected row: the bold name and `fg` on the 30% wash of the lowest hue | 6.29 | 8.63 |
 | Duo's selected row: bold `fg` on the 26% wash | 6.16 | 9.57 |
-| Typing row: white on the lowest hue (`dark`: the hue at 45% over `bg`; `light`: the hue) | 7.53 | 5.13 |
+| Typing row: white on the lowest hue (`dark`: the hue at 45% over `bg`; `light`: the hue) | 6.16 | 4.73 |
 | Typing row, Duo's: white on `manager` at 30% (`dark`) or on `manager` (`light`) | 7.91 | 7.31 |
 
 - **No blinking text.**

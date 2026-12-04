@@ -33,7 +33,9 @@ use duohive_core::validate::{DirProbe, DirStatus};
 
 pub use chooser::{Chooser, ChooserItem, NewKind};
 pub use dropdown::{DropRow, Dropdown, EFFORT_NEEDS_MODEL, Models, VISIBLE_ROWS};
-pub use field::{Field, FieldId, FieldKind, Look, PROMPT_MAX_ROWS};
+pub use field::{
+    COLOUR_NAMES_PER_ROW, COLOUR_ROWS, Field, FieldId, FieldKind, Look, PROMPT_MAX_ROWS,
+};
 pub use give_work::{GiveFocus, GiveOutcome, GiveWork, Variant};
 pub use line_edit::LineEdit;
 pub use move_to::{InheritedChange, MoveOption, MoveTo, node_name, valid_targets};
