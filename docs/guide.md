@@ -55,7 +55,7 @@ In the Duo pane, `@auth-service run the tests again` goes straight to that agent
 
 ### Continue an old session
 
-Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`r`**. Pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
+Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`enter`**. Pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
 
 ### Change the org
 

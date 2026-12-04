@@ -153,13 +153,14 @@ impl UiModel {
 
     /// Whether an engine answer about `agent`'s sessions may act: the agent exists and is
     /// stopped or errored with no start already queued, and no dialog, menu or wizard is
-    /// up (a late answer never steals focus or starts an agent behind your back).
+    /// up and you are not typing into an agent (a late answer never steals focus or starts an agent behind your back).
     fn can_answer(&self, agent: &AgentName) -> bool {
         let known = self.org.is_duo(agent) || self.org.find_agent(agent).is_some();
         known
             && self.dialog.is_none()
             && self.wizard.is_none()
             && self.menu.is_none()
+            && !self.typing()
             && !self.start_queued.contains(agent)
             && matches!(
                 self.view(agent).status.state,

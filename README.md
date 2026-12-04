@@ -53,7 +53,7 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 - **One glance answers "who needs me?"** Every agent shows working, waiting, finished, quiet or errored. The *Needs you* pane collects what is blocked on you.
 - **Duo, the manager agent.** Ask in plain language what is blocked, or hand work to a role. Anything that changes the org is a card you approve first.
 - **Watch and steer any agent.** Select one to see its live terminal, type into it, zoom it, or give it a task, optionally in its own git worktree. No `tmux attach`.
-- **Agents keep running.** Quit DuoHive and they carry on in tmux; the next start reconnects. To pick up work you started outside DuoHive, resume an old session (`r`).
+- **Agents keep running.** Quit DuoHive and they carry on in tmux; the next start reconnects. To pick up work you started outside DuoHive, select the stopped agent and press `enter` to resume one.
 - **Keyboard and mouse.** Every action has a key (rebindable; press `?`) and a mouse path. Drag to select and copy text, drag a row to move it.
 - **Private.** No telemetry, and your global CLI configuration is never modified.
 
@@ -108,8 +108,8 @@ make uninstall                    # remove them; your org and data are kept
 | `↑` `↓` / `tab` | move in the tree / change pane |
 | `←` `→` | fold / unfold a team or role, or move to its parent / first child |
 | `ctrl+q` | stop typing and go back to the tree with the agent selected (when zoomed, focus stays on the agent pane) |
-| `space` · `enter` | give work to the selected agent · type into it |
-| `s` · `r` · `z` | start or stop · resume an old session · zoom the agent pane |
+| `space` · `enter` | give work to the selected agent · type into it, or start or resume it when it is stopped |
+| `s` · `z` | stop · zoom the agent pane |
 | `n` · `e` · `m` | new · edit · move |
 | `w` · `,` · `o` | worktrees · settings · open `org.toml` |
 | `?` | the full key map (every key can be rebound in Settings) |

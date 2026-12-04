@@ -1435,7 +1435,7 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
   - A session with no title, prompt or command shows `(untitled)`.
   - A click on a row does what `enter` does; the wheel moves the highlight; while searching, the hint reads `esc clear search`.
   - The 5-minute confirmation is titled `Resume session?`; **Cancel** returns to the picker with its search and cursor intact.
-  - A listing that arrives while another dialog, a right-click menu or the first-run wizard is open, or for an agent that no longer exists, is dropped, so a late answer never steals focus.
+  - A listing that arrives while another dialog, a right-click menu or the first-run wizard is open, while you are Typing into an agent, or for an agent that no longer exists, is dropped, so a late answer never steals focus.
     A second listing while the picker is open is dropped too.
   - `Couldn't read <CLI>'s sessions: <reason>` is a footer note in `status.error`; the picker still opens, with `＋ New session` only, so a broken session store never stops you starting the agent.
   - While the sessions are being read, `enter` (or `r`) sets the footer note `reading <CLI>'s sessions…`; the picker opening, the new session starting or the `Couldn't read …` note replaces it, and the next action clears it.

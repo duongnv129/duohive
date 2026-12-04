@@ -504,6 +504,37 @@ fn dropped_answers_start_nothing() {
     assert_eq!((m.take_commands(), m.dialog.is_none()), (vec![], true));
 }
 
+#[test]
+fn a_refusal_while_the_wizard_is_open_still_clears_the_queued_start() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+    m.wizard = Some(crate::first_run::FirstRun::replace(Vec::new(), None));
+    m.apply(duohive_core::event::Event::CommandRejected {
+        reason: "the directory is missing".to_owned(),
+    });
+    m.wizard = None;
+    m.apply(listed(&agent, Vec::new()));
+    assert_eq!(m.take_commands(), start(&agent));
+}
+
+#[test]
+fn an_answer_while_you_type_into_another_agent_is_dropped() {
+    let (mut m, agent) = selected(AgentState::Stopped);
+    m.live_agent = Some(n("auth-service"));
+    m.focus.pane = Pane::Agent;
+    m.focus.agent_mode = crate::focus::AgentMode::Typing;
+    assert!(m.typing());
+    m.apply(listed(&agent, crate::fixtures::three_sessions()));
+    m.apply(listed(&agent, Vec::new()));
+    m.apply(duohive_core::event::Event::SessionsUnreadable {
+        agent,
+        reason: "x".to_owned(),
+    });
+    assert_eq!((m.dialog.is_none(), m.take_commands()), (true, vec![]));
+    assert!(m.typing());
+}
+
 // ---- The picker (UI §4.13) ----
 
 mod picker {

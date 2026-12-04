@@ -345,12 +345,7 @@ impl UiModel {
                 self.set_needs_you(items);
             }
             Event::OrgFileError(e) => self.org_error = e,
-            Event::CommandRejected { reason } => {
-                if self.reject_wizard(&reason) {
-                    return true;
-                }
-                self.command_rejected(reason);
-            }
+            Event::CommandRejected { reason } => self.refused(reason),
             Event::GiveWorkRefused {
                 agent,
                 state,
@@ -429,9 +424,15 @@ impl UiModel {
     }
 
     /// The engine refused a command: whatever was waiting on it says so.
+    /// A refused command: the wizard owns the refusal when it is open.
+    fn refused(&mut self, reason: String) {
+        self.start_queued.clear(); // a refused start awaits no answer
+        if !self.reject_wizard(&reason) {
+            self.command_rejected(reason);
+        }
+    }
+
     fn command_rejected(&mut self, reason: String) {
-        // The refused command may have been a start; none is waiting on an answer now.
-        self.start_queued.clear();
         match &mut self.dialog {
             Some(Dialog::Form(f)) if f.saving => f.reject(reason),
             // The answer was refused: the card can be answered again.
