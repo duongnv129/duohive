@@ -61,6 +61,7 @@ Task checkboxes are kept only while a plan is being built; after it ships, its `
 | [v1.1 resume plan](plans/v1.1-resume-plan.md) | Resume an old session |
 | [Restart resume plan](plans/restart-resume-plan.md) | Pick up where you left off |
 | [Enter start plan](plans/enter-start-plan.md) | `enter` starts or resumes a stopped agent |
+| [Learn from use plan](plans/learn-from-use-plan.md) | Record tasks and feature use locally, a review card, the chat hidden by default |
 
 ## Research
 

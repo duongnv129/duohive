@@ -106,6 +106,7 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.7. Roadmap and open decisions: [v1.1-roa
 | [restart-resume-plan](restart-resume-plan.md) | Pick up where you left off (PRD, UI §4.1.2, §4.1.5, §4.10, TD §5.7) | **Shipped** 0.1.0-alpha.7 (#85) | The hand check (RR.10 step 2: three real agents, `tmux -L duohive kill-server`, a deleted session file, the setting off) |
 | [enter-start-plan](enter-start-plan.md) | `enter` starts or resumes a stopped agent; `s` only stops (UI §4.1, §4.1.2, §4.11, §4.13) | **Shipped** 0.1.0-alpha.7 (#87) | The hand check (ESR.5 step 4) |
 | [team-colours-plan](team-colours-plan.md) | Eight team colours: `rose`, `moss`, `ice` and `clay` join the four (UI §2.3, §4.4.1, §6) | **Built**, not yet shipped | The hand check (TC.4) |
+| [learn-from-use-plan](learn-from-use-plan.md) | Learn from your own use; chat hidden by default (PRD, UI §3, §4.10, §4.11, §4.14, TD §5.8) | **Planned** | Approve the plan; later, the hand check (LU.11 step 2) and the choice of the next milestone from the first two weeks of figures |
 | [picker-height-plan](picker-height-plan.md) | The Start picker is at most 6 entries tall, with `＋ New session` pinned (UI §4.13) | **Built**, not yet shipped | The hand check (picker-height Task 2 step 3) |
 
 "Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
@@ -122,6 +123,7 @@ Not agreed: Codex as a third CLI, and alert clicks that select the agent (see th
 |---|---|---|
 | `lint`, `deny`, `typos` | Formatting and clippy, dependency licences and advisories, spelling | **Done (CI)**, required |
 | `test` ×4 (Linux and macOS, tmux 3.2a and latest) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
+| `changes` | Whether a pull request can affect the code; markdown at the root and under `docs/` (not `docs/ux/ui-spec.md`, which the TUI tests read) skips the `test`, `package`, `install` and `bench` steps, and the four required `test` checks still report on a Linux runner. CI runs on pushes to `main` and on pull requests only | **Built**; first docs-only pull request not yet seen |
 | `bench` | A 10-agent smoke run | **Done (CI)** |
 | `bench-gate` | The full gate at 10 and 100 agents; the table is in the job summary | **Done (CI)**; runs on pushes to `main` and by hand |
 | `release-binaries` | On a `v*` tag: builds macOS (Apple silicon, Intel) and Linux (x86_64, ARM64); the version equals the tag; each binary is under 10,000,000 B; checksums and build attestations; attaches them to the release | **Done (CI)**: `v0.1.0-alpha.1` by hand, `v0.1.0-alpha.2` by tag push |

@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # A branch is checked by its pull request; running on its pushes too ran everything twice.
   push:
+    branches: [main]
   pull_request:
   # Run the benchmark report by hand: Actions -> CI -> Run workflow.
   workflow_dispatch:
@@ -17,6 +19,38 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  changes:
+    # Whether a pull request can affect the code. Markdown at the root and under docs/ cannot,
+    # except docs/ux/ui-spec.md: the TUI tests read its mock-ups (include_str!). The heavy jobs
+    # below skip their steps when it is `false`; the required `test` checks still report.
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            changed="$(git diff --name-only "$BASE...$HEAD")"
+            if [ -n "$changed" ] \
+              && ! printf '%s\n' "$changed" | grep -qvE '^([^/]+\.md|docs/.+)$' \
+              && ! printf '%s\n' "$changed" | grep -qx 'docs/ux/ui-spec.md'; then
+              code=false
+            fi
+          fi
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+          echo "code changes: ${code}"
+
   lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -45,8 +79,12 @@ jobs:
       - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
 
   test:
+    # These four are required checks, so the job always runs and reports under its own name. On a
+    # docs-only change every step is skipped and the job runs on a cheap Linux runner, not a
+    # scarce macOS one.
     name: test (${{ matrix.os }}, tmux ${{ matrix.tmux }})
-    runs-on: ${{ matrix.os }}
+    needs: changes
+    runs-on: ${{ needs.changes.outputs.code == 'true' && matrix.os || 'ubuntu-24.04' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -55,7 +93,9 @@ jobs:
         tmux: ["3.2a", "latest"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.changes.outputs.code == 'true'
       - name: Resolve the tmux version
+        if: needs.changes.outputs.code == 'true'
         id: tmux
         run: |
           if [ "${{ matrix.tmux }}" = "latest" ]; then
@@ -65,16 +105,21 @@ jobs:
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
       - name: Cache tmux
+        if: needs.changes.outputs.code == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.local/tmux-*
           key: tmux-${{ runner.os }}-${{ runner.arch }}-${{ steps.tmux.outputs.version }}-${{ hashFiles('.github/scripts/install-tmux.sh') }}
       - name: Install tmux ${{ steps.tmux.outputs.version }}
+        if: needs.changes.outputs.code == 'true'
         run: bash .github/scripts/install-tmux.sh "${{ steps.tmux.outputs.version }}"
       - name: Install the toolchain from rust-toolchain.toml
+        if: needs.changes.outputs.code == 'true'
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: needs.changes.outputs.code == 'true'
       - run: cargo test --workspace --all-features --locked
+        if: needs.changes.outputs.code == 'true'
 
   docs:
     # The README, the docs index and the changelog stay true: relative links resolve, the version
@@ -100,6 +145,8 @@ jobs:
     # is built from its own tarball; the others only list their files, because they depend on
     # crates that are not on crates.io yet.
     name: package (every crate packs)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -120,6 +167,8 @@ jobs:
     # The README's "From source" path on clean runners: build, install to a private prefix, run the
     # commands, uninstall. tmux comes from the package manager; the installer only checks it here.
     name: install from source (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -155,6 +204,8 @@ jobs:
     # Informational: shared runners are far too busy for the gate's numbers to
     # mean anything. It proves the bench runs and reports, never that it passes.
     name: bench (informational, not a gate)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: macos-15
     timeout-minutes: 30
     continue-on-error: true
