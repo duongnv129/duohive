@@ -79,6 +79,7 @@ impl Engine {
             rows.into_iter().partition(|r| self.knows(&r.agent));
         let running = known.iter().filter(|r| r.status.state.is_running()).count();
         let restored = known.into_iter().map(|row| self.restore(row)).collect();
+        self.usage_start_up(&mut out);
         // With rows for agents the org no longer names, the inventory decides.
         if orphans.is_empty() && self.org_error.is_none() {
             self.mark_last_good(&mut out);
@@ -264,7 +265,7 @@ impl Engine {
                     let rt = self.rt_mut(agent);
                     rt.window = None;
                     rt.interrupted_from = mark;
-                    self.change(agent, &Trigger::Stop, None, out);
+                    self.while_lost(|engine| engine.change(agent, &Trigger::Stop, None, out));
                 }
                 None => self.set_window(agent, None, out),
             }

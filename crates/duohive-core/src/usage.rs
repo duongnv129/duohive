@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::card::CardId;
 use crate::names::AgentName;
+use crate::status::AgentState;
 use crate::time::Millis;
 
 mod digest;
@@ -168,6 +169,43 @@ impl Default for RetentionLimits {
             raw_max_rows: RAW_MAX_ROWS,
         }
     }
+}
+
+/// How a task ended, when a status change from `from` to `to` ends one (TD §5.8): only a move out
+/// of `working` or `waiting` does. A stop by you or a card is `Stopped`; without
+/// `stopped_by_user` (the window went with no stop) it is `Lost`.
+pub fn task_outcome(from: AgentState, to: AgentState, stopped_by_user: bool) -> Option<Outcome> {
+    use AgentState::{Errored, Finished, Idle, Stopped, Waiting, Working};
+    if !matches!(from, Working | Waiting) {
+        return None;
+    }
+    match to {
+        Finished | Idle => Some(Outcome::Finished),
+        Errored => Some(Outcome::Errored),
+        Stopped if stopped_by_user => Some(Outcome::Stopped),
+        Stopped => Some(Outcome::Lost),
+        _ => None,
+    }
+}
+
+/// A stable name for a stacked prompt: its FNV-1a 64-bit hash, in hex. It needs to be stable,
+/// not secret.
+pub fn prompt_hash(text: &str) -> String {
+    const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+    const PRIME: u64 = 0x0100_0000_01b3;
+    let hash = text
+        .bytes()
+        .fold(OFFSET, |h, b| (h ^ u64::from(b)).wrapping_mul(PRIME));
+    format!("{hash:016x}")
+}
+
+/// `text` cut to `PROMPT_TEXT_MAX` bytes at a character boundary: what is kept of a prompt version.
+pub fn prompt_text(text: &str) -> &str {
+    let mut end = text.len().min(PROMPT_TEXT_MAX);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.get(..end).unwrap_or_default()
 }
 
 /// The UTC day (days since the epoch) of an instant.

@@ -21,6 +21,7 @@ mod rights;
 mod signals;
 mod timers;
 mod tools;
+mod usage_record;
 mod worktrees;
 
 pub use driver::run_core;
@@ -59,6 +60,7 @@ use crate::settings::Settings;
 use crate::status::{AgentState, Status, Trigger, WaitingOn, transition};
 use crate::time::Millis;
 use crate::tool::ToolCall;
+use crate::usage::TaskRow;
 use crate::validate::{DirProbe, DirStatus, agent_problem};
 use crate::worktree::{TaskId, WorktreeRow};
 
@@ -211,6 +213,12 @@ struct AgentRt {
     creating: Option<Creating>,
     /// Your message the next launch carries as its task (P3-D18).
     launch_message: Option<MessageId>,
+    /// The recorded task this agent is working on (TD §5.8).
+    open_task: Option<TaskRow>,
+    /// The task that closed last, kept for the follow-up window.
+    closed_task: Option<TaskRow>,
+    /// The hash of the stacked prompt the current launch used.
+    prompt_version: Option<String>,
 }
 
 impl AgentRt {
@@ -253,11 +261,18 @@ impl AgentRt {
             delivery: None,
             creating: None,
             launch_message: None,
+            open_task: None,
+            closed_task: None,
+            prompt_version: None,
         }
     }
 }
 
 /// The engine. See the module docs.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent engine-wide flags, each read in its own place"
+)]
 pub struct Engine {
     org: Org,
     org_error: Option<OrgFileError>,
@@ -330,6 +345,10 @@ pub struct Engine {
     waits: Vec<Wait>,
     /// Duo's `read_agent` calls waiting for a screen, oldest first (P3-D23).
     reads: Vec<Read>,
+    /// The last usage write failed, so the footer note was said and is not repeated (TD §5.8).
+    usage_failing: bool,
+    /// The task a change ends was lost, not stopped: its window went with no stop.
+    task_lost: bool,
     cfg: EngineConfig,
     ports: Ports,
     adapters: Arc<Adapters>,
@@ -383,6 +402,8 @@ impl Engine {
             parked: Vec::new(),
             waits: Vec::new(),
             reads: Vec::new(),
+            usage_failing: false,
+            task_lost: false,
             cfg,
             ports,
             adapters,
@@ -679,6 +700,7 @@ impl Engine {
             self.refresh_notice(agent, out);
         }
         self.alert_after(agent, &before, out);
+        self.usage_changed(agent, before.state, to, out);
         // P2-D11: leaving rest ends a delivery's wait; a stopped agent runs in no worktree.
         let mut ended = None;
         self.update_run(agent, out, |rt| {

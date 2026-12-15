@@ -113,6 +113,7 @@ impl Engine {
             return vec![Event::MessageRefused { to, text, reason }];
         }
         let mut out = Vec::new();
+        self.usage_follow_up(&to, &mut out);
         match self.send(Sender::You, &to, MessageKind::Text, text.clone(), &mut out) {
             // P3-D14: your message writes the same `@<to>` line as Duo's.
             Ok((_, outcome)) => self.chat_sent(&to, &text, outcome, &mut out),
@@ -209,6 +210,9 @@ impl Engine {
     pub(super) fn typing(&mut self, agent: Option<AgentName>) -> Vec<Event> {
         let before = std::mem::replace(&mut self.typing, agent);
         let mut out = Vec::new();
+        if let Some(typed) = self.typing.clone() {
+            self.usage_follow_up(&typed, &mut out);
+        }
         if let Some(left) = before.filter(|b| self.typing.as_ref() != Some(b)) {
             self.deliver_next(&left, &mut out);
         }
