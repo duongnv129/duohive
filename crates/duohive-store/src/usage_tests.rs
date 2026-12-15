@@ -414,3 +414,18 @@ fn a_hundred_thousand_rows_stay_under_sixteen_megabytes() {
     assert!(file.len() < 16 * 1024 * 1024, "{}", file.len());
     assert_eq!(file.permissions().mode() & 0o777, 0o600);
 }
+
+#[test]
+fn count_tasks_counts_the_raw_rows() {
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    assert_eq!(store.count_tasks().unwrap(), 0);
+    let conn = open_db(&paths.state_db(), BUSY).unwrap();
+    conn.execute(
+        "INSERT INTO tasks(agent, role, prompt_version, started_at, outcome, waits, followed_up)
+         VALUES ('api', 'Backend', 'v1', 1, 'open', 0, 0)",
+        [],
+    )
+    .unwrap();
+    assert_eq!(store.count_tasks().unwrap(), 1);
+}

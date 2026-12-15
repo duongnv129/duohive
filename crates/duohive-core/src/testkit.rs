@@ -585,6 +585,10 @@ impl Store for FakeStore {
         })
     }
 
+    fn count_tasks(&mut self) -> Result<usize, StoreError> {
+        Ok(self.state.lock().unwrap().tasks.len())
+    }
+
     fn rotate_usage(&mut self, now: Millis, _limits: &RetentionLimits) -> Result<(), StoreError> {
         let mut st = self.state.lock().unwrap();
         Self::check_usage_write(&mut st)?;

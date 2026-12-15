@@ -11,7 +11,11 @@ use crate::inherit::resolve;
 use crate::names::AgentName;
 use crate::ports::StoreError;
 use crate::status::AgentState;
-use crate::usage::{FOLLOW_UP_WINDOW, Outcome, TaskRow, prompt_hash, prompt_text, task_outcome};
+use crate::time::Millis;
+use crate::usage::{
+    COUNTER_FLUSH, FOLLOW_UP_WINDOW, Feature, Outcome, RAW_MAX_ROWS, TaskRow, day_of, prompt_hash,
+    prompt_text, task_outcome,
+};
 
 /// The version recorded when a task opens on an agent whose launch DuoHive did not make.
 const UNKNOWN_VERSION: &str = "unknown";
@@ -126,6 +130,7 @@ impl Engine {
         };
         if let Some(id) = self.usage_write(out, |store| store.save_task(&row)) {
             row.id = id;
+            self.raw_rows += 1;
         }
         let rt = self.rt_mut(agent);
         rt.closed_task = None;
@@ -206,8 +211,73 @@ impl Engine {
         self.usage_write(out, |store| store.save_task(&row));
     }
 
-    /// Start-up: a row still open belongs to an agent that still works, or it is `Lost`.
+    /// A screen, pane or action was used: held until the flush tick. Dropped with recording off.
+    pub(super) fn count_feature(&mut self, feature: Feature) {
+        if !self.recording() {
+            return;
+        }
+        *self.counts.entry(feature).or_insert(0) += 1;
+        let due = self.ports.clock.now() + COUNTER_FLUSH;
+        self.counts_due.get_or_insert(due);
+    }
+
+    /// Writes the held counts and, when the raw rows passed their cap, rotates.
+    pub fn flush_usage(&mut self) -> Vec<Event> {
+        let mut out = Vec::new();
+        self.write_counts(&mut out);
+        if self.raw_rows > RAW_MAX_ROWS {
+            self.rotate(&mut out);
+        }
+        out
+    }
+
+    fn write_counts(&mut self, out: &mut Vec<Event>) {
+        self.counts_due = None;
+        if self.counts.is_empty() {
+            return;
+        }
+        let counts = std::mem::take(&mut self.counts);
+        let day = day_of(self.ports.clock.now());
+        let list: Vec<(Feature, u32)> = counts.iter().map(|(f, n)| (*f, *n)).collect();
+        if self
+            .usage_write(out, |store| store.add_counters(day, &list))
+            .is_none()
+        {
+            // Keep them for the next flush; the failure was said once.
+            self.counts = counts;
+        }
+    }
+
+    /// Folds and deletes what is past its limit, then reads how many raw rows remain.
+    fn rotate(&mut self, out: &mut Vec<Event>) {
+        let now = self.ports.clock.now();
+        let limits = self.settings.usage_limits();
+        self.rotated_day = Some(day_of(now));
+        if self
+            .usage_write(out, |store| store.rotate_usage(now, &limits))
+            .is_none()
+        {
+            return;
+        }
+        if let Some(n) = self.usage_write(out, |store| store.count_tasks()) {
+            self.raw_rows = n;
+        }
+    }
+
+    /// The tick: flush counts that are due, and rotate once when the UTC day has changed.
+    pub(super) fn usage_tick(&mut self, now: Millis, out: &mut Vec<Event>) {
+        if self.counts_due.is_some_and(|due| due <= now) {
+            out.extend(self.flush_usage());
+        }
+        if self.rotated_day.is_some_and(|day| day_of(now) > day) {
+            self.rotate(out);
+        }
+    }
+
+    /// Start-up: rotates once, then a row still open belongs to an agent that still works, or it
+    /// is `Lost`.
     pub(super) fn usage_start_up(&mut self, out: &mut Vec<Event>) {
+        self.rotate(out);
         if !self.recording() {
             return;
         }

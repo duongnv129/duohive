@@ -141,6 +141,13 @@ pub(crate) fn save_task(conn: &Connection, row: &TaskRow) -> Result<u64, StoreEr
     Ok(row.id)
 }
 
+pub(crate) fn count_tasks(conn: &Connection) -> Result<usize, StoreError> {
+    let n: i64 = conn
+        .query_row("SELECT COUNT(*) FROM tasks", [], |r| r.get(0))
+        .map_err(|e| db_err("cannot count tasks", &e))?;
+    Ok(usize::try_from(n).unwrap_or(0))
+}
+
 pub(crate) fn load_open_tasks(conn: &Connection) -> Result<Vec<TaskRow>, StoreError> {
     let sql =
         format!("SELECT {TASK_COLUMNS} FROM tasks WHERE outcome = 'open' ORDER BY started_at, id");

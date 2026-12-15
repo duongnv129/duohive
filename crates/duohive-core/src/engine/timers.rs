@@ -65,6 +65,7 @@ impl Engine {
             self.worktree_check_due = now + WORKTREE_CHECK_EVERY;
             self.check_worktrees(None, &mut out);
         }
+        self.usage_tick(now, &mut out);
         let agents: Vec<AgentName> = self.agents.keys().cloned().collect();
         for agent in agents {
             self.tick_agent(&agent, now, &mut out);
@@ -258,6 +259,7 @@ impl Engine {
             })
             .flatten()
             .chain(worktree_check)
+            .chain(self.counts_due)
             .chain(self.waits_due())
             .chain(self.replace.as_ref().map(|p| p.deadline))
             .min()
