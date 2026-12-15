@@ -5,6 +5,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::usage::{DEFAULT_RAW_DAYS, DEFAULT_SUMMARY_DAYS, RAW_MAX_ROWS, RetentionLimits};
+
 /// Colour theme.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -46,6 +48,10 @@ impl Default for AlertSettings {
 /// Everything in `settings.toml`; missing keys take their defaults.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each switch is an independent row of the Settings screen and key of settings.toml"
+)]
 pub struct Settings {
     /// What Duo calls the user.
     pub your_name: Option<String>,
@@ -70,6 +76,16 @@ pub struct Settings {
     pub reduce_motion: bool,
     /// Resume agents that were working, waiting or starting after a restart (TD §5.7).
     pub resume_after_restart: bool,
+    /// Record tasks and feature use on this machine (TD §5.8).
+    pub record_usage: bool,
+    /// Offer a review card after enough finished tasks (needs `record_usage`).
+    pub offer_reviews: bool,
+    /// Show the Duo chat pane (hidden by default, UI §3).
+    pub show_chat: bool,
+    /// Days a raw task row is kept (minimum 1).
+    pub usage_raw_days: u32,
+    /// Days a daily summary and a counter are kept (minimum 1).
+    pub usage_summary_days: u32,
     /// Key overrides.
     pub keys: BTreeMap<String, String>,
 }
@@ -85,6 +101,11 @@ impl Default for Settings {
             legacy_org_layout: (),
             reduce_motion: false,
             resume_after_restart: true,
+            record_usage: true,
+            offer_reviews: true,
+            show_chat: false,
+            usage_raw_days: DEFAULT_RAW_DAYS,
+            usage_summary_days: DEFAULT_SUMMARY_DAYS,
             keys: BTreeMap::new(),
         }
     }
@@ -94,6 +115,15 @@ impl Settings {
     /// The quiet threshold: `quiet_after_minutes`, at least one minute.
     pub fn quiet_after(&self) -> Duration {
         Duration::from_secs(u64::from(self.quiet_after_minutes.max(1)) * 60)
+    }
+
+    /// How long recorded usage is kept; each period is at least one day.
+    pub fn usage_limits(&self) -> RetentionLimits {
+        RetentionLimits {
+            raw_days: self.usage_raw_days.max(1),
+            summary_days: self.usage_summary_days.max(1),
+            raw_max_rows: RAW_MAX_ROWS,
+        }
     }
 }
 
@@ -145,5 +175,34 @@ mod tests {
     fn unknown_keys_are_rejected() {
         assert!(toml::from_str::<Settings>("quiet_after_mins = 3").is_err());
         assert!(toml::from_str::<Settings>("[alerts]\nnot_a_key = true").is_err());
+    }
+
+    #[test]
+    fn defaults_record_and_offer_and_hide_chat() {
+        let s = Settings::default();
+        assert!(s.record_usage && s.offer_reviews);
+        assert!(!s.show_chat);
+        assert_eq!((s.usage_raw_days, s.usage_summary_days), (14, 183));
+        let limits = s.usage_limits();
+        assert_eq!((limits.raw_days, limits.summary_days), (14, 183));
+        assert_eq!(limits.raw_max_rows, crate::usage::RAW_MAX_ROWS);
+    }
+
+    #[test]
+    fn a_v1_file_without_the_new_keys_loads_with_defaults() {
+        let s: Settings = toml::from_str("theme = \"dark\"\nresume_after_restart = false").unwrap();
+        assert!(s.record_usage && s.offer_reviews && !s.show_chat);
+        assert_eq!((s.usage_raw_days, s.usage_summary_days), (14, 183));
+    }
+
+    #[test]
+    fn retention_days_below_one_are_raised_to_one() {
+        let s = Settings {
+            usage_raw_days: 0,
+            usage_summary_days: 0,
+            ..Default::default()
+        };
+        let limits = s.usage_limits();
+        assert_eq!((limits.raw_days, limits.summary_days), (1, 1));
     }
 }
