@@ -102,3 +102,24 @@ pub(crate) fn save(conn: &Connection, card: &Card) -> Result<(), StoreError> {
     .map(drop)
     .map_err(|err| db_err("cannot save a card", &err))
 }
+
+/// The answered cards a review proposed, oldest first (TD §5.8, the digest of past proposals).
+pub(crate) fn load_answered_review_cards(conn: &Connection) -> Result<Vec<Card>, StoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM cards WHERE review IS NOT NULL AND outcome IS NOT NULL ORDER BY id"
+    );
+    let mut stmt = conn
+        .prepare(&sql)
+        .map_err(|e| db_err("cannot read the proposals", &e))?;
+    let rows = stmt
+        .query_map([], read)
+        .map_err(|e| db_err("cannot read the proposals", &e))?;
+    let mut cards = Vec::new();
+    for row in rows {
+        match row.map_err(|e| db_err("cannot read a proposal", &e))? {
+            Ok(card) => cards.push(card),
+            Err(id) => tracing::warn!(id, "skipping unreadable card row"),
+        }
+    }
+    Ok(cards)
+}

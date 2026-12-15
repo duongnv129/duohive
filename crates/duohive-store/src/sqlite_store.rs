@@ -14,12 +14,13 @@ use duohive_core::restore::{InterruptedFrom, ViewState};
 use duohive_core::settings::Settings;
 use duohive_core::status::{AgentState, Status};
 use duohive_core::time::Millis;
+use duohive_core::usage::{Feature, RetentionLimits, TaskRow, UsageRows};
 use duohive_core::worktree::{BaseRef, TaskId, WorktreeRow, WorktreeState};
 use rusqlite::{Connection, Row};
 
 use crate::db::{db_err, insert_pending_hook, open_db, take_pending, to_i64};
 use crate::paths::Paths;
-use crate::{cards, chat, messages, org_file, settings_file};
+use crate::{cards, chat, messages, org_file, settings_file, usage};
 
 /// How long the app waits on a locked database.
 const APP_BUSY_TIMEOUT: Duration = Duration::from_millis(1000);
@@ -390,5 +391,42 @@ impl Store for SqliteStore {
 
     fn save_card(&mut self, card: &Card) -> Result<(), StoreError> {
         cards::save(&self.conn, card)
+    }
+
+    fn save_task(&mut self, row: &TaskRow) -> Result<u64, StoreError> {
+        usage::save_task(&self.conn, row)
+    }
+
+    fn load_open_tasks(&mut self) -> Result<Vec<TaskRow>, StoreError> {
+        usage::load_open_tasks(&self.conn)
+    }
+
+    fn save_prompt_version(
+        &mut self,
+        hash: &str,
+        text: &str,
+        at: Millis,
+    ) -> Result<(), StoreError> {
+        usage::save_prompt_version(&self.conn, hash, text, at)
+    }
+
+    fn add_counters(&mut self, day: i64, counts: &[(Feature, u32)]) -> Result<(), StoreError> {
+        usage::add_counters(&mut self.conn, day, counts)
+    }
+
+    fn load_usage(&mut self, since: Option<Millis>) -> Result<UsageRows, StoreError> {
+        usage::load_usage(&self.conn, since)
+    }
+
+    fn rotate_usage(&mut self, now: Millis, limits: &RetentionLimits) -> Result<(), StoreError> {
+        usage::rotate_usage(&mut self.conn, now, limits)
+    }
+
+    fn erase_usage(&mut self) -> Result<(), StoreError> {
+        usage::erase_usage(&mut self.conn)
+    }
+
+    fn usage_size_bytes(&mut self) -> Result<u64, StoreError> {
+        usage::usage_size_bytes(&self.conn)
     }
 }
