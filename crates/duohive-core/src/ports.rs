@@ -287,6 +287,8 @@ pub trait Store: Send {
     /// The recorded usage: raw rows and summaries since `since` (all when `None`), the counters
     /// of the last 30 days, and the answered proposals of past reviews.
     fn load_usage(&mut self, since: Option<Millis>) -> Result<UsageRows, StoreError>;
+    /// How many raw task rows are stored.
+    fn count_tasks(&mut self) -> Result<usize, StoreError>;
     /// Folds raw rows past a limit into daily summaries and deletes what is past its limit.
     fn rotate_usage(&mut self, now: Millis, limits: &RetentionLimits) -> Result<(), StoreError>;
     /// Deletes every recorded task, summary, counter, prompt version and review.

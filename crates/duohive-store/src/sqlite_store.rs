@@ -418,6 +418,10 @@ impl Store for SqliteStore {
         usage::load_usage(&self.conn, since)
     }
 
+    fn count_tasks(&mut self) -> Result<usize, StoreError> {
+        usage::count_tasks(&self.conn)
+    }
+
     fn rotate_usage(&mut self, now: Millis, limits: &RetentionLimits) -> Result<(), StoreError> {
         usage::rotate_usage(&mut self.conn, now, limits)
     }

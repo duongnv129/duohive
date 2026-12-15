@@ -165,6 +165,10 @@ impl Store for EnrichingStore {
         self.inner.load_usage(since)
     }
 
+    fn count_tasks(&mut self) -> Result<usize, StoreError> {
+        self.inner.count_tasks()
+    }
+
     fn rotate_usage(&mut self, now: Millis, limits: &RetentionLimits) -> Result<(), StoreError> {
         self.inner.rotate_usage(now, limits)
     }

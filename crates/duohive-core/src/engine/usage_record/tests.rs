@@ -449,3 +449,128 @@ fn a_failed_write_never_stops_the_task() {
     hook(&mut h, "pay-qa", "turn-end");
     assert_eq!(h.state("pay-qa"), AgentState::Finished);
 }
+
+// ---- LU.5: counters, flush and rotation on the tick ----
+
+use crate::usage::{Feature, MS_PER_DAY, RAW_MAX_ROWS, day_of};
+
+fn counters(h: &Harness) -> Vec<((i64, Feature), u32)> {
+    h.store
+        .state
+        .lock()
+        .unwrap()
+        .counters
+        .iter()
+        .map(|(k, v)| (*k, *v))
+        .collect()
+}
+
+fn rotations(h: &Harness) -> usize {
+    h.store.state.lock().unwrap().rotations.len()
+}
+
+#[test]
+fn counts_are_held_and_written_on_the_flush_tick() {
+    let mut h = Harness::new();
+    h.send(Command::Count(Feature::ScreenHelp));
+    h.send(Command::Count(Feature::ScreenHelp));
+    h.send(Command::Count(Feature::ActionFilter));
+    h.tick_at(Duration::from_secs(59));
+    assert!(counters(&h).is_empty());
+    h.tick_at(MIN);
+    let day = day_of(h.t0 + MIN);
+    assert_eq!(
+        counters(&h),
+        vec![
+            ((day, Feature::ScreenHelp), 2),
+            ((day, Feature::ActionFilter), 1)
+        ]
+        .into_iter()
+        .collect::<std::collections::BTreeMap<_, _>>()
+        .into_iter()
+        .collect::<Vec<_>>()
+    );
+    // Written once: a later tick adds nothing.
+    h.tick_at(MIN * 5);
+    assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 3);
+}
+
+#[test]
+fn counts_are_flushed_at_shutdown() {
+    let mut h = Harness::new();
+    h.send(Command::Count(Feature::ScreenKeys));
+    assert!(counters(&h).is_empty());
+    h.engine.flush_usage();
+    assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 1);
+    h.engine.flush_usage();
+    assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 1);
+}
+
+#[test]
+fn an_idle_engine_adds_no_wakeups() {
+    let h = Harness::new();
+    let base = h.engine.next_deadline();
+    let mut h = h;
+    h.send(Command::Count(Feature::ScreenHelp));
+    let counting = h.engine.next_deadline();
+    assert!(counting.is_some_and(|due| base.is_none_or(|b| due <= b)));
+    h.tick_at(MIN);
+    assert_eq!(h.engine.next_deadline(), base);
+}
+
+#[test]
+fn rotation_runs_at_startup_and_when_the_utc_day_changes_once_per_day() {
+    let mut h = Harness::new();
+    h.engine.start_up();
+    assert_eq!(rotations(&h), 1);
+    h.tick_at(Duration::from_secs(30));
+    assert_eq!(rotations(&h), 1, "the same day rotates again");
+    let to_midnight = Duration::from_millis(MS_PER_DAY - (h.t0.0 % MS_PER_DAY));
+    h.tick_at(to_midnight + Duration::from_secs(1));
+    assert_eq!(rotations(&h), 2);
+    h.tick_at(to_midnight + Duration::from_secs(600));
+    assert_eq!(rotations(&h), 2, "twice in one day");
+    h.tick_at(to_midnight + Duration::from_millis(MS_PER_DAY));
+    assert_eq!(rotations(&h), 3);
+}
+
+#[test]
+fn a_clock_that_goes_back_does_not_rotate_again() {
+    let mut h = Harness::new();
+    h.engine.start_up();
+    let to_midnight = Duration::from_millis(MS_PER_DAY - (h.t0.0 % MS_PER_DAY));
+    h.tick_at(to_midnight + Duration::from_secs(1));
+    assert_eq!(rotations(&h), 2);
+    h.engine.rotated_day = Some(day_of(h.t0) + 5);
+    h.tick_at(to_midnight + Duration::from_secs(2));
+    assert_eq!(rotations(&h), 2);
+}
+
+#[test]
+fn the_raw_cap_is_checked_at_the_flush() {
+    let mut h = Harness::new();
+    h.engine.start_up();
+    let before = rotations(&h);
+    h.send(Command::Count(Feature::ScreenHelp));
+    h.engine.raw_rows = RAW_MAX_ROWS + 1;
+    h.tick_at(MIN);
+    assert_eq!(rotations(&h), before + 1);
+}
+
+#[test]
+fn recording_off_drops_counts() {
+    let mut h = Setup {
+        settings: Settings {
+            record_usage: false,
+            ..Settings::default()
+        },
+        ..Setup::default()
+    }
+    .build();
+    h.send(Command::Count(Feature::ScreenHelp));
+    h.tick_at(MIN * 2);
+    h.engine.flush_usage();
+    assert!(counters(&h).is_empty());
+    assert_eq!(rotations(&h), 0);
+    assert_eq!(h.engine.next_deadline(), None);
+}

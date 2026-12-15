@@ -60,7 +60,7 @@ use crate::settings::Settings;
 use crate::status::{AgentState, Status, Trigger, WaitingOn, transition};
 use crate::time::Millis;
 use crate::tool::ToolCall;
-use crate::usage::TaskRow;
+use crate::usage::{Feature, TaskRow};
 use crate::validate::{DirProbe, DirStatus, agent_problem};
 use crate::worktree::{TaskId, WorktreeRow};
 
@@ -349,6 +349,14 @@ pub struct Engine {
     usage_failing: bool,
     /// The task a change ends was lost, not stopped: its window went with no stop.
     task_lost: bool,
+    /// Uses counted since the last flush (TD §5.8).
+    counts: BTreeMap<Feature, u32>,
+    /// When `counts` is written: set by the first count after a flush.
+    counts_due: Option<Millis>,
+    /// The UTC day usage was last rotated, once start-up has rotated.
+    rotated_day: Option<i64>,
+    /// Raw task rows in the store, as far as this process knows.
+    raw_rows: usize,
     cfg: EngineConfig,
     ports: Ports,
     adapters: Arc<Adapters>,
@@ -404,6 +412,10 @@ impl Engine {
             reads: Vec::new(),
             usage_failing: false,
             task_lost: false,
+            counts: BTreeMap::new(),
+            counts_due: None,
+            rotated_day: None,
+            raw_rows: 0,
             cfg,
             ports,
             adapters,
@@ -524,6 +536,10 @@ impl Engine {
             Command::UpdateSettings(s) => self.update_settings(s),
             // Shutdown ends the driver loop before it gets here.
             Command::Shutdown => Vec::new(),
+            Command::Count(feature) => {
+                self.count_feature(feature);
+                Vec::new()
+            }
             Command::Tool {
                 call_id,
                 token,
