@@ -24,6 +24,7 @@ pub mod status;
 pub mod templates;
 pub mod time;
 pub mod tool;
+pub mod usage;
 pub mod validate;
 pub mod view;
 pub mod worktree;
