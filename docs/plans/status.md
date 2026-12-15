@@ -123,6 +123,7 @@ Not agreed: Codex as a third CLI, and alert clicks that select the agent (see th
 |---|---|---|
 | `lint`, `deny`, `typos` | Formatting and clippy, dependency licences and advisories, spelling | **Done (CI)**, required |
 | `test` ×4 (Linux and macOS, tmux 3.2a and latest) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
+| `changes` | Whether a pull request can affect the code; markdown at the root and under `docs/` (not `docs/ux/ui-spec.md`, which the TUI tests read) skips the `test`, `package`, `install` and `bench` steps, and the four required `test` checks still report on a Linux runner. CI runs on pushes to `main` and on pull requests only | **Built**; first docs-only pull request not yet seen |
 | `bench` | A 10-agent smoke run | **Done (CI)** |
 | `bench-gate` | The full gate at 10 and 100 agents; the table is in the job summary | **Done (CI)**; runs on pushes to `main` and by hand |
 | `release-binaries` | On a `v*` tag: builds macOS (Apple silicon, Intel) and Linux (x86_64, ARM64); the version equals the tag; each binary is under 10,000,000 B; checksums and build attestations; attaches them to the release | **Done (CI)**: `v0.1.0-alpha.1` by hand, `v0.1.0-alpha.2` by tag push |
