@@ -163,6 +163,11 @@ The main screen has three panes (§4.1): the org pane (with Needs you pinned at 
 
 Below 80×24, DuoHive shows only "Make the window at least 80×24" and the current Needs you count.
 
+**Chat hidden (v1.1, the default):** the chat column above is 0 rows and the agent pane takes its rows. `c` shows or hides the chat, and the choice is saved (`show_chat`, TD §7).
+While it is hidden, `tab` moves org → Needs you → agent, `ctrl+↑` / `ctrl+↓` do nothing, and the footer ends with `c chat`.
+Each of Duo's `→` action lines shows once in the footer for 4 seconds.
+Showing the chat again restores its history and its draft.
+
 **Mixed sizes:** width and height each pick a row, and the smaller row applies: 130×30 uses the 100–119 × 30 row, and 110×24 the 80–99 × 24 row. Below 80 wide or 24 tall, the too-small screen shows.
 
 - **Shrink order:** on a small terminal, the agent pane loses detail first; below 100 columns the org pane narrows to 32 columns and its rows lose the last reply (it is the first thing to go; the glyph, name, `✉` and time stay).
@@ -439,7 +444,7 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 
 #### 4.1.3 Needs you
 
-- **Holds:** every waiting, quiet and errored agent, and every pending approval card (`◆ Duo  approval  1m  Add pay-web`, §4.6).
+- **Holds:** every waiting, quiet and errored agent, and every pending approval card (`◆ Duo  approval  1m  Add pay-web`, §4.6) and review card (`◆ Duo  review  1m  20 tasks`, §4.14).
 - **Order:** oldest first, by time since entering the state.
 - **Keys:** it is a `tab` stop; `↑↓` move.
   - `enter` on an agent row selects the agent and starts Typing in the agent pane; on a stopped or errored agent it starts or resumes it instead (§4.13), and focus stays in Needs you.
@@ -1057,6 +1062,9 @@ The card's row in Needs you:
 
 ### 4.7 Chat
 
+The chat pane is hidden by default (§3).
+Hidden, you reach Duo with `enter` on its row, which types into Duo's own session (§4.1.2); `@` and `/` need the pane.
+
 - **Input:** always takes typed text. `enter` sends; `alt+enter` adds a line; `PgUp` / `PgDn` scroll the chat history.
 - **Plain text** goes to Duo. While Duo is busy it waits, shown as queued, and is typed in when Duo is at rest.
 - **`@agent text`** goes straight to that agent:
@@ -1177,6 +1185,9 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 │    Last reply [x]  Reduce motion [ ]                                     │
 │  Restart                                                                 │
 │    [x] Resume working, waiting or starting agents after a restart        │
+│  Learn (v1.1)                                                            │
+│    [x] Record usage on this machine   [x] Offer a review every 20 tasks  │
+│    [ Review now ]   [ Erase recorded data… ]                             │
 │  Keys                  [ Edit key bindings → ]                           │
 │  Org                   [ New org from template… ]                        │
 │    org defaults and Duo: e on the Duo row (Edit org)                     │
@@ -1276,6 +1287,7 @@ Below 100 columns it becomes one scrolling column:
 | | `q` | Quit; agents keep running. Not while typing in the chat, a form or the agent pane, and not in the half second a click or `enter` waits for an agent's terminal (§4.1.2) |
 | | `ctrl+c` | Quit, when not typing and not waiting for an agent's terminal (§4.1.2) |
 | | `ctrl+↑` / `ctrl+↓` | Resize the chat pane |
+| | `c` | v1.1: show or hide the chat pane (§3). Not while typing in the chat, a form or the agent pane |
 | Org pane | `↑` `↓` | Move |
 | | `←` `→` | Fold / unfold: `←` folds an unfolded team or role, or moves to the parent from a folded one or an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one |
 | | `enter` | Running agent or Duo: start typing in the agent pane. Stopped or errored agent: start a new session or resume an old one (§4.13). Team or role: fold / unfold |
@@ -1455,6 +1467,46 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
     A saved `resume = "…"` is always honoured.
 - **Empty:** the picker is not shown; `enter` starts a new session at once.
   **Unreadable** (an untested Claude Code session format, or `opencode session list` failing): `Couldn't read <CLI>'s sessions: <reason>` in `status.error`, and the picker opens with `＋ New session` only.
+
+### 4.14 Learn from your own use (v1.1)
+
+**The review card** is answered in the card dialog (§4.6), titled `◆ Review your org? · 1 of N`.
+It lists the headline figures, one row per role that has enough tasks, and the buttons `[ y Approve ]  [ n Reject ]`.
+`e` is disabled and dimmed, as on a stop card.
+Approve starts Duo on the review (starting Duo if it is stopped); Reject asks again after 20 more tasks.
+The Needs you row is `◆ Duo  review  1m  20 tasks`.
+
+```
+          ┌─ ◆ Review your org? · 1 of 1 ──────────────────────────────────┐
+          │                                                                │
+          │  20 tasks since the last review                                │
+          │  Backend    12 tasks  5 stopped by you  1.8 waits per task     │
+          │  Generalist  6 tasks  0 stopped by you  0.3 waits per task     │
+          │                                                                │
+          │  Duo will read these figures and propose up to 3 changes.      │
+          │  You approve each one. Turn this off in Settings.              │
+          │                                                                │
+          │                        [ y Approve ]   ▌[ n Reject ]           │
+          └────────────────────────────────────────────────────────────────┘
+```
+
+**A proposal from a review** is an ordinary card (§4.6) with one more row under its first line, `Why  <reason>`, the figures Duo cites.
+It wraps inside the card and is cut at 200 characters.
+
+**Settings** has a *Learn* section (§4.10): record usage, offer reviews, `Review now` (raises the review card at once, if there is at least one finished task) and `Erase recorded data…` (asks first, §4.8).
+
+**`duohive stats`** prints the same figures to the terminal, so you can read them without Duo:
+
+```
+Backend            12 tasks   7 finished   5 stopped by you   0 errored   median 6m   1.8 waits/task
+  prompt a41c      8 tasks    3 finished   5 stopped by you                            2.1 waits/task
+  prompt 9e07 *    4 tasks    4 finished   0 stopped by you                            1.2 waits/task
+Features (30 days)  give work 41 · enter on Duo 12 · chat shown 3 · chat sent 2 · zoom 9
+Recorded            raw 14 days · summaries 183 days · 1.2 MB
+```
+
+`*` marks the current prompt version.
+`--erase` deletes everything recorded after asking `Erase all recorded usage? [y/N]`; `--erase --yes` skips the question.
 
 ## 5. Interaction rules
 
