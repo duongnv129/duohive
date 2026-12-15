@@ -379,7 +379,8 @@ DuoHive sees every task, so it can show which roles and prompts work for this us
     Its row holds the agent, its role, which version of its prompts it ran under, how it ended (finished, errored or stopped by you), how long it took, how often it waited on you, and whether you sent a follow-up within 10 minutes.
   - It holds no message text, no replies and no screens. Prompt versions are kept, because they are what gets tuned.
   - Feature counts are per day (screens, panes and actions used), with no content.
-- **Nothing leaves the machine.** No network call is added and nothing is uploaded or shared.
+- **DuoHive uploads nothing.** It adds no network call and shares nothing, and recording never leaves the machine.
+  One thing is yours to start: when you approve a review, Duo reads the figures like anything else it reads, so they go to the model provider of Duo's CLI.
 - **It rotates, so it can't fill the disk.** Raw task rows are kept 14 days and then folded into daily summaries, which are kept about 6 months, with a fixed cap on the raw rows (both periods can be changed in `settings.toml`; the size and the limits are in the technical design).
   Older figures are therefore summaries, with an approximate median duration.
 - **`duohive stats`** prints what Duo is shown: per role and agent, the tasks, how they ended, the time they took and how each prompt version did, plus the feature counts. `duohive stats --erase` deletes everything recorded.

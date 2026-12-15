@@ -103,9 +103,10 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
   - `migration_10_is_appended_and_old_databases_upgrade` (a version 9 file gains the tables, `user_version` is 10).
   - `rotation_folds_old_rows_once`: rows older than 14 days appear in `task_daily` and are gone from `tasks`; a second `rotate_usage` changes nothing.
   - `rotation_respects_the_row_cap`: 100,001 recent rows leave 100,000, the oldest folded.
+  - `rotation_keeps_an_open_row_until_it_closes`: an open row older than 14 days is not folded or deleted, and is folded after it closes.
   - `summaries_and_counters_past_183_days_are_deleted`.
   - `a_prompt_version_no_row_names_is_deleted`.
-  - `erase_empties_every_usage_table_and_keeps_the_rest` (sessions, chat, cards stay).
+  - `erase_empties_every_usage_table_and_keeps_the_rest` (sessions, chat and other cards stay; a review card, pending or answered, stays with its figures emptied).
   - `a_hundred_thousand_rows_stay_under_sixteen_megabytes` (TD §5.8 estimate; the file mode stays `0600`).
 - [ ] **Step 2: Run** `cargo test -p duohive-store usage` — expected: FAIL.
 - [ ] **Step 3: Implement** the trait methods; `rotate_usage` loads the rows to fold, calls `fold_rows`, adds them into `task_daily` with `ON CONFLICT … DO UPDATE`, and deletes them in one `TransactionBehavior::Immediate` transaction. No `VACUUM`.
@@ -125,6 +126,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
 - [ ] **Step 1: Failing tests** with the engine harness:
   - `working_opens_a_task_and_finished_closes_it` (LU-D2: `Idle` also maps to `Finished`).
   - `waiting_counts_on_the_open_task`; `quiet_keeps_the_task_open`.
+  - `working_waiting_working_is_one_task` and `a_task_closes_from_waiting_on_finished_stopped_or_errored` (the transitions of `status.rs`).
   - `a_stop_by_the_user_or_a_card_is_stopped`; `an_error_is_errored`.
   - `duos_working_period_is_never_recorded` (LU-D1).
   - `an_open_row_at_startup_with_no_window_becomes_lost` (Review Focus 2); an open row whose agent still runs stays open.
@@ -153,6 +155,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
   - `counts_are_flushed_at_shutdown`.
   - `an_idle_engine_adds_no_wakeups` (no timer is due when nothing is dirty).
   - `rotation_runs_at_startup_and_when_the_utc_day_changes_once_per_day` (Review Focus 1, with a clock set across midnight and a backwards jump).
+  - `the_raw_cap_is_checked_at_the_flush` (an in-memory row count past `RAW_MAX_ROWS` triggers a rotation).
   - `recording_off_drops_counts`.
 - [ ] **Step 2: Run** `cargo test -p duohive-core usage_record` — expected: FAIL.
 - [ ] **Step 3: Implement** the in-memory map and the timer; the flush shares the existing tick deadline.
@@ -171,6 +174,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
 - [ ] **Step 1: Failing tests:**
   - `read_stats_is_duo_only` and `tools_list_shows_it_to_duo_not_to_agents`.
   - `read_stats_answers_the_digest_since_the_last_answered_review_or_all_rows_when_none`.
+  - `read_stats_during_a_review_includes_the_tasks_that_raised_its_card` (the cutoff is the review before the current one).
   - `read_stats_with_recording_off_is_refused_recording_off`.
   - `a_digest_over_sixteen_kib_is_cut_with_truncated_true`.
   - `reason_over_two_hundred_characters_is_invalid_change`.
@@ -195,6 +199,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
   - `the_twentieth_finished_task_raises_one_review_card`; no second while one is pending; none when `offer_reviews` or recording is off; Duo's tasks do not count (LU-D1).
   - `raising_the_card_does_not_change_duos_state`.
   - `approving_starts_a_stopped_duo_and_types_the_review_task_unframed` (the one card that starts Duo; an org card for a stopped Duo still waits).
+  - `the_review_opens_when_its_task_is_delivered_not_at_approval` (Duo busy at approval: proposals from the delivered task still carry the id and the limit of 3 holds).
   - `rejecting_counts_the_next_twenty_from_now`.
   - `a_fourth_proposal_in_one_review_is_refused_review_limit`; the limit ends when Duo's turn ends or after `REVIEW_OPEN_LIMIT`.
   - `a_proposal_during_a_review_carries_its_id_and_reason`.
@@ -217,6 +222,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
   - `parse_stats_flags` (and a bad flag is an error, `--help` lists it).
   - `stats_prints_the_table_of_ui_4_14` (a snapshot, including the `Recorded` line with sizes).
   - `erase_without_yes_asks_and_n_changes_nothing`.
+  - `erase_also_empties_the_figures_on_review_cards_and_leaves_other_cards_alone`.
   - `erase_with_duohive_closed_edits_the_database_directly`.
   - `erase_while_running_goes_through_the_socket_and_clears_unflushed_counters_and_open_tasks` (Review Focus 4: a count added before the erase is not written after it).
   - `stats_with_recording_off_says_so_and_still_prints_what_is_stored`.
@@ -242,6 +248,8 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
   - `enter_on_duos_row_types_into_duo_while_the_chat_is_hidden`.
   - Snapshots (insta) at 80×24, 100×30 and 120×36, hidden and shown, with a queue of three cards and a footer line (Review Focus 5): the agent pane takes the chat's rows and nothing overflows.
   - `rebinding_c_is_checked_for_clashes_in_the_keys_screen`.
+  - `a_saved_binding_of_c_wins_and_toggle_chat_is_in_new_defaults`: add `ActionId::ToggleChat` to `NEW_DEFAULTS` (`keymap.rs`); with `[keys] move = "c"` saved, `c` still moves and the Keys screen shows `toggle_chat: c is taken by move`.
+  - `a_click_on_the_footer_chat_hint_shows_the_chat_and_a_click_on_its_title_hides_it` (UI §3, mouse parity).
   - `counts_are_sent_for_each_feature_in_the_list` (one test per `Feature` group).
 - [ ] **Step 2: Run** `cargo test -p duohive-tui chat_` — expected: FAIL.
 - [ ] **Step 3: Implement** the layout rule of UI §3 (0 chat rows, the agent pane takes them) and the key.
@@ -273,7 +281,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
 
 - [ ] **Step 1:** Run `duohive bench --gate` at 10 and 100 agents with recording on; expected: every target still met (the flush is counted in idle CPU). A miss is a task to fix, not a note.
 - [ ] **Step 2:** Hand check in iTerm2 at 80×24 and 160×48 with real Claude Code and OpenCode agents: finish 20 tasks, answer the review card, approve one proposal, reject one, run `duohive stats`, erase, press `c`.
-- [ ] **Step 3:** Update the guide (the chat starts hidden and `c`; `duohive stats`; the review card), the changelog, the status board and this plan's `State`; correct any living document the build showed wrong.
+- [ ] **Step 3:** Update the guide (the chat starts hidden and `c`; `duohive stats`; the review card), `README.md` line 58 (the README says "No telemetry" until this ships; then it says DuoHive sends nothing and a review you approve shows its figures to Duo's model), the changelog, the status board and this plan's `State`; correct any living document the build showed wrong.
 - [ ] **Step 4: Run** `make check` and `scripts/check-docs.sh` — expected: PASS.
 - [ ] **Step 5: Commit** `docs: learn from use is built`.
 

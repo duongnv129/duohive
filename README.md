@@ -55,7 +55,7 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 - **Watch and steer any agent.** Select one to see its live terminal, type into it, zoom it, or give it a task, optionally in its own git worktree. No `tmux attach`.
 - **Agents keep running.** Quit DuoHive and they carry on in tmux; the next start reconnects. To pick up work you started outside DuoHive, select the stopped agent and press `enter` to resume one.
 - **Keyboard and mouse.** Every action has a key (rebindable; press `?`) and a mouse path. Drag to select and copy text, drag a row to move it.
-- **Private.** No data leaves your machine (usage is recorded locally only, and you can erase it), and your global CLI configuration is never modified.
+- **Private.** No telemetry, and your global CLI configuration is never modified.
 
 ## Quick start
 

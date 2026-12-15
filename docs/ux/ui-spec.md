@@ -166,6 +166,7 @@ Below 80×24, DuoHive shows only "Make the window at least 80×24" and the curre
 **Chat hidden (v1.1, the default):** the chat column above is 0 rows and the agent pane takes its rows. `c` shows or hides the chat, and the choice is saved (`show_chat`, TD §7).
 While it is hidden, `tab` moves org → Needs you → agent, `ctrl+↑` / `ctrl+↓` do nothing, and the footer ends with `c chat`.
 Each of Duo's `→` action lines shows once in the footer for 4 seconds.
+**By mouse:** a click on the footer's `c chat` shows the chat, and, while it is shown, a click on `c hide` at the right end of its title bar hides it.
 Showing the chat again restores its history and its draft.
 
 **Mixed sizes:** width and height each pick a row, and the smaller row applies: 130×30 uses the 100–119 × 30 row, and 110×24 the 80–99 × 24 row. Below 80 wide or 24 tall, the too-small screen shows.
@@ -1287,7 +1288,7 @@ Below 100 columns it becomes one scrolling column:
 | | `q` | Quit; agents keep running. Not while typing in the chat, a form or the agent pane, and not in the half second a click or `enter` waits for an agent's terminal (§4.1.2) |
 | | `ctrl+c` | Quit, when not typing and not waiting for an agent's terminal (§4.1.2) |
 | | `ctrl+↑` / `ctrl+↓` | Resize the chat pane |
-| | `c` | v1.1: show or hide the chat pane (§3). Not while typing in the chat, a form or the agent pane |
+| | `c` | v1.1: show or hide the chat pane (§3); also a click on the footer's `c chat` or the chat title's `c hide`. Not while typing in the chat, a form or the agent pane. A saved binding of `c` to another action wins, as for `r` (§4.13): the chat then has no key and the Keys screen shows `toggle_chat: c is taken by <action>`; the clicks still work |
 | Org pane | `↑` `↓` | Move |
 | | `←` `→` | Fold / unfold: `←` folds an unfolded team or role, or moves to the parent from a folded one or an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one |
 | | `enter` | Running agent or Duo: start typing in the agent pane. Stopped or errored agent: start a new session or resume an old one (§4.13). Team or role: fold / unfold |
@@ -1485,6 +1486,8 @@ The Needs you row is `◆ Duo  review  1m  20 tasks`.
           │                                                                │
           │  Duo will read these figures and propose up to 3 changes.      │
           │  You approve each one. Turn this off in Settings.              │
+          │  The figures go to Duo's model provider, as anything Duo       │
+          │  reads does. DuoHive itself sends nothing anywhere.            │
           │                                                                │
           │                        [ y Approve ]   ▌[ n Reject ]           │
           └────────────────────────────────────────────────────────────────┘

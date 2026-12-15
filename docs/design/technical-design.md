@@ -486,7 +486,7 @@ The design for the PRD's *Pick up where you left off*. `duohive-core` still does
 
 The design for the PRD's *Learn from your own use*. `duohive-core` still does no I/O: the digest is a pure function, and the store is a port.
 
-- **A task** is one working period of an agent: it opens when the status engine (§4.2) moves the agent to `working` and closes when it leaves it for `finished`, `idle`, `errored` or `stopped`.
+- **A task** is one working period of an agent: it opens when the status engine (§4.2) moves the agent to `working`, stays one task through `waiting` (an answer returns it to `working`), and closes when the agent leaves `working` or `waiting` for `finished`, `idle`, `errored` or `stopped`.
   It does not matter how the work started, so Give work, `assign_to_role`, `start_agent` and typing all count.
   **Duo's own working periods are never recorded or counted**: Duo is the reviewer, and a review must not trigger the next one.
   `tasks(id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up)` (migration 10): `outcome` is `open`, `finished`, `errored`, `stopped` or `lost`; `waits` counts the entries into `waiting` while it was open.
@@ -509,35 +509,37 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
 - **Trigger.** When a task closes, a review card is raised if recording and `offer_reviews` are on, no review card is pending, and finished tasks since the last review (or the last Reject) reach `REVIEW_AFTER_TASKS` (20).
   Raising it never changes Duo's state (§6.2).
 - **Answering the review card.**
-  - **Approve:** opens a review, starts Duo if it is stopped (the one exception to *a card's answer waits for a stopped Duo*), and types a fixed task into Duo as your unframed message.
+  - **Approve:** starts Duo if it is stopped (the one exception to *a card's answer waits for a stopped Duo*), and types a fixed task into Duo as your unframed message; the review opens when that task is delivered.
     The text says to read `read_stats`, propose at most 3 changes with a `reason` that cites the figures, and not to repeat one that was rejected.
   - **Reject:** records the outcome and counts the next 20 tasks from now.
-  - **The limit:** while a review is open (until Duo's next turn ends, or 30 minutes), Duo's proposals carry its id, and a fourth is refused with `review_limit`.
+  - **The limit:** while a review is open (from the delivery of its task until that task's turn ends, or 30 minutes after delivery), Duo's proposals carry its id, and a fourth is refused with `review_limit`.
 - **The digest.** `Digest` is built in core from the raw rows and daily summaries `Store::load_task_rows(since)` returns (a window older than the raw rows reads the summaries), and is the same value for `read_stats` and `duohive stats`.
   - Per role, agent and prompt version: tasks, rate of each outcome, median duration, waits per task, follow-up rate.
   - Flags, when a group has at least `MIN_SAMPLE` (8) tasks and a rate crosses a fixed threshold, or a version differs from the one before it by 20 points or more with both over `MIN_SAMPLE`.
   - The outcomes of past proposals (kind, approved, edited or rejected), so a review does not repeat itself.
     For an approved prompt change, the digest compares the tasks of the changed role (every role, for an org or team change) that started before the card was answered with those that started after, so no extra schema is kept.
   - The feature counts for the last 30 days.
-- **`read_stats`** is Duo only and read-only, pre-approved with the other tools (§6.2): `{since_review?: bool}`, true by default: the rows since the last review was answered (approved or rejected), or every retained row when there has been none; `false` is every retained row.
+- **`read_stats`** is Duo only and read-only, pre-approved with the other tools (§6.2): `{since_review?: bool}`, true by default: the rows since the review before the current one was answered, so a review being run sees the tasks that raised its card; outside a review, the rows since the last one was answered; every retained row when there has been none; `false` is every retained row.
   It answers the digest as JSON, cut at 16 KiB with `truncated: true`.
 - **Retention and rotation.** Two tiers, so recording can never fill the disk.
   - **Raw rows** (`tasks`) are kept `usage_raw_days` (14 by default) and at most `RAW_MAX_ROWS` (100,000); whichever limit is reached first, the oldest go.
   - **Daily summaries** and the counters are kept `usage_summary_days` (183 by default, about 6 months).
     `task_daily(day, agent, role, prompt_version, n, finished, errored, stopped, lost, followed_up, waits, dur_sum, b0…b7)` has one row per UTC day, agent and prompt version.
     `b0…b7` count tasks by duration (under 1, 2, 5, 10, 20, 45 and 90 minutes, and over), and the digest reads an approximate median from them.
-  - **Rotation** runs at start-up and when the UTC day changes (on the engine's tick), in one transaction: raw rows past a limit are added into `task_daily`, then deleted; summaries and counters past their limit are deleted; a prompt version no row names is deleted.
+  - **Rotation** runs at start-up and when the UTC day changes (on the engine's tick), in one transaction: closed raw rows past a limit are added into `task_daily`, then deleted (an open row waits until it closes, and the cap is also checked at each counter flush, from an in-memory count); summaries and counters past their limit are deleted; a prompt version no row names is deleted.
     A failed rotation is retried at the next tick and never stops a task.
   - **Size:** freed pages are reused, so the file stops growing at its peak; there is no `VACUUM`, which needs free space as large as the file.
   - **Estimate**, measured on a synthetic SQLite file with these tables: a raw row costs about 85 bytes and a summary row about 125.
     10 agents at 10 tasks a day come to about 1.2 MB in all, 30 agents at 20 tasks a day about 2.6 MB, and 100 agents at 20 tasks a day about 8 MB.
-    The most the limits allow (100,000 raw rows, 100 agents on two prompt versions each, 100 prompt versions of 8 KiB) is about 14 MB.
-  `duohive stats --erase` and Settings' Erase delete every row of these tables (asking first unless `--yes`).
+    One ceiling scenario (100,000 raw rows, 100 agents on two prompt versions each, 100 prompt versions of 8 KiB) comes to about 14 MB.
+    It is an estimate, not a hard bound: the agent count and the number of prompt versions are not capped, and the summaries grow with agents × versions × days.
+  `duohive stats --erase` and Settings' Erase delete every row of these tables and empty the figures a review card holds (the card stays; other cards are untouched), asking first unless `--yes`.
   With DuoHive running, the command goes through `run.sock` (a new `kind`, `stats`), so the engine clears its unflushed counters and its open task rows too and nothing is written back; with DuoHive closed it opens `state.db` directly.
   With `record_usage` off nothing is written, and rows already there stay until erased.
 - **Cost.** A task row is one insert in the transaction that already stores the hook; counters are the 60-second flush.
   No thread and no timer are added, and the benchmark gate (§10) must still hold, with the flush counted in the idle CPU figure.
-- **Privacy.** Nothing is sent anywhere; rows hold no messages, replies or screens, and the file keeps its `0600` mode (§7).
+- **Privacy.** DuoHive sends nothing anywhere and adds no network call; rows hold no messages, replies or screens, and the file keeps its `0600` mode (§7).
+  A review you approve shows the digest to Duo's model, so it reaches that CLI's model provider like anything else Duo reads.
 - **Settings.** `settings.toml`: `record_usage` (default `true`), `offer_reviews` (`true`), `show_chat` (`false`), `usage_raw_days` (14) and `usage_summary_days` (183) (§7).
 
 ## 6. Messaging, Duo and MCP
