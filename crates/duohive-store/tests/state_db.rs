@@ -80,10 +80,10 @@ fn user_version(conn: &rusqlite::Connection) -> i64 {
 fn migrations_apply_once_and_set_user_version() {
     let (_t, paths) = temp_paths();
     let first = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&first), 9);
+    assert_eq!(user_version(&first), 10);
     drop(first);
     let second = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&second), 9);
+    assert_eq!(user_version(&second), 10);
 }
 
 #[test]
@@ -510,7 +510,7 @@ fn migration_3_applies_on_v2_db() {
         .unwrap();
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
 }
 
 #[test]
@@ -519,7 +519,7 @@ fn migration_4_applies_on_v3_db() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE cards;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards;
              DROP TABLE chat;
              DROP TABLE messages;
              DROP TABLE pending_tool_calls;
@@ -539,7 +539,7 @@ fn migration_4_applies_on_v3_db() {
     assert_eq!(store.take_queued_tool_calls().unwrap(), vec![]);
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
 }
 
 #[test]
@@ -678,7 +678,7 @@ fn migration_5_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE cards; DROP TABLE chat; DROP TABLE messages;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards; DROP TABLE chat; DROP TABLE messages;
              ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 4;",
         )
         .unwrap();
@@ -689,7 +689,7 @@ fn migration_5_applies() {
     store.save_message(&first).unwrap();
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
     let sender: Option<String> = conn
         .query_row("SELECT sender FROM messages WHERE id = 1", [], |r| r.get(0))
         .unwrap();
@@ -767,7 +767,7 @@ fn migration_6_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE cards; DROP TABLE chat;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards; DROP TABLE chat;
              ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 5;",
         )
         .unwrap();
@@ -779,7 +779,7 @@ fn migration_6_applies() {
     assert_eq!(store.load_chat(500).unwrap(), vec![first]);
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
     let kind: String = conn
         .query_row("SELECT kind FROM chat WHERE id = 1", [], |r| r.get(0))
         .unwrap();
@@ -895,7 +895,7 @@ fn migration_7_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE cards; ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 6;",
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards; ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 6;",
         )
             .unwrap();
     }
@@ -913,7 +913,7 @@ fn migration_7_applies() {
     assert_eq!(store.load_cards().unwrap(), vec![first]);
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
     let source: String = conn
         .query_row("SELECT source FROM cards WHERE id = 1", [], |r| r.get(0))
         .unwrap();
@@ -945,7 +945,8 @@ fn migration_8_keeps_existing_rows() {
         // A version-7 database: the schema before `cli_session_id`.
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "ALTER TABLE sessions DROP COLUMN cli_session_id;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review;
+             ALTER TABLE sessions DROP COLUMN cli_session_id;
              INSERT INTO sessions (agent, token, window, state, quiet, quiet_since, from_screen, since,
                error, last_reply, task_at_launch, saw_end_hook, last_task)
                VALUES ('auth-service', 'tok-1', '@3', 'idle', 0, NULL, 0, 1, NULL, 'hi', 0, 0, 'old task');
@@ -960,7 +961,7 @@ fn migration_8_keeps_existing_rows() {
     assert_eq!(rows[0].last_task.as_deref(), Some("old task"));
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
 }
 
 #[test]
@@ -1033,14 +1034,15 @@ fn migration_9_applies_to_a_v8_database() {
     drop(open_db(&paths.state_db(), BUSY).unwrap());
     let old = rusqlite::Connection::open(paths.state_db()).unwrap();
     old.execute_batch(
-        "DROP TABLE IF EXISTS ui_state;
+        "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review;
+         DROP TABLE IF EXISTS ui_state;
          ALTER TABLE sessions DROP COLUMN interrupted_from;
          PRAGMA user_version = 8;",
     )
     .unwrap();
     drop(old);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 9);
+    assert_eq!(user_version(&conn), 10);
     conn.execute_batch("SELECT interrupted_from FROM sessions; SELECT key, value FROM ui_state;")
         .unwrap();
 }

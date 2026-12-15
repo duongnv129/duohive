@@ -23,6 +23,7 @@ use crate::session_catalog::{CatalogError, SessionCatalog, SessionInfo};
 use crate::settings::Settings;
 use crate::status::WaitingOn;
 use crate::time::Millis;
+use crate::usage::{Feature, Outcome, RetentionLimits, TaskRow, UsageRows};
 use crate::validate::{DirEntry, DirProbe, DirStatus};
 use crate::view::{PaneChunk, PaneInput, PaneSize, PaneStream, StreamId, ViewError};
 use crate::worktree::{TaskId, WorktreeRow};
@@ -284,6 +285,18 @@ pub struct FakeStoreState {
     pub cards: BTreeMap<CardId, Card>,
     /// The saved org-pane view state.
     pub view_state: Option<ViewState>,
+    /// Recorded task rows by id.
+    pub tasks: BTreeMap<u64, TaskRow>,
+    /// Prompt version texts by hash.
+    pub prompt_versions: BTreeMap<String, String>,
+    /// Counters by UTC day and feature.
+    pub counters: BTreeMap<(i64, Feature), u32>,
+    /// Every `rotate_usage` call's `now`, oldest first.
+    pub rotations: Vec<Millis>,
+    /// How many times `erase_usage` ran.
+    pub erased: u32,
+    /// Makes the next usage write fail, once.
+    pub fail_next_usage_write: bool,
 }
 
 impl Default for FakeStoreState {
@@ -306,6 +319,12 @@ impl Default for FakeStoreState {
             messages: BTreeMap::new(),
             chat: Vec::new(),
             cards: BTreeMap::new(),
+            tasks: BTreeMap::new(),
+            prompt_versions: BTreeMap::new(),
+            counters: BTreeMap::new(),
+            rotations: Vec::new(),
+            erased: 0,
+            fail_next_usage_write: false,
         }
     }
 }
@@ -319,6 +338,13 @@ pub struct FakeStore {
 }
 
 impl FakeStore {
+    fn check_usage_write(st: &mut FakeStoreState) -> Result<(), StoreError> {
+        if std::mem::take(&mut st.fail_next_usage_write) {
+            return Err(StoreError("disk full".to_owned()));
+        }
+        Ok(())
+    }
+
     fn check_save(st: &mut FakeStoreState) -> Result<(), StoreError> {
         if std::mem::take(&mut st.fail_next_save) {
             return Err(StoreError("disk full".to_owned()));
@@ -493,6 +519,91 @@ impl Store for FakeStore {
         Self::check_save(&mut st)?;
         st.cards.insert(card.id, card.clone());
         Ok(())
+    }
+
+    fn save_task(&mut self, row: &TaskRow) -> Result<u64, StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_usage_write(&mut st)?;
+        let id = if row.id == 0 {
+            st.tasks.keys().next_back().map_or(1, |last| last + 1)
+        } else {
+            row.id
+        };
+        st.tasks.insert(id, TaskRow { id, ..row.clone() });
+        Ok(id)
+    }
+
+    fn load_open_tasks(&mut self) -> Result<Vec<TaskRow>, StoreError> {
+        let st = self.state.lock().unwrap();
+        Ok(st
+            .tasks
+            .values()
+            .filter(|t| t.outcome == Outcome::Open)
+            .cloned()
+            .collect())
+    }
+
+    fn save_prompt_version(
+        &mut self,
+        hash: &str,
+        text: &str,
+        _at: Millis,
+    ) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_usage_write(&mut st)?;
+        st.prompt_versions
+            .entry(hash.to_owned())
+            .or_insert_with(|| text.to_owned());
+        Ok(())
+    }
+
+    fn add_counters(&mut self, day: i64, counts: &[(Feature, u32)]) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_usage_write(&mut st)?;
+        for (feature, n) in counts {
+            *st.counters.entry((day, *feature)).or_insert(0) += n;
+        }
+        Ok(())
+    }
+
+    fn load_usage(&mut self, since: Option<Millis>) -> Result<UsageRows, StoreError> {
+        let st = self.state.lock().unwrap();
+        let raw = st
+            .tasks
+            .values()
+            .filter(|t| since.is_none_or(|s| t.started_at >= s))
+            .cloned()
+            .collect();
+        let mut totals: BTreeMap<Feature, u32> = BTreeMap::new();
+        for ((_, feature), n) in &st.counters {
+            *totals.entry(*feature).or_insert(0) += n;
+        }
+        Ok(UsageRows {
+            raw,
+            counters: totals.into_iter().collect(),
+            ..UsageRows::default()
+        })
+    }
+
+    fn rotate_usage(&mut self, now: Millis, _limits: &RetentionLimits) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_usage_write(&mut st)?;
+        st.rotations.push(now);
+        Ok(())
+    }
+
+    fn erase_usage(&mut self) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_usage_write(&mut st)?;
+        st.tasks.clear();
+        st.prompt_versions.clear();
+        st.counters.clear();
+        st.erased += 1;
+        Ok(())
+    }
+
+    fn usage_size_bytes(&mut self) -> Result<u64, StoreError> {
+        Ok(0)
     }
 }
 

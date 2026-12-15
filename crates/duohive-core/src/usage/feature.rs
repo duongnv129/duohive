@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 macro_rules! features {
     ($($variant:ident => $id:literal),+ $(,)?) => {
         /// One countable feature: a screen opened, a pane shown, an action used, or a card answered.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
         #[serde(rename_all = "snake_case")]
         pub enum Feature {
             $(
