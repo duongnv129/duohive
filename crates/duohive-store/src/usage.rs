@@ -8,8 +8,8 @@ use duohive_core::names::AgentName;
 use duohive_core::ports::StoreError;
 use duohive_core::time::Millis;
 use duohive_core::usage::{
-    DailySummary, Feature, MS_PER_DAY, Outcome, PROMPT_TEXT_MAX, ProposalRecord, RetentionLimits,
-    TaskRow, UsageRows, day_of, fold_rows,
+    DailySummary, Feature, MS_PER_DAY, Outcome, ProposalRecord, RetentionLimits, TaskRow,
+    UsageRows, day_of, fold_rows, prompt_text,
 };
 use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
 
@@ -147,15 +147,6 @@ pub(crate) fn load_open_tasks(conn: &Connection) -> Result<Vec<TaskRow>, StoreEr
     query_tasks(conn, &sql, &[])
 }
 
-/// The longest prefix of `text` within `max` bytes that ends on a character boundary.
-fn cut_bytes(text: &str, max: usize) -> &str {
-    let mut end = text.len().min(max);
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    text.get(..end).unwrap_or_default()
-}
-
 pub(crate) fn save_prompt_version(
     conn: &Connection,
     hash: &str,
@@ -164,7 +155,7 @@ pub(crate) fn save_prompt_version(
 ) -> Result<(), StoreError> {
     conn.execute(
         "INSERT OR IGNORE INTO prompt_versions (hash, text, first_seen) VALUES (?1, ?2, ?3)",
-        params![hash, cut_bytes(text, PROMPT_TEXT_MAX), to_i64(at.0)],
+        params![hash, prompt_text(text), to_i64(at.0)],
     )
     .map(drop)
     .map_err(|e| db_err("cannot save a prompt version", &e))

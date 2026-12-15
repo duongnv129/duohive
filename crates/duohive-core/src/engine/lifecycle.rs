@@ -300,6 +300,7 @@ impl Engine {
         self.last_listed.remove(agent);
         let (worktree, cwd) = worktree.unzip();
         let resumed_id = resume.as_ref().map(|r| r.session_id.clone());
+        let stacked_prompt = r.prompt.clone();
         let spec = LaunchSpec {
             agent: r,
             task: task.clone(),
@@ -351,6 +352,7 @@ impl Engine {
             rt.worktree = worktree;
             rt.delivery = None;
         });
+        self.usage_launch(agent, &stacked_prompt, &mut out);
         self.change(agent, &Trigger::Launch, None, &mut out);
         // Your message to a stopped agent is taken by the launch it starts (P3-D18).
         let rt = self.rt_mut(agent);

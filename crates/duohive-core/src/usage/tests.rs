@@ -227,3 +227,42 @@ fn constants_and_default_limits_match_the_design() {
         (14, 183, 100_000)
     );
 }
+
+#[test]
+fn task_outcome_maps_the_status_table() {
+    use crate::status::AgentState::{Errored, Finished, Idle, Starting, Stopped, Waiting, Working};
+    for from in [Working, Waiting] {
+        assert_eq!(task_outcome(from, Finished, true), Some(Outcome::Finished));
+        assert_eq!(task_outcome(from, Idle, true), Some(Outcome::Finished));
+        assert_eq!(task_outcome(from, Errored, true), Some(Outcome::Errored));
+        assert_eq!(task_outcome(from, Stopped, true), Some(Outcome::Stopped));
+        assert_eq!(task_outcome(from, Stopped, false), Some(Outcome::Lost));
+        assert_eq!(task_outcome(from, Working, true), None);
+        assert_eq!(task_outcome(from, Waiting, true), None);
+    }
+    for from in [Starting, Finished, Idle, Stopped, Errored] {
+        assert_eq!(
+            task_outcome(from, Stopped, true),
+            None,
+            "{from:?} has no task to close"
+        );
+    }
+}
+
+#[test]
+fn prompt_hash_is_stable_and_follows_the_whole_text() {
+    assert_eq!(prompt_hash("a"), prompt_hash("a"));
+    assert_ne!(prompt_hash("a"), prompt_hash("b"));
+    assert_eq!(prompt_hash("").len(), 16);
+    let long = "x".repeat(PROMPT_TEXT_MAX + 10);
+    assert_ne!(prompt_hash(&long), prompt_hash(&long[..PROMPT_TEXT_MAX]));
+}
+
+#[test]
+fn prompt_text_is_cut_on_a_character_boundary() {
+    let text = "é".repeat(PROMPT_TEXT_MAX);
+    let cut = prompt_text(&text);
+    assert!(cut.len() <= PROMPT_TEXT_MAX);
+    assert!(text.starts_with(cut));
+    assert_eq!(prompt_text("short"), "short");
+}
