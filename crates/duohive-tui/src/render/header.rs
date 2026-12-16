@@ -3,6 +3,7 @@
 use duohive_core::org::NodeKey;
 use duohive_core::ports::OrgFileError;
 use duohive_core::status::AgentState;
+use duohive_core::time::Millis;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -13,7 +14,7 @@ use crate::focus::Pane;
 use crate::format::{truncate_end, width, wrap_capped};
 use crate::forms::{FieldKind, SettingsRow, SettingsState};
 use crate::keymap::{ActionId, Keymap};
-use crate::model::{Dialog, SPACE_RETRY, UiModel};
+use crate::model::{DUO_LINE_MS, Dialog, SPACE_RETRY, UiModel};
 use crate::theme::Palette;
 
 /// Continuation lines of a banner start under its text, past ` ✕ `.
@@ -171,7 +172,13 @@ pub(super) fn draw_header(buf: &mut Buffer, r: Rect, m: &UiModel, ctx: &RenderCt
 
 /// The footer: Typing's footer (with any note) while typing, the note when one is set,
 /// else the keys of the dialog or focused pane.
-pub(super) fn draw_footer(buf: &mut Buffer, r: Rect, m: &UiModel, p: &Palette, compact: bool) {
+pub(super) fn draw_footer(
+    buf: &mut Buffer,
+    r: Rect,
+    m: &UiModel,
+    p: &Palette,
+    (compact, now): (bool, Millis),
+) {
     let text = match (&m.footer_note, &m.dialog) {
         (Some(_), None) if m.focus.pane == Pane::Agent && m.typing() => {
             return typing_footer(buf, r, m, p);
@@ -198,19 +205,68 @@ pub(super) fn draw_footer(buf: &mut Buffer, r: Rect, m: &UiModel, p: &Palette, c
         (None, Some(Dialog::Confirm(c))) => confirm_keys(&c.yes_label),
         (None, Some(Dialog::Card(d))) => card_dialog_keys(m, d),
         (None, Some(Dialog::Settings(s))) => settings_keys(s).to_owned(),
-        (None, _) => match m.focus.pane {
-            Pane::Org if compact => org_keys_compact(&m.keymap, enter_hint(m)),
-            Pane::Org => org_keys(&m.keymap, enter_hint(m)),
-            Pane::NeedsYou => needs_you_keys(&m.keymap),
-            Pane::Agent if m.typing() => return typing_footer(buf, r, m, p),
-            Pane::Agent => agent_keys(m),
-            Pane::Chat => CHAT_KEYS.to_owned(),
+        // Hidden, the chat's `→` action lines still show for a moment (UI §3).
+        (None, None) if duo_line_at(m, now).is_some() => {
+            format!(" {}", duo_line_at(m, now).unwrap_or_default())
         }
-        .clone(),
+        (None, _) => match pane_keys(m, compact) {
+            Some(keys) => keys_with_hint(m, &keys, usize::from(r.width)),
+            None => return typing_footer(buf, r, m, p),
+        },
     };
     let error = m.footer_note.is_some() && m.footer_note == m.error_note;
     let color = if error { p.error } else { p.fg_muted };
     put(buf, r.x, r.y, &text, usize::from(r.width), fg(color));
+}
+
+/// The keys of the focused pane; `None` while Typing, which draws its own footer.
+fn pane_keys(m: &UiModel, compact: bool) -> Option<String> {
+    Some(match m.focus.pane {
+        Pane::Org if compact => org_keys_compact(&m.keymap, enter_hint(m)),
+        Pane::Org => org_keys(&m.keymap, enter_hint(m)),
+        Pane::NeedsYou => needs_you_keys(&m.keymap),
+        Pane::Agent if m.typing() => return None,
+        Pane::Agent => agent_keys(m),
+        Pane::Chat => CHAT_KEYS.to_owned(),
+    })
+}
+
+/// Duo's latest action line, while it is under [`DUO_LINE_MS`] old and the chat is hidden.
+fn duo_line_at(m: &UiModel, now: Millis) -> Option<String> {
+    let (line, at) = m.duo_line.as_ref()?;
+    (!m.settings.show_chat && now.0.saturating_sub(at.0) < DUO_LINE_MS).then(|| line.clone())
+}
+
+/// `keys` cut to leave room for the chat hint, which always ends the footer.
+fn keys_with_hint(m: &UiModel, keys: &str, cells: usize) -> String {
+    let hint = chat_hint(m);
+    format!(
+        "{}{hint}",
+        truncate_end(keys, cells.saturating_sub(width(&hint)))
+    )
+}
+
+/// The footer's last hint while the chat is hidden: `· c chat` (UI §3).
+fn chat_hint(m: &UiModel) -> String {
+    if m.settings.show_chat {
+        return String::new();
+    }
+    format!(" · {} chat", m.keymap.key(ActionId::ToggleChat).label())
+}
+
+/// The footer columns of the `c chat` hint, when it is drawn and a click on it shows the chat.
+pub(super) fn chat_hint_cols(m: &UiModel, compact: bool) -> Option<std::ops::Range<u16>> {
+    if m.dialog.is_some() || m.footer_note.is_some() {
+        return None;
+    }
+    let keys = pane_keys(m, compact)?;
+    let hint = chat_hint(m);
+    let cells = usize::from(m.screen.width);
+    let shown = keys_with_hint(m, &keys, cells);
+    let end = u16::try_from(width(&shown)).ok()?;
+    // The leading ` · ` is not part of the target.
+    let start = end.checked_sub(u16::try_from(width(&hint)).ok()?)? + 3;
+    (!hint.is_empty()).then_some(start..end)
 }
 
 /// What `enter` does on the selected row, with its separator: `enter type` for an agent or

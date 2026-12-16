@@ -15,6 +15,7 @@ use crate::focus::Pane;
 use crate::format::{
     marker, pad_right, state_cell, status_glyph, status_word, truncate_middle, width, wrap_words,
 };
+use crate::keymap::ActionId;
 use crate::model::UiModel;
 use crate::suggest::SuggestKind;
 use crate::theme::Palette;
@@ -64,6 +65,18 @@ struct RowCtx<'a> {
     queued: &'a BTreeSet<MessageId>,
 }
 
+/// The title bar's ` c hide ` hint (UI §3).
+fn hide_hint(m: &UiModel) -> String {
+    format!(" {} hide ", m.keymap.key(ActionId::ToggleChat).label())
+}
+
+/// The columns of the title bar's `c hide`, where a click hides the chat.
+pub(super) fn hide_cols(m: &UiModel, r: Rect) -> std::ops::Range<u16> {
+    let w = u16::try_from(width(&hide_hint(m))).unwrap_or(0);
+    let end = r.right().saturating_sub(2);
+    end.saturating_sub(w)..end
+}
+
 /// Draws the chat pane in `r`; returns where the cursor goes while the input has focus.
 pub(super) fn draw(
     buf: &mut Buffer,
@@ -92,6 +105,13 @@ pub(super) fn draw(
     draw_box(buf, r, &title, lines, border, inside);
     if focused {
         focus_title(buf, r, &title, p);
+    }
+    let hide = hide_hint(m);
+    if usize::from(r.width) > width(&title) + width(&hide) + 4 {
+        let x = r
+            .right()
+            .saturating_sub(u16::try_from(width(&hide) + 2).unwrap_or(0));
+        put(buf, x, r.y, &hide, width(&hide), fg(p.fg_muted));
     }
     let fit = history_fit(r, m, compact)?;
     let x = r.x + 2;

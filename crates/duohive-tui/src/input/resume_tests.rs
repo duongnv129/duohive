@@ -6,6 +6,7 @@ use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, RoleKey};
 use duohive_core::status::AgentState;
 use duohive_core::testkit::n;
+use duohive_core::usage::Feature;
 
 use super::{UiEffect, map_key, update};
 use crate::fixtures::{ctx, mins, render_lines, spec_model, status, view};
@@ -392,7 +393,9 @@ fn no_sessions_starts_without_a_picker() {
     let (mut m, agent) = selected(AgentState::Stopped);
     press(&mut m, key('r'));
     m.apply(listed(&agent, Vec::new()));
-    assert_eq!(m.take_commands(), start(&agent));
+    let mut expected = vec![Command::Count(Feature::ActionResume)];
+    expected.extend(start(&agent));
+    assert_eq!(m.take_commands(), expected);
     assert_eq!(m.dialog, None);
     assert_eq!(m.footer_note, None);
     assert_eq!(m.take_commands(), []);
@@ -406,7 +409,10 @@ fn sessions_open_the_picker_on_new() {
         panic!("no picker: {:?}", m.dialog);
     };
     assert!(p.on_new());
-    assert_eq!(m.take_commands(), []);
+    assert_eq!(
+        m.take_commands(),
+        [Command::Count(Feature::ScreenResumePicker)]
+    );
 }
 
 #[test]
@@ -424,7 +430,10 @@ fn unreadable_opens_new_only_with_the_note() {
         m.error_note.as_deref(),
         Some("Couldn't read Claude Code's sessions: disk gone")
     );
-    assert_eq!(m.take_commands(), []);
+    assert_eq!(
+        m.take_commands(),
+        [Command::Count(Feature::ScreenResumePicker)]
+    );
 }
 
 #[test]
