@@ -3,16 +3,17 @@
 //! [n] Reject` (no `[e]` where it is disabled). An org change lists every field it sets
 //! or changes ([`card_fields`](super::card_fields)); a `flags` row is amber and never cut.
 
-use duohive_core::card::{Card, CardChange};
+use duohive_core::card::{Card, CardChange, ReviewRow};
 use duohive_core::command::OrgEdit;
 use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, Org, RoleKey};
 use duohive_core::time::Millis;
+use duohive_core::usage::REASON_MAX;
 use ratatui::style::Color;
 
 use super::card_fields::{BodyLine, detail, find_role};
 use crate::format::{
-    age_of, chunk_cells, format_age, status_glyph, status_word, truncate_end, width,
+    age_of, chunk_cells, format_age, pad_right, status_glyph, status_word, truncate_end, width,
 };
 use crate::model::UiModel;
 use crate::theme::Palette;
@@ -26,6 +27,19 @@ const HANG: &str = "  ";
 /// A marked row's text past its first screen row hangs this far in.
 const WRAP_HANG: usize = 4;
 
+/// What approving a review does, under its figures (UI §4.14).
+const REVIEW_NOTE: [&str; 5] = [
+    "",
+    "Duo will read these figures and propose up to 3 changes.",
+    "You approve each one. Turn this off in Settings.",
+    "The figures go to Duo's model provider, as anything Duo",
+    "reads does. DuoHive itself sends nothing anywhere.",
+];
+/// A proposal's reason starts with this.
+const WHY: &str = "Why  ";
+/// Cells a `Why` row is wrapped to.
+const WHY_CELLS: usize = 56;
+
 /// One screen row: styled pieces.
 pub(crate) type Row = Vec<(String, Color)>;
 
@@ -35,7 +49,7 @@ pub(crate) fn card_title(card: &Card, org: &Org) -> String {
     let what = match &card.change {
         CardChange::Org(_) => "Proposed change".to_owned(),
         CardChange::Stop { agent } => format!("Stop {agent}"),
-        CardChange::Review { .. } => "Review how your agents are doing".to_owned(),
+        CardChange::Review { .. } => "Review your org?".to_owned(),
         CardChange::NewAgent { role, .. } => format!("No free agent in {}", role_path(org, role)),
     };
     format!("{DIAMOND} {what}")
@@ -152,6 +166,16 @@ fn wrap_words_whole(text: &str, cells: usize) -> Vec<String> {
 /// The change in UI §4.6's style: `+` adds, `~` changes or moves, `-` removes; the rows
 /// under it hang with every field the change sets, or the new agent's task (P3-D15).
 fn body_lines(card: &Card, m: &UiModel, now: Millis) -> Vec<BodyLine> {
+    let mut lines = change_lines(card, m, now);
+    if let Some(reason) = card.reason.as_deref() {
+        let at = 1.min(lines.len());
+        lines.splice(at..at, why_lines(reason));
+    }
+    lines
+}
+
+/// The change's own rows, before any `Why`.
+fn change_lines(card: &Card, m: &UiModel, now: Millis) -> Vec<BodyLine> {
     let org = &m.org;
     let plain = |lines: Vec<String>| lines.into_iter().map(BodyLine::plain).collect();
     match &card.change {
@@ -177,25 +201,48 @@ fn body_lines(card: &Card, m: &UiModel, now: Millis) -> Vec<BodyLine> {
                 format!("{HANG}Task  {first}"),
             ])
         }
-        CardChange::Review { tasks, rows } => {
-            let mut lines = vec![format!("{tasks} tasks finished since the last review")];
-            lines.extend(rows.iter().map(|r| {
-                format!(
-                    "{HANG}{}  {} tasks  stopped {}%  errored {}%",
-                    r.role,
-                    r.tasks,
-                    r.stopped_permille / 10,
-                    r.errored_permille / 10
-                )
-            }));
-            plain(lines)
-        }
+        CardChange::Review { tasks, rows } => review_lines(*tasks, rows),
         CardChange::Org(edit) => {
             let mut lines = vec![BodyLine::plain(head_line(edit, card, org))];
             lines.extend(detail(edit, org));
             lines
         }
     }
+}
+
+/// The review card's body (UI §4.14): the task count, a row per headline role, and what
+/// approving does.
+fn review_lines(tasks: u32, rows: &[ReviewRow]) -> Vec<BodyLine> {
+    let name = rows.iter().map(|r| width(&r.role)).max().unwrap_or(0);
+    let mut lines = vec![format!("{tasks} tasks since the last review")];
+    lines.extend(rows.iter().map(|r| {
+        format!(
+            "{}  {:>2} tasks  {} stopped by you  {} errored",
+            pad_right(&r.role, name),
+            r.tasks,
+            share(r.tasks, r.stopped_permille),
+            share(r.tasks, r.errored_permille),
+        )
+    }));
+    lines.extend(REVIEW_NOTE.iter().map(|l| (*l).to_owned()));
+    lines.into_iter().map(BodyLine::plain).collect()
+}
+
+/// `permille` of `tasks`, rounded to a whole task.
+fn share(tasks: u32, permille: u32) -> u32 {
+    (tasks * permille + 500) / 1000
+}
+
+/// A proposal's `Why  <reason>` row, wrapped under itself and cut at [`REASON_MAX`] characters.
+fn why_lines(reason: &str) -> Vec<BodyLine> {
+    let cut: String = if reason.chars().count() > REASON_MAX {
+        let kept: String = reason.chars().take(REASON_MAX).collect();
+        format!("{}…", kept.trim_end())
+    } else {
+        reason.to_owned()
+    };
+    let rows = wrap_words_whole(&format!("{WHY}{cut}"), WHY_CELLS);
+    rows.into_iter().map(BodyLine::plain).collect()
 }
 
 /// `squad-1 is ● working 12m`: the agent's state now.

@@ -394,6 +394,7 @@ mod tests {
             },
             Command::UpdateSettings(Settings::default()),
             Command::EraseUsage,
+            Command::ReviewNow,
             Command::Shutdown,
         ]
     }

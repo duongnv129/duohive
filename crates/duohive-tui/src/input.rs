@@ -998,6 +998,8 @@ mod pane_tests;
 #[cfg(test)]
 mod select_tests;
 #[cfg(test)]
+mod settings_learn_tests;
+#[cfg(test)]
 mod settings_tests;
 #[cfg(test)]
 mod tests;

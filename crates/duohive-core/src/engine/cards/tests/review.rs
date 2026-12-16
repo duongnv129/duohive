@@ -237,3 +237,38 @@ fn cards_are_counted_when_raised_and_when_answered() {
     assert_eq!(counted(&h, Feature::CardRejected), 1);
     assert_eq!(counted(&h, Feature::CardApproved), 0);
 }
+
+#[test]
+fn review_now_raises_the_card_only_when_a_finished_task_exists() {
+    let mut h = Harness::new();
+    let out = h.send(Command::ReviewNow);
+    assert!(
+        matches!(out.as_slice(), [Event::CommandRejected { reason }] if reason.contains("no finished task")),
+        "{out:?}"
+    );
+    assert!(review_cards(&h).is_empty());
+    finish_tasks(&mut h, 2);
+    h.send(Command::ReviewNow);
+    let cards = review_cards(&h);
+    assert_eq!(cards.len(), 1);
+    assert!(matches!(
+        cards[0].change,
+        CardChange::Review { tasks, .. } if tasks == 3
+    ));
+    // One at a time.
+    let out = h.send(Command::ReviewNow);
+    assert!(matches!(out.as_slice(), [Event::CommandRejected { .. }]));
+    assert_eq!(review_cards(&h).len(), 1);
+}
+
+#[test]
+fn review_now_works_with_automatic_offers_turned_off() {
+    let mut h = Harness::new();
+    h.send(Command::UpdateSettings(Settings {
+        offer_reviews: false,
+        ..Settings::default()
+    }));
+    finish_tasks(&mut h, 1);
+    h.send(Command::ReviewNow);
+    assert_eq!(review_cards(&h).len(), 1);
+}

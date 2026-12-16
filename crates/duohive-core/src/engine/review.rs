@@ -41,6 +41,25 @@ impl Engine {
         self.raise_card(CardSource::Review, change, None, out);
     }
 
+    /// `ReviewNow`: raises the review card at once, whatever the automatic offer says, when a
+    /// task has finished since the last review and no review card is waiting.
+    pub(super) fn review_now(&mut self) -> Vec<Event> {
+        if self.finished_since == 0 {
+            return super::reject("no finished task to review yet");
+        }
+        if self.cards.iter().any(|c| c.source == CardSource::Review) {
+            return super::reject("a review is already waiting");
+        }
+        let mut out = Vec::new();
+        let rows = self.headline_rows(&mut out);
+        let change = CardChange::Review {
+            tasks: self.finished_since,
+            rows,
+        };
+        self.raise_card(CardSource::Review, change, None, &mut out);
+        out
+    }
+
     /// The headline figures: the roles with the most counted tasks.
     fn headline_rows(&mut self, out: &mut Vec<Event>) -> Vec<ReviewRow> {
         let Some(usage) = self.usage_write(out, |store| store.load_usage(None)) else {
