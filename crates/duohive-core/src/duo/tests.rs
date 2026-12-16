@@ -45,3 +45,10 @@ fn duo_prompt_under_org_prompt() {
         assert!(!prompt.contains(DUO_PROMPT.trim()), "{prompt}");
     }
 }
+
+#[test]
+fn the_duo_prompt_names_read_stats_and_the_limit_of_three() {
+    for point in ["read_stats", "at most 3", "reason", "rejected"] {
+        assert!(DUO_PROMPT.contains(point), "missing {point:?}");
+    }
+}

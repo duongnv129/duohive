@@ -793,6 +793,7 @@ fn a_card(id: u64, source: CardSource, change: CardChange, answer: Option<CardOu
         change,
         raised_at: Millis(1_000 + id),
         answer: answer.map(|o| (o, Millis(2_000 + id))),
+        reason: id.is_multiple_of(2).then(|| format!("because {id}")),
     }
 }
 
@@ -945,7 +946,7 @@ fn migration_8_keeps_existing_rows() {
         // A version-7 database: the schema before `cli_session_id`.
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
              ALTER TABLE sessions DROP COLUMN cli_session_id;
              INSERT INTO sessions (agent, token, window, state, quiet, quiet_since, from_screen, since,
                error, last_reply, task_at_launch, saw_end_hook, last_task)
@@ -1034,7 +1035,7 @@ fn migration_9_applies_to_a_v8_database() {
     drop(open_db(&paths.state_db(), BUSY).unwrap());
     let old = rusqlite::Connection::open(paths.state_db()).unwrap();
     old.execute_batch(
-        "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review;
+        "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
          DROP TABLE IF EXISTS ui_state;
          ALTER TABLE sessions DROP COLUMN interrupted_from;
          PRAGMA user_version = 8;",

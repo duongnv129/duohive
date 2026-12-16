@@ -60,6 +60,7 @@ fn required_fields() -> HashMap<&'static str, Vec<&'static str>> {
         ("stop_agent", vec!["agent"]),
         ("assign_to_role", vec!["role", "task"]),
         ("propose_org_change", vec!["change"]),
+        ("read_stats", vec![]),
     ])
 }
 
@@ -94,7 +95,7 @@ fn specs_match_rights() {
         ["list_agents", "send_message", "message_status"]
     );
     let duo = specs(Rights::Duo);
-    assert_eq!(duo.len(), 9);
+    assert_eq!(duo.len(), 10);
     let want = required_fields();
     for spec in &duo {
         assert_eq!(spec.input_schema["type"], "object", "{}", spec.name);
@@ -351,4 +352,33 @@ fn replay_id_never_issued() {
     }
     calls.resolve(CallId::REPLAY, Ok(ToolOk::Rights(Rights::Duo)));
     assert!(!calls.is_open(CallId::REPLAY));
+}
+
+#[test]
+fn tools_list_shows_it_to_duo_not_to_agents() {
+    assert!(specs(Rights::Duo).iter().any(|s| s.name == "read_stats"));
+    assert!(!specs(Rights::Agent).iter().any(|s| s.name == "read_stats"));
+    let stats = specs(Rights::Duo)
+        .into_iter()
+        .find(|s| s.name == "read_stats")
+        .unwrap();
+    assert_eq!(
+        stats.input_schema["properties"]["since_review"]["default"],
+        true
+    );
+}
+
+#[test]
+fn stats_render_as_the_digest_json_and_recording_off_as_an_error() {
+    let ok = ok_json(&Ok(ToolOk::Stats {
+        digest: r#"{"roles":[],"truncated":false}"#.to_owned(),
+    }));
+    assert_eq!(ok["truncated"], false);
+    let SockAnswer::Error { code, .. } = render(&Err(duohive_core::tool::ToolError::new(
+        ErrorCode::RecordingOff,
+        "off",
+    ))) else {
+        panic!("not an error");
+    };
+    assert_eq!(code, "recording_off");
 }

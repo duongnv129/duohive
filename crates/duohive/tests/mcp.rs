@@ -139,7 +139,7 @@ fn e2e_fake_cli_lists_tools_through_helper() {
         ["list_agents", "send_message", "message_status"]
     );
     let mut duo = Helper::spawn(&paths, "tok-duo");
-    assert_eq!(duo.tools().len(), 9);
+    assert_eq!(duo.tools().len(), 10);
     let call = duo.ask(&json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
         "params": {"name": "send_message", "arguments": {"to": "pay-qa", "text": "hi"}}}));
     assert_eq!(

@@ -503,7 +503,7 @@ impl Drop for Helper {
 }
 
 /// Carried from Task 3.2: through a RUNNING DuoHive, an agent's token lists
-/// the 3 every-agent tools and Duo's the 9; `list_agents` is answered live.
+/// the 3 every-agent tools and Duo's the 10; `list_agents` is answered live.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn e2e_mcp_lists_tools_through_running_duohive() {
     let env = Env::new();
@@ -534,7 +534,7 @@ async fn e2e_mcp_lists_tools_through_running_duohive() {
     .await
     .unwrap();
     assert_eq!(agent.0, ["list_agents", "send_message", "message_status"]);
-    assert_eq!(duo.0.len(), 9, "{:?}", duo.0);
+    assert_eq!(duo.0.len(), 10, "{:?}", duo.0);
     // Live answers: closed, `list_agents` has no engine to ask.
     for (tools, listed) in [&agent, &duo] {
         let names: Vec<_> = listed["agents"]

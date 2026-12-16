@@ -19,6 +19,7 @@ mod restore;
 mod resume;
 mod rights;
 mod signals;
+mod stats;
 mod timers;
 mod tools;
 mod usage_record;
@@ -357,6 +358,10 @@ pub struct Engine {
     rotated_day: Option<i64>,
     /// Raw task rows in the store, as far as this process knows.
     raw_rows: usize,
+    /// When each review's card was answered, oldest first (TD §5.8, `read_stats`).
+    review_answered: Vec<Millis>,
+    /// A review is being run: its task was delivered and its turn has not ended.
+    review_open: bool,
     cfg: EngineConfig,
     ports: Ports,
     adapters: Arc<Adapters>,
@@ -416,6 +421,8 @@ impl Engine {
             counts_due: None,
             rotated_day: None,
             raw_rows: 0,
+            review_answered: Vec::new(),
+            review_open: false,
             cfg,
             ports,
             adapters,

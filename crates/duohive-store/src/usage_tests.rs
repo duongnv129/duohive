@@ -66,6 +66,7 @@ fn stop_card(id: u64, answer: Option<(CardOutcome, Millis)>) -> Card {
         change: CardChange::Stop { agent: who("api") },
         raised_at: Millis(5),
         answer,
+        reason: None,
     }
 }
 

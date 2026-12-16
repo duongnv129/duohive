@@ -126,7 +126,7 @@ fn error_code(answer: &Value) -> String {
 
 #[tokio::test]
 async fn initialize_then_lists_tools_by_rights() {
-    for (rights, count) in [("agent", 3), ("duo", 9)] {
+    for (rights, count) in [("agent", 3), ("duo", 10)] {
         let dir = tempfile::tempdir().unwrap();
         let cfg = config(dir.path(), Some("tok"));
         fake_duohive(cfg.sock.clone(), move |line| {

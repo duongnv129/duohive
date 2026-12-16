@@ -413,6 +413,7 @@ fn replace_drops_cards_and_messages_for_removed_agents() {
         },
         raised_at: T0,
         answer: None,
+        reason: None,
     });
     replace_with(&mut h, TemplateInput::Blank);
     finish(&mut h, "squad-1", "@1");

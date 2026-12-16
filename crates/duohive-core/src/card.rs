@@ -72,6 +72,9 @@ pub struct Card {
     pub raised_at: Millis,
     /// The answer and when, once answered.
     pub answer: Option<(CardOutcome, Millis)>,
+    /// Why Duo proposed it, citing figures; at most `REASON_MAX` characters.
+    #[serde(default)]
+    pub reason: Option<String>,
 }
 
 impl Card {
@@ -205,6 +208,7 @@ mod tests {
             change,
             raised_at: Millis(0),
             answer: None,
+            reason: None,
         }
     }
 
