@@ -24,7 +24,7 @@ Choose the CLI and the directories, then select *Create org*. Everything can be 
 - **Org** (top left): your teams, roles and agents, each with a status (a tree you fold, one line per agent, with a colour per team): `●` working, `◆` waiting on you, `✓` finished, `◦` idle, `○` stopped, `✕` errored.
 - **Needs you** (below it): everything blocked on you, oldest first. Start here.
 - **Agent pane** (right): the live terminal of the selected agent.
-- **Duo pane** (bottom): chat with Duo, your manager agent.
+- **Duo pane** (bottom): chat with Duo, your manager agent. It starts hidden; `c` shows it and hides it again, and the agent pane takes its rows while it is hidden. Select Duo's row and press `enter` to type to Duo without it.
 
 `tab` moves between panes, `↑` `↓` move in the tree.
 
@@ -51,11 +51,19 @@ Ask Duo: *"What's blocking the Payments team?"* or open **Needs you**. A working
 
 ### Talk to one agent without leaving the screen
 
-In the Duo pane, `@auth-service run the tests again` goes straight to that agent. It waits if the agent is busy and starts it if it is stopped.
+In the Duo pane (`c` shows it), `@auth-service run the tests again` goes straight to that agent. It waits if the agent is busy and starts it if it is stopped.
 
 ### Continue an old session
 
 Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`enter`**. If the agent has no sessions to continue, it starts a new one at once and no picker appears. Otherwise pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
+
+### Learn from your own use
+
+DuoHive records, on this machine only, how each agent's tasks end (finished, stopped by you, errored) and which features you use. Raw rows are kept 14 days and daily summaries about six months. Nothing is sent anywhere.
+
+After 20 finished tasks a **review** card arrives in **Needs you**. Approve it and Duo reads the figures and proposes at most three changes, each an ordinary card with a `Why` row. Reject it and it asks again after 20 more tasks. The figures a review shows go to Duo's model provider, as anything Duo reads does.
+
+`duohive stats` prints the same figures in the terminal (`--json` for a script). `duohive stats --erase` deletes everything recorded after asking. In Settings, *Learn* turns recording and the offers off, raises a review now and erases the data.
 
 ### Change the org
 
@@ -72,6 +80,7 @@ Ask Duo ("add a frontend agent to Payments") or use `n` new, `e` edit, `m` move.
 | `enter` | type into the selected agent; start or resume it when it is stopped |
 | `s` · `z` | stop · zoom |
 | `n` · `e` · `m` | new · edit · move |
+| `c` | show or hide the Duo chat |
 | `w` · `,` · `o` | worktrees · settings · open `org.toml` |
 | `?` · `q` | all keys · quit (agents keep running) |
 
