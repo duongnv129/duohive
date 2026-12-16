@@ -122,8 +122,12 @@ impl Engine {
         {
             return reject(format!("couldn't save settings.toml: {e}"));
         }
+        let mut out = Vec::new();
+        if self.settings.record_usage && !settings.record_usage {
+            self.close_open_tasks_lost(&mut out);
+        }
         self.settings = settings;
-        Vec::new()
+        out
     }
 
     fn org_file_broken(&mut self, e: OrgFileError) -> Vec<Event> {

@@ -44,6 +44,9 @@ impl Engine {
     /// `ReviewNow`: raises the review card at once, whatever the automatic offer says, when a
     /// task has finished since the last review and no review card is waiting.
     pub(super) fn review_now(&mut self) -> Vec<Event> {
+        if !self.settings.record_usage {
+            return super::reject("usage recording is off, so there is nothing to review");
+        }
         if self.finished_since == 0 {
             return super::reject("no finished task to review yet");
         }

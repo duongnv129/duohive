@@ -357,6 +357,8 @@ pub struct Engine {
     counts_due: Option<Millis>,
     /// The UTC day usage was last rotated, once start-up has rotated.
     rotated_day: Option<i64>,
+    /// The last rotation failed: the next tick tries again.
+    rotation_failed: bool,
     /// Raw task rows in the store, as far as this process knows.
     raw_rows: usize,
     /// When each review's card was answered, oldest first (TD §5.8, `read_stats`).
@@ -425,6 +427,7 @@ impl Engine {
             counts: BTreeMap::new(),
             counts_due: None,
             rotated_day: None,
+            rotation_failed: false,
             raw_rows: 0,
             review_answers: Vec::new(),
             finished_since: 0,
