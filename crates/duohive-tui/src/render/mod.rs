@@ -521,6 +521,8 @@ mod prelaunch_tests;
 #[cfg(test)]
 mod resume_tests;
 #[cfg(test)]
+mod review_tests;
+#[cfg(test)]
 mod screen_tests;
 #[cfg(test)]
 mod settings_tests;

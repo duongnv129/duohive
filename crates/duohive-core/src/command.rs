@@ -75,6 +75,8 @@ pub enum Command {
     UpdateSettings(Settings),
     /// A screen, pane or action was used: counted for the usage counters (TD §5.8).
     Count(crate::usage::Feature),
+    /// Raise the review card now, if a task has finished since the last review.
+    ReviewNow,
     /// Erase every recorded usage row and the engine's unflushed figures (TD §5.8).
     EraseUsage,
     /// Stop everything and exit.

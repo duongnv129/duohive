@@ -13,6 +13,7 @@ use crate::format::{
     QUIET_GLYPH, format_age, one_line, pad_right, quoted, truncate_end, truncate_middle, width,
 };
 use crate::model::UiModel;
+use duohive_core::card::CardChange;
 
 /// Name cells beside the word when wide: the longest name, at least 12 (UI §4.1's mock)
 /// and at most 20, never cutting harder than compact's 16. Longer names are cut in the
@@ -27,6 +28,17 @@ const AGE_CELLS: usize = 4;
 const EXCERPT_GAP: &str = "  ";
 /// A card row's word (P3-D25).
 const CARD_WORD: &str = "approval";
+
+/// A review card's word.
+const REVIEW_WORD: &str = "review";
+
+/// The task count of `item`'s card when it is a review.
+fn review_tasks(m: &UiModel, item: &NeedsYouItem) -> Option<u32> {
+    match &m.cards.get(&item.card?)?.change {
+        CardChange::Review { tasks, .. } => Some(*tasks),
+        _ => None,
+    }
+}
 
 /// Heavy below a light org pane: the separator when Needs you alone has focus.
 const HEAVY_BELOW: [&str; 2] = ["┢", "┪"];
@@ -143,8 +155,16 @@ pub(super) fn draw(buf: &mut Buffer, r: Rect, m: &UiModel, ctx: &RenderCtx, comp
             buf.set_style(bar, p.selected());
             put(buf, r.x + 1, y, "▌", 1, fg(p.border_focus));
         }
+        let review = review_tasks(m, item);
         let (glyph, word) = if item.card.is_some() {
-            (item.state.glyph(), CARD_WORD)
+            (
+                item.state.glyph(),
+                if review.is_some() {
+                    REVIEW_WORD
+                } else {
+                    CARD_WORD
+                },
+            )
         } else if item.quiet {
             (QUIET_GLYPH, "quiet")
         } else {
@@ -171,7 +191,7 @@ pub(super) fn draw(buf: &mut Buffer, r: Rect, m: &UiModel, ctx: &RenderCtx, comp
             room: content,
         };
         let at = put_pieces(buf, start, parts);
-        if let Some(excerpt) = excerpt(item, compact, at.room) {
+        if let Some(excerpt) = excerpt(item, compact, at.room, review) {
             put_pieces(buf, at, [(excerpt, p.fg_muted)]);
         }
     }
@@ -179,9 +199,18 @@ pub(super) fn draw(buf: &mut Buffer, r: Rect, m: &UiModel, ctx: &RenderCtx, comp
 
 /// The quoted excerpt after the age, cut to `room` (wide layout only). A card's is its
 /// summary as a sentence, unquoted (UI §4.1.3).
-fn excerpt(item: &NeedsYouItem, compact: bool, room: usize) -> Option<String> {
+fn excerpt(item: &NeedsYouItem, compact: bool, room: usize, review: Option<u32>) -> Option<String> {
     let text = item.excerpt.as_deref().filter(|_| !compact)?;
     let cells = room.checked_sub(EXCERPT_GAP.len())?;
+    // A review's row reads `review  1m  20 tasks` (UI §4.14).
+    if let Some(tasks) = review {
+        return (cells > 0).then(|| {
+            format!(
+                "{EXCERPT_GAP}{}",
+                truncate_end(&format!("{tasks} tasks"), cells)
+            )
+        });
+    }
     if item.card.is_some() {
         let summary = truncate_end(&capitalised(&one_line(text)), cells);
         return (cells > 0).then(|| format!("{EXCERPT_GAP}{summary}"));

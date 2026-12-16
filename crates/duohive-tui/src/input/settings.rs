@@ -7,7 +7,7 @@ use super::{Action, UiEffect};
 use crate::forms::{
     LineEdit, SettingsRow, SettingsState, cycled, name_typed, quiet_stepped, quiet_typed, toggled,
 };
-use crate::model::{Dialog, UiModel};
+use crate::model::{Confirm, Dialog, UiModel};
 
 /// `,`: opens Settings on the first control.
 pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
@@ -28,6 +28,14 @@ pub(super) fn action(m: &mut UiModel, mut s: SettingsState, a: Action) -> Vec<Ui
         Action::DialogEnter if s.row.is_text() => {
             s.editing = Some(LineEdit::new(&current(m, s.row)));
         }
+        Action::DialogEnter if s.row == SettingsRow::ReviewNow => {
+            m.dialog = Some(Dialog::Settings(s));
+            return vec![UiEffect::Send(Command::ReviewNow)];
+        }
+        Action::DialogEnter if s.row == SettingsRow::EraseData => {
+            m.dialog = Some(Dialog::Confirm(Box::new(erase_confirm())));
+            return Vec::new();
+        }
         Action::DialogEnter if s.row == SettingsRow::Keys => {
             return super::keymap::open_editor(m);
         }
@@ -46,6 +54,23 @@ pub(super) fn action(m: &mut UiModel, mut s: SettingsState, a: Action) -> Vec<Ui
     }
     m.dialog = Some(Dialog::Settings(s));
     apply(m, next)
+}
+
+/// UI §4.8's question before the recorded data goes; it opens on Cancel.
+fn erase_confirm() -> Confirm {
+    Confirm {
+        title: "Erase recorded data?".to_owned(),
+        lines: vec![
+            "Every task and feature count recorded on this machine is deleted.".to_owned(),
+            "Settings and the org stay as they are.".to_owned(),
+        ],
+        yes_label: "Erase".to_owned(),
+        focus_yes: false,
+        on_yes: Command::EraseUsage,
+        back: None,
+        back_list: None,
+        back_resume: None,
+    }
 }
 
 /// The text a box starts with.
