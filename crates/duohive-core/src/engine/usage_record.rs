@@ -172,7 +172,11 @@ impl Engine {
         if let Some(id) = self.usage_write(out, |store| store.save_task(&row)) {
             row.id = id;
         }
+        let finished = row.outcome == Outcome::Finished;
         self.rt_mut(agent).closed_task = Some(row);
+        if finished {
+            self.offer_review(out);
+        }
     }
 
     /// Runs `change` for tasks whose window went with no stop: they close as `Lost`.
@@ -269,6 +273,7 @@ impl Engine {
         if self.counts_due.is_some_and(|due| due <= now) {
             out.extend(self.flush_usage());
         }
+        self.expire_review(now);
         if self.rotated_day.is_some_and(|day| day_of(now) > day) {
             self.rotate(out);
         }
@@ -281,6 +286,7 @@ impl Engine {
         if !self.recording() {
             return;
         }
+        self.review_start_up(out);
         let Some(open) = self.usage_write(out, |store| store.load_open_tasks()) else {
             return;
         };

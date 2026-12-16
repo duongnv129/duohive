@@ -585,6 +585,27 @@ impl Store for FakeStore {
         })
     }
 
+    fn review_answers(&mut self) -> Result<Vec<Millis>, StoreError> {
+        let st = self.state.lock().unwrap();
+        Ok(st
+            .cards
+            .values()
+            .filter(|c| c.source == crate::card::CardSource::Review)
+            .filter_map(|c| c.answer.as_ref().map(|(_, at)| *at))
+            .collect())
+    }
+
+    fn count_finished_since(&mut self, at: Millis) -> Result<u32, StoreError> {
+        let st = self.state.lock().unwrap();
+        let n = st
+            .tasks
+            .values()
+            .filter(|t| t.outcome == crate::usage::Outcome::Finished)
+            .filter(|t| t.ended_at.is_some_and(|ended| ended >= at))
+            .count();
+        Ok(u32::try_from(n).unwrap_or(u32::MAX))
+    }
+
     fn count_tasks(&mut self) -> Result<usize, StoreError> {
         Ok(self.state.lock().unwrap().tasks.len())
     }

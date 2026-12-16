@@ -19,6 +19,21 @@ pub enum CardSource {
     Duo,
     /// The engine, for a task to a role with no free agent.
     NoFreeAgent,
+    /// The engine, offering a review of how the agents have been doing (TD §5.8).
+    Review,
+}
+
+/// One headline figure of a review card: a role's counted tasks and two rates.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReviewRow {
+    /// The role.
+    pub role: String,
+    /// Finished, errored and stopped tasks.
+    pub tasks: u32,
+    /// Stopped tasks per thousand.
+    pub stopped_permille: u32,
+    /// Errored tasks per thousand.
+    pub errored_permille: u32,
 }
 
 /// The change a card holds.
@@ -43,6 +58,13 @@ pub enum CardChange {
         run: RunIn,
         /// The agent whose own fields were copied, if any (P3-D15).
         clone_of: Option<AgentName>,
+    },
+    /// Review the org from the recorded figures; answering it does not change the org.
+    Review {
+        /// Finished tasks since the last review, as raised.
+        tasks: u32,
+        /// The headline figures as they were when it was raised.
+        rows: Vec<ReviewRow>,
     },
 }
 
@@ -75,6 +97,9 @@ pub struct Card {
     /// Why Duo proposed it, citing figures; at most `REASON_MAX` characters.
     #[serde(default)]
     pub reason: Option<String>,
+    /// The review during which Duo proposed it (the review card's id).
+    #[serde(default)]
+    pub review: Option<u64>,
 }
 
 impl Card {
@@ -90,6 +115,7 @@ impl CardChange {
         match self {
             CardChange::Stop { .. } => "stop agent",
             CardChange::NewAgent { .. } => "new agent",
+            CardChange::Review { .. } => "review",
             CardChange::Org(edit) => match edit {
                 OrgEdit::AddTeam(_) => "add team",
                 OrgEdit::AddRole { .. } => "add role",
@@ -119,6 +145,9 @@ impl CardChange {
         match self {
             CardChange::Stop { agent } => format!("stop {agent}"),
             CardChange::NewAgent { agent, .. } => format!("add {}", agent.name),
+            CardChange::Review { tasks, .. } => {
+                format!("review the org from the last {tasks} tasks")
+            }
             CardChange::Org(edit) => edit_summary(edit, org),
         }
     }
@@ -209,6 +238,7 @@ mod tests {
             raised_at: Millis(0),
             answer: None,
             reason: None,
+            review: None,
         }
     }
 

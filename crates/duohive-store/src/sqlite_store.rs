@@ -418,6 +418,14 @@ impl Store for SqliteStore {
         usage::load_usage(&self.conn, since)
     }
 
+    fn review_answers(&mut self) -> Result<Vec<Millis>, StoreError> {
+        cards::review_answers(&self.conn)
+    }
+
+    fn count_finished_since(&mut self, at: Millis) -> Result<u32, StoreError> {
+        usage::count_finished_since(&self.conn, at)
+    }
+
     fn count_tasks(&mut self) -> Result<usize, StoreError> {
         usage::count_tasks(&self.conn)
     }

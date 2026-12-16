@@ -58,6 +58,12 @@ CLI prompt: when an agent waits on a prompt, tell the user, who answers it in th
 The user sees every tool call you make as an action line in the chat, with its result. \
 Keep replies short: what you did, what you are waiting on, and what needs the user.";
 
+/// The task typed into Duo when you approve a review card (TD §5.8).
+pub const REVIEW_TASK: &str = "\
+Review how the agents have been doing. Read read_stats, then propose at most 3 changes to the \
+org or its prompts with propose_org_change, each with a reason that cites the figures. Don't \
+propose again a change a past card rejected: read_stats lists them. Say what you proposed.";
+
 /// How much of a message or task an action line quotes (P3-D14).
 const QUOTE: usize = 40;
 

@@ -35,6 +35,7 @@ pub(crate) fn card_title(card: &Card, org: &Org) -> String {
     let what = match &card.change {
         CardChange::Org(_) => "Proposed change".to_owned(),
         CardChange::Stop { agent } => format!("Stop {agent}"),
+        CardChange::Review { .. } => "Review how your agents are doing".to_owned(),
         CardChange::NewAgent { role, .. } => format!("No free agent in {}", role_path(org, role)),
     };
     format!("{DIAMOND} {what}")
@@ -175,6 +176,19 @@ fn body_lines(card: &Card, m: &UiModel, now: Millis) -> Vec<BodyLine> {
                 ),
                 format!("{HANG}Task  {first}"),
             ])
+        }
+        CardChange::Review { tasks, rows } => {
+            let mut lines = vec![format!("{tasks} tasks finished since the last review")];
+            lines.extend(rows.iter().map(|r| {
+                format!(
+                    "{HANG}{}  {} tasks  stopped {}%  errored {}%",
+                    r.role,
+                    r.tasks,
+                    r.stopped_permille / 10,
+                    r.errored_permille / 10
+                )
+            }));
+            plain(lines)
         }
         CardChange::Org(edit) => {
             let mut lines = vec![BodyLine::plain(head_line(edit, card, org))];

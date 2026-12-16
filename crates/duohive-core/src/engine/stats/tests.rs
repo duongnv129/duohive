@@ -6,6 +6,8 @@ use serde_json::Value;
 
 use super::super::Input;
 use super::super::harness::{Harness, Setup};
+use super::super::review::OpenReview;
+use crate::card::CardId;
 use crate::command::Command;
 use crate::event::Event;
 use crate::settings::Settings;
@@ -88,7 +90,7 @@ fn with_three_tasks() -> Harness {
 fn read_stats_answers_the_digest_since_the_last_answered_review_or_all_rows_when_none() {
     let mut h = with_three_tasks();
     assert_eq!(counted(&digest(&stats(&mut h, true))), 3);
-    h.engine.review_answered = vec![h.t0 + HOUR * 2];
+    h.engine.review_answers = vec![h.t0 + HOUR * 2];
     assert_eq!(counted(&digest(&stats(&mut h, true))), 2);
     // `false` is every retained row.
     assert_eq!(counted(&digest(&stats(&mut h, false))), 3);
@@ -98,10 +100,14 @@ fn read_stats_answers_the_digest_since_the_last_answered_review_or_all_rows_when
 fn read_stats_during_a_review_includes_the_tasks_that_raised_its_card() {
     let mut h = with_three_tasks();
     // Review A was answered at 2 h; review B (the current one) at 5 h.
-    h.engine.review_answered = vec![h.t0 + HOUR * 2, h.t0 + HOUR * 5];
-    h.engine.review_open = true;
+    h.engine.review_answers = vec![h.t0 + HOUR * 2, h.t0 + HOUR * 5];
+    h.engine.open_review = Some(OpenReview {
+        card: CardId(1),
+        opened_at: h.t0 + HOUR * 5,
+        proposals: 0,
+    });
     assert_eq!(counted(&digest(&stats(&mut h, true))), 2);
-    h.engine.review_open = false;
+    h.engine.open_review = None;
     assert_eq!(counted(&digest(&stats(&mut h, true))), 1);
 }
 

@@ -260,6 +260,7 @@ impl Engine {
             .flatten()
             .chain(worktree_check)
             .chain(self.counts_due)
+            .chain(self.review_deadline())
             .chain(self.waits_due())
             .chain(self.replace.as_ref().map(|p| p.deadline))
             .min()

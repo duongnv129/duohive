@@ -287,6 +287,10 @@ pub trait Store: Send {
     /// The recorded usage: raw rows and summaries since `since` (all when `None`), the counters
     /// of the last 30 days, and the answered proposals of past reviews.
     fn load_usage(&mut self, since: Option<Millis>) -> Result<UsageRows, StoreError>;
+    /// When each review card was answered, oldest first.
+    fn review_answers(&mut self) -> Result<Vec<Millis>, StoreError>;
+    /// Finished tasks that ended at or after `at` (raw rows, and daily summaries of later days).
+    fn count_finished_since(&mut self, at: Millis) -> Result<u32, StoreError>;
     /// How many raw task rows are stored.
     fn count_tasks(&mut self) -> Result<usize, StoreError>;
     /// Folds raw rows past a limit into daily summaries and deletes what is past its limit.
