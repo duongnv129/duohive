@@ -7,6 +7,7 @@ use duohive_core::command::Command;
 use duohive_core::names::AgentName;
 use duohive_core::org::NodeKey;
 use duohive_core::status::AgentState;
+use duohive_core::usage::Feature;
 use ratatui::layout::{Position, Rect};
 
 use super::{UiEffect, agent, agent_of, drag, menu, panes, select};
@@ -15,8 +16,8 @@ use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
 use crate::model::{ClickIntent, UiModel};
 use crate::render::{
-    PaneAreas, chat_extra_limit, header_count_at, needs_you_item_at, needs_you_wheel, org_hit,
-    org_wheel, pane_areas,
+    PaneAreas, chat_extra_limit, chat_hide_at, chat_hint_at, header_count_at, needs_you_item_at,
+    needs_you_wheel, org_hit, org_wheel, pane_areas,
 };
 
 /// Lines one wheel tick scrolls DuoHive's own views (the snapshot, the chat history).
@@ -154,7 +155,10 @@ fn on_press(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEffect> {
         crate::filter::set(m, if m.filter == f { Filter::Off } else { f });
         return Vec::new();
     }
-    if areas.chat.contains(at) && at.y == areas.chat.y {
+    if chat_hint_at(m, at) || chat_hide_at(m, at) {
+        return panes::toggle_chat(m);
+    }
+    if areas.chat.height > 0 && areas.chat.contains(at) && at.y == areas.chat.y {
         m.edge_drag = Some((at.y, m.chat_rows_extra));
     }
     let key = areas
@@ -215,6 +219,7 @@ fn on_right_click(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEff
     };
     let out = select(m, key.clone());
     m.menu = Some(menu::build(m, key, at));
+    m.outbox.push(Command::Count(Feature::ScreenNodeMenu));
     out
 }
 

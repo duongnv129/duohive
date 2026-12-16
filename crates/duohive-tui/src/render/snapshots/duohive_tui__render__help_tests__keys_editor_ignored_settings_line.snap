@@ -20,7 +20,7 @@ expression: "render_lines(&m, &ctx(), 80, 24).join(\"\\n\")"
 ┣━│  Worktrees               w                                               │ │
 ┃ │  Filter                  f                                               │ │
 ┃ │  Key map                 ?                                               │ │
-┗━│  Approve card            y                                               │─┘
+┗━│  Show chat               c                                               │─┘
 ┌─│  ↓ more                                                                  │─┐
 │ │  ignored in settings.toml: nope · using the default                      │ │
 │ │  enter rebind (press the new key) · backspace default · esc back         │ │

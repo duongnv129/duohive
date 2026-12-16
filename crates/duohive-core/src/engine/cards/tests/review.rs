@@ -5,7 +5,7 @@ use std::time::Duration;
 use super::*;
 use crate::duo::REVIEW_TASK;
 use crate::settings::Settings;
-use crate::usage::{MAX_REVIEW_PROPOSALS, REVIEW_AFTER_TASKS, REVIEW_OPEN_LIMIT};
+use crate::usage::{Feature, MAX_REVIEW_PROPOSALS, REVIEW_AFTER_TASKS, REVIEW_OPEN_LIMIT};
 
 /// `pay-qa` finishes `n` more tasks (the first call also starts it).
 fn finish_tasks(h: &mut Harness, n: u32) {
@@ -219,4 +219,21 @@ fn the_review_card_survives_a_restart_and_keeps_its_figures() {
     // The count carries over: one more finished task is not a second card.
     finish_tasks(&mut again, 1);
     assert_eq!(review_cards(&again).len(), 1);
+}
+
+#[test]
+fn cards_are_counted_when_raised_and_when_answered() {
+    let (mut h, id) = with_review_card();
+    let counted = |h: &Harness, f: Feature| h.engine.counts.get(&f).copied().unwrap_or(0);
+    assert_eq!(counted(&h, Feature::CardFromReview), 1);
+    h.send(Command::ApproveCard {
+        card: id,
+        edited: None,
+    });
+    assert_eq!(counted(&h, Feature::CardApproved), 1);
+    assert_eq!(counted(&h, Feature::CardRejected), 0);
+    let (mut h, id) = with_review_card();
+    h.send(Command::RejectCard { card: id });
+    assert_eq!(counted(&h, Feature::CardRejected), 1);
+    assert_eq!(counted(&h, Feature::CardApproved), 0);
 }

@@ -235,5 +235,9 @@ fn a_refused_listing_shows_its_reason_and_opens_nothing() {
         Some("pay-qa is getting a worktree ready")
     );
     assert_eq!(m.dialog, None);
-    assert_eq!(m.take_commands(), []);
+    // Only the usage counter for the `enter` itself.
+    assert_eq!(
+        m.take_commands(),
+        [Command::Count(duohive_core::usage::Feature::ActionRestart)]
+    );
 }

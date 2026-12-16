@@ -132,6 +132,7 @@ pub(super) fn cfg_with_view(reduce_motion: bool, view: &FakePaneView) -> AppConf
         org_toml: PathBuf::from("/cfg/org.toml"),
         settings: Settings {
             reduce_motion,
+            show_chat: true,
             ..Settings::default()
         },
         utc_offset_secs: 0,
@@ -405,6 +406,10 @@ async fn keys_send_commands_and_redraw() {
             .unwrap();
         assert_eq!(
             h.commands.recv().await,
+            Some(Command::Count(duohive_core::usage::Feature::ActionRestart))
+        );
+        assert_eq!(
+            h.commands.recv().await,
             Some(Command::StartAgent {
                 agent: n("auth-service")
             })
@@ -631,7 +636,10 @@ async fn press_o(
     result.unwrap();
     let mut sent = Vec::new();
     while let Ok(c) = h.commands.try_recv() {
-        sent.push(c);
+        // The usage counter for opening the editor is not what these tests are about.
+        if !matches!(c, Command::Count(_)) {
+            sent.push(c);
+        }
     }
     sent
 }

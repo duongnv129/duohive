@@ -12,6 +12,7 @@ use crate::inbox::{MessageKind, Sender};
 use crate::org::Fields;
 use crate::status::AgentState;
 use crate::tool::{ErrorCode, ToolError, ToolOk, ToolResult};
+use crate::usage::Feature;
 use crate::validate::forbidden_flags_error;
 
 impl Engine {
@@ -60,6 +61,13 @@ impl Engine {
                 .flatten(),
         };
         self.next_card += 1;
+        if !self.replaying {
+            self.count_feature(match source {
+                CardSource::Duo => Feature::CardFromDuo,
+                CardSource::NoFreeAgent => Feature::CardFromSystem,
+                CardSource::Review => Feature::CardFromReview,
+            });
+        }
         self.save_card(&card, out);
         let summary = card.summary(&self.org);
         let id = card.id;
@@ -177,6 +185,12 @@ impl Engine {
     ) {
         let mut card = self.cards.remove(at);
         let id = card.id;
+        match &outcome {
+            CardOutcome::Approved => self.count_feature(Feature::CardApproved),
+            CardOutcome::EditedApproved => self.count_feature(Feature::CardEdited),
+            CardOutcome::Rejected => self.count_feature(Feature::CardRejected),
+            CardOutcome::NotApplied(_) => {}
+        }
         let line = result_line(&outcome, summary);
         let text = answer_text(id, &outcome, summary);
         let kind = ChatKind::CardResult {

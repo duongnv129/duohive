@@ -2,7 +2,7 @@
 
 use ratatui::layout::Rect;
 
-use super::{Focus, Pane, chat_extra_max, chat_extra_max_below, layout, layout_below};
+use super::{ChatPane, Focus, Pane, chat_extra_max, chat_extra_max_below, layout, layout_with};
 
 fn area(w: u16, h: u16) -> Rect {
     Rect::new(0, 0, w, h)
@@ -16,8 +16,8 @@ fn next_and_prev_cycle_every_pane() {
             pane: *pane,
             ..Focus::default()
         };
-        assert_eq!(f.next(), order[(i + 1) % 4]);
-        assert_eq!(f.prev(), order[(i + 3) % 4]);
+        assert_eq!(f.next(true), order[(i + 1) % 4]);
+        assert_eq!(f.prev(true), order[(i + 3) % 4]);
     }
 }
 
@@ -86,6 +86,6 @@ fn chat_extra_max_and_layout_agree_with_banners() {
     let a = area(120, 36);
     assert_eq!(chat_extra_max_below(a, 0), chat_extra_max(a));
     assert_eq!(chat_extra_max_below(a, 2), 20);
-    let l = layout_below(a, 2, chat_extra_max_below(a, 2), false).unwrap();
+    let l = layout_with(a, 2, ChatPane::new(chat_extra_max_below(a, 2), false, true)).unwrap();
     assert_eq!((l.chat.height, l.agent.height), (26, 6));
 }

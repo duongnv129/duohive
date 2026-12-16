@@ -38,7 +38,7 @@ pub(crate) use hits::keys_at;
 pub use screens::{BlockingScreen, render_blocking};
 pub(crate) use worktrees::files_changed;
 
-use crate::focus::{Pane, chat_extra_max_below, layout_below, zoom_area};
+use crate::focus::{ChatPane, Layout, Pane, chat_extra_max_below, layout_with, zoom_area};
 use crate::format::width;
 use crate::model::UiModel;
 use crate::term_view::TermView;
@@ -121,7 +121,7 @@ fn draw_live(frame: &mut Frame, m: &UiModel, ctx: &RenderCtx, live: Option<LiveS
     let banners = header::banners(m, usize::from(area.width));
     let banner_rows = u16::try_from(banners.len()).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
-    let Some(l) = layout_below(area, banner_rows, m.chat_rows_extra, typing) else {
+    let Some(l) = layout_of(m, area, banner_rows, typing) else {
         screens::too_small(buf, area, m.needs_you.len());
         return;
     };
@@ -152,11 +152,13 @@ fn draw_live(frame: &mut Frame, m: &UiModel, ctx: &RenderCtx, live: Option<LiveS
         return;
     }
     header::draw_header(buf, row(area.y + banner_rows), m, ctx, l.compact);
-    header::draw_footer(buf, row(area.bottom() - 1), m, p, l.compact);
+    header::draw_footer(buf, row(area.bottom() - 1), m, p, (l.compact, ctx.now));
     let replies = org_replies(&ctx.settings, &l);
     org_pane::draw(buf, &l, m, ctx, replies);
     agent_pane::draw(buf, l.agent, m, ctx, live);
-    let chat_cursor = chat_pane::draw(buf, l.chat, m, ctx, l.compact);
+    let chat_cursor = (l.chat.height > 0)
+        .then(|| chat_pane::draw(buf, l.chat, m, ctx, l.compact))
+        .flatten();
     let cursor = match &m.dialog {
         Some(d) => dialog::draw(buf, area, d, m, ctx.now, p),
         None => chat_cursor,
@@ -179,7 +181,7 @@ pub(crate) fn org_wheel(m: &mut UiModel, up: bool, lines: usize) {
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
-    let Some(l) = layout_below(m.screen, rows, m.chat_rows_extra, typing) else {
+    let Some(l) = layout_of(m, m.screen, rows, typing) else {
         return;
     };
     let l = l.with_needs_you(m.needs_you.len());
@@ -202,9 +204,19 @@ pub(crate) fn header_count_at(m: &UiModel, x: u16, y: u16) -> Option<crate::filt
     (y == row && !a.zoomed).then(|| header::count_at(m, a.compact, x.saturating_sub(m.screen.x)))?
 }
 
+/// The panes for the model's screen with `banners` rows above the header; the chat takes
+/// no rows while hidden (UI §3).
+fn layout_of(m: &UiModel, area: Rect, banners: u16, typing: bool) -> Option<Layout> {
+    let chat = ChatPane::new(m.chat_rows_extra, typing, m.settings.show_chat);
+    layout_with(area, banners, chat)
+}
+
 /// The most rows `ctrl+↑` can add to the chat at the model's screen size, counting the
 /// banners above the header as [`render`] draws them (P2-D3).
 pub(crate) fn chat_extra_limit(m: &UiModel) -> i16 {
+    if !m.settings.show_chat {
+        return 0;
+    }
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     chat_extra_max_below(m.screen, rows)
@@ -235,8 +247,7 @@ pub fn pane_areas(m: &UiModel) -> Option<PaneAreas> {
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
-    let l =
-        layout_below(m.screen, rows, m.chat_rows_extra, typing)?.with_needs_you(m.needs_you.len());
+    let l = layout_of(m, m.screen, rows, typing)?.with_needs_you(m.needs_you.len());
     let zoomed = m.zoomed_agent().is_some();
     let agent = if zoomed {
         zoom_area(m.screen, rows)?
@@ -254,13 +265,34 @@ pub fn pane_areas(m: &UiModel) -> Option<PaneAreas> {
     })
 }
 
+/// Whether `at` is on the footer's `c chat` hint while the chat is hidden (UI §3).
+pub(crate) fn chat_hint_at(m: &UiModel, at: ratatui::layout::Position) -> bool {
+    let Some(a) = pane_areas(m) else {
+        return false;
+    };
+    let on_footer = at.y + 1 == m.screen.bottom() && !a.zoomed;
+    on_footer
+        && header::chat_hint_cols(m, a.compact)
+            .is_some_and(|cols| cols.contains(&at.x.saturating_sub(m.screen.x)))
+}
+
+/// Whether `at` is on the chat's title-bar `c hide` while the chat is shown.
+pub(crate) fn chat_hide_at(m: &UiModel, at: ratatui::layout::Position) -> bool {
+    let Some(a) = pane_areas(m) else {
+        return false;
+    };
+    m.settings.show_chat
+        && a.chat.height > 0
+        && at.y == a.chat.y
+        && chat_pane::hide_cols(m, a.chat).contains(&at.x)
+}
+
 /// What the org pane has under `at`, as drawn now.
 pub(crate) fn org_hit(m: &UiModel, at: ratatui::layout::Position) -> Option<OrgHit> {
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
-    let l =
-        layout_below(m.screen, rows, m.chat_rows_extra, typing)?.with_needs_you(m.needs_you.len());
+    let l = layout_of(m, m.screen, rows, typing)?.with_needs_you(m.needs_you.len());
     let replies = org_replies(&m.settings, &l);
     org_pane::hit(&l, m, replies, at)
 }
@@ -287,7 +319,7 @@ pub fn live_size(m: &UiModel) -> Option<PaneSize> {
     let banners = header::banners(m, usize::from(m.screen.width)).len();
     let rows = u16::try_from(banners).unwrap_or(u16::MAX);
     let typing = m.focus.pane == Pane::Chat;
-    let l = layout_below(m.screen, rows, m.chat_rows_extra, typing)?;
+    let l = layout_of(m, m.screen, rows, typing)?;
     let pane = match m.zoomed_agent() {
         Some(_) => zoom_area(m.screen, rows)?,
         None => l.agent,
@@ -460,6 +492,8 @@ mod a11y_tests;
 mod auto_tests;
 #[cfg(test)]
 mod card_tests;
+#[cfg(test)]
+mod chat_hidden_tests;
 #[cfg(test)]
 mod chat_tests;
 #[cfg(test)]

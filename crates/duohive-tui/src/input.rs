@@ -7,6 +7,7 @@ use duohive_core::command::{Command, OrgEdit};
 use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, Org, Role, RoleKey};
 use duohive_core::status::AgentState;
+use duohive_core::usage::Feature;
 use duohive_core::view::PaneInput;
 
 pub(crate) use drag::drop_valid;
@@ -85,6 +86,8 @@ pub enum Action {
     NewLine,
     /// `enter` in a pane: act on the selection, or send the chat.
     Enter,
+    /// `c`: show or hide the chat pane.
+    ToggleChat,
     /// `ctrl+↑`: a taller chat.
     ChatGrow,
     /// `ctrl+↓`: a shorter chat.
@@ -316,6 +319,7 @@ fn mapped(id: ActionId) -> Action {
         ActionId::Worktrees => Action::Worktrees,
         ActionId::Filter => Action::Filter,
         ActionId::KeyMap => Action::KeyMap,
+        ActionId::ToggleChat => Action::ToggleChat,
         ActionId::CardApprove => Action::CardApprove,
         ActionId::CardEdit => Action::CardEdit,
         ActionId::CardReject => Action::CardReject,
@@ -403,7 +407,40 @@ pub fn update(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
             _ => return Vec::new(),
         }
     }
-    apply(m, a)
+    let feature = counted(m, &a);
+    let filter = m.filter;
+    let out = apply(m, a);
+    // Counted only when it did something: a dialog opened, a command went out, the filter moved.
+    if let Some(f) = feature
+        && (m.dialog.is_some() || !out.is_empty() || m.filter != filter)
+    {
+        m.outbox.push(Command::Count(f));
+    }
+    out
+}
+
+/// The feature an action on the main screen uses, for the usage counters (TD §5.8): the
+/// action, not the key, so a rebound key and a click count alike. Nothing is counted
+/// inside a dialog, a menu or the wizard.
+fn counted(m: &UiModel, a: &Action) -> Option<Feature> {
+    if m.dialog.is_some() || m.menu.is_some() || m.wizard.is_some() {
+        return None;
+    }
+    Some(match a {
+        Action::Settings => Feature::ScreenSettings,
+        Action::KeyMap => Feature::ScreenHelp,
+        Action::OpenOrgFile => Feature::ScreenOrgEditor,
+        Action::Filter => Feature::ActionFilter,
+        Action::Move => Feature::ActionMoveAgent,
+        Action::Resume => Feature::ActionResume,
+        Action::GiveWork => Feature::ActionMessageAgent,
+        Action::StartStop => Feature::ActionStop,
+        // `enter` on a stopped or errored agent brings it up again.
+        Action::Enter if m.focus.pane == Pane::Org && resume::brings_up(m) => {
+            Feature::ActionRestart
+        }
+        _ => return None,
+    })
 }
 
 /// The first-run wizard's keys (UI §4.3); Create org sends `Command::CreateOrg`, and
@@ -512,6 +549,7 @@ fn apply(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
         Action::Worktrees => return worktrees::open(m),
         Action::Settings => return settings::open(m),
         Action::KeyMap => return keymap::open(m),
+        Action::ToggleChat => return panes::toggle_chat(m),
         Action::Move => return move_to::open(m),
         Action::Filter => {
             crate::filter::cycle(m);
@@ -933,6 +971,8 @@ mod agent_tests;
 mod bring_up_tests;
 #[cfg(test)]
 mod chat_tests;
+#[cfg(test)]
+mod chat_toggle_tests;
 #[cfg(test)]
 mod filter_tests;
 #[cfg(test)]

@@ -25,7 +25,7 @@ expression: screen_text(&m)
 ┃         │                                                                              │         │
 ┣━ Needs y│  billing-api is running: changes apply on next start                         │         │
 ┗━━━━━━━━━│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │─────────┘
-┌─ ⬢ Duo ·└──────────────────────────────────────────────────────────────────────────────┘─────────┐
+┌─ ⬢ Duo ·└──────────────────────────────────────────────────────────────────────────────┘ c hide ─┐
 │                                                                                                  │
 │                                                                                                  │
 │                                                                                                  │
