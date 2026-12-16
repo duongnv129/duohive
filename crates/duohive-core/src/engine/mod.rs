@@ -17,6 +17,7 @@ mod reconnect;
 mod replace;
 mod restore;
 mod resume;
+mod review;
 mod rights;
 mod signals;
 mod stats;
@@ -41,7 +42,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::adapter::{Adapters, CliPresence, ModelList};
-use crate::card::Card;
+use crate::card::{Card, CardId};
 use crate::chat::ChatEntry;
 use crate::cli_kind::CliKind;
 use crate::command::Command;
@@ -359,9 +360,13 @@ pub struct Engine {
     /// Raw task rows in the store, as far as this process knows.
     raw_rows: usize,
     /// When each review's card was answered, oldest first (TD §5.8, `read_stats`).
-    review_answered: Vec<Millis>,
-    /// A review is being run: its task was delivered and its turn has not ended.
-    review_open: bool,
+    review_answers: Vec<Millis>,
+    /// Finished tasks since the last review was answered.
+    finished_since: u32,
+    /// The task of an approved review, until it is delivered.
+    review_task: Option<(MessageId, CardId)>,
+    /// The review being run: its task was delivered and Duo's turn has not ended.
+    open_review: Option<review::OpenReview>,
     cfg: EngineConfig,
     ports: Ports,
     adapters: Arc<Adapters>,
@@ -421,8 +426,10 @@ impl Engine {
             counts_due: None,
             rotated_day: None,
             raw_rows: 0,
-            review_answered: Vec::new(),
-            review_open: false,
+            review_answers: Vec::new(),
+            finished_since: 0,
+            review_task: None,
+            open_review: None,
             cfg,
             ports,
             adapters,
@@ -724,6 +731,7 @@ impl Engine {
         }
         self.alert_after(agent, &before, out);
         self.usage_changed(agent, before.state, to, out);
+        self.review_status_changed(agent, before.state, to);
         // P2-D11: leaving rest ends a delivery's wait; a stopped agent runs in no worktree.
         let mut ended = None;
         self.update_run(agent, out, |rt| {

@@ -263,6 +263,7 @@ impl Engine {
         self.save_message(id, out);
         out.push(Event::MessageDelivered { id });
         self.publish_inbox(&to, out);
+        self.review_delivered(id);
     }
 
     /// Message `id` will never be delivered.
@@ -283,6 +284,7 @@ impl Engine {
             reason,
         });
         self.publish_inbox(&to, out);
+        self.review_dropped(id);
     }
 
     /// `replier` wrote back to `asker`: `asker`'s delivered messages to

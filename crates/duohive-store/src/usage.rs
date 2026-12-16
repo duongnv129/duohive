@@ -148,6 +148,25 @@ pub(crate) fn count_tasks(conn: &Connection) -> Result<usize, StoreError> {
     Ok(usize::try_from(n).unwrap_or(0))
 }
 
+/// Finished tasks that ended at or after `at`: raw rows, and the daily summaries of later days.
+pub(crate) fn count_finished_since(conn: &Connection, at: Millis) -> Result<u32, StoreError> {
+    let raw: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM tasks WHERE outcome = 'finished' AND ended_at >= ?1",
+            [to_i64(at.0)],
+            |r| r.get(0),
+        )
+        .map_err(|e| db_err("cannot count tasks", &e))?;
+    let folded: i64 = conn
+        .query_row(
+            "SELECT COALESCE(SUM(finished), 0) FROM task_daily WHERE day > ?1",
+            [day_of(at)],
+            |r| r.get(0),
+        )
+        .map_err(|e| db_err("cannot count tasks", &e))?;
+    Ok(u32::try_from(raw + folded).unwrap_or(u32::MAX))
+}
+
 pub(crate) fn load_open_tasks(conn: &Connection) -> Result<Vec<TaskRow>, StoreError> {
     let sql =
         format!("SELECT {TASK_COLUMNS} FROM tasks WHERE outcome = 'open' ORDER BY started_at, id");

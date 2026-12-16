@@ -303,6 +303,7 @@ fn new_types_round_trip_json() {
         raised_at: Millis(5),
         answer: Some((CardOutcome::NotApplied("gone".to_owned()), Millis(9))),
         reason: Some("why".to_owned()),
+        review: None,
     };
     let chat = ChatEntry {
         id: ChatId(1),

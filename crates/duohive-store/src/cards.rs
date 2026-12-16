@@ -8,12 +8,13 @@ use rusqlite::{Connection, Row, params};
 use crate::chat::{outcome_from, outcome_text};
 use crate::db::{db_err, to_i64};
 
-const COLUMNS: &str = "id, source, change, raised_at, outcome, answered_at, reason";
+const COLUMNS: &str = "id, source, change, raised_at, outcome, answered_at, reason, review";
 
 fn source_text(s: CardSource) -> &'static str {
     match s {
         CardSource::Duo => "duo",
         CardSource::NoFreeAgent => "no_free_agent",
+        CardSource::Review => "review",
     }
 }
 
@@ -21,6 +22,7 @@ fn source_from(text: &str) -> Option<CardSource> {
     match text {
         "duo" => Some(CardSource::Duo),
         "no_free_agent" => Some(CardSource::NoFreeAgent),
+        "review" => Some(CardSource::Review),
         _ => None,
     }
 }
@@ -56,6 +58,9 @@ fn read(r: &Row<'_>) -> rusqlite::Result<Result<Card, i64>> {
         raised_at: millis(r.get("raised_at")?),
         answer,
         reason: r.get("reason")?,
+        review: r
+            .get::<_, Option<i64>>("review")?
+            .and_then(|v| u64::try_from(v).ok()),
     }))
 }
 
@@ -90,7 +95,9 @@ pub(crate) fn save(conn: &Connection, card: &Card) -> Result<(), StoreError> {
         None => (None, None),
     };
     conn.execute(
-        &format!("INSERT OR REPLACE INTO cards ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"),
+        &format!(
+            "INSERT OR REPLACE INTO cards ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+        ),
         params![
             to_i64(card.id.0),
             source_text(card.source),
@@ -98,7 +105,8 @@ pub(crate) fn save(conn: &Connection, card: &Card) -> Result<(), StoreError> {
             to_i64(card.raised_at.0),
             outcome,
             answered_at,
-            card.reason
+            card.reason,
+            card.review.map(to_i64)
         ],
     )
     .map(drop)
@@ -124,4 +132,23 @@ pub(crate) fn load_answered_review_cards(conn: &Connection) -> Result<Vec<Card>,
         }
     }
     Ok(cards)
+}
+
+/// When each review card was answered, oldest first.
+pub(crate) fn review_answers(conn: &Connection) -> Result<Vec<Millis>, StoreError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT answered_at FROM cards WHERE source = 'review' AND answered_at IS NOT NULL ORDER BY id",
+        )
+        .map_err(|e| db_err("cannot read the review answers", &e))?;
+    let rows = stmt
+        .query_map([], |r| r.get::<_, i64>(0))
+        .map_err(|e| db_err("cannot read the review answers", &e))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(millis(
+            row.map_err(|e| db_err("cannot read a review answer", &e))?,
+        ));
+    }
+    Ok(out)
 }

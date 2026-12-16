@@ -382,6 +382,8 @@ pub enum ErrorCode {
     NoScreen,
     /// Usage recording is off, so there are no figures.
     RecordingOff,
+    /// A review has already had its proposals.
+    ReviewLimit,
     /// Not built yet.
     Unavailable,
 }

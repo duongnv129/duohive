@@ -794,6 +794,7 @@ fn a_card(id: u64, source: CardSource, change: CardChange, answer: Option<CardOu
         raised_at: Millis(1_000 + id),
         answer: answer.map(|o| (o, Millis(2_000 + id))),
         reason: id.is_multiple_of(2).then(|| format!("because {id}")),
+        review: None,
     }
 }
 

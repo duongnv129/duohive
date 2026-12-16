@@ -67,6 +67,7 @@ fn stop_card(id: u64, answer: Option<(CardOutcome, Millis)>) -> Card {
         raised_at: Millis(5),
         answer,
         reason: None,
+        review: None,
     }
 }
 
@@ -393,7 +394,11 @@ fn erase_empties_every_usage_table_and_keeps_the_rest() {
     }
     assert_eq!(store.load_sessions().unwrap().len(), 1);
     assert_eq!(store.load_chat(10).unwrap().len(), 1);
-    assert_eq!(store.load_cards().unwrap(), vec![card], "cards stay");
+    let tagged = Card {
+        review: Some(1),
+        ..card
+    };
+    assert_eq!(store.load_cards().unwrap(), vec![tagged], "cards stay");
 }
 
 #[test]

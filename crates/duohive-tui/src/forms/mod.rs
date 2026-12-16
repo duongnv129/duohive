@@ -83,7 +83,9 @@ pub enum FormPurpose {
 pub fn card_editable(card: &Card) -> bool {
     !matches!(
         card.change,
-        CardChange::Stop { .. } | CardChange::Org(OrgEdit::Delete(_) | OrgEdit::Move { .. })
+        CardChange::Stop { .. }
+            | CardChange::Review { .. }
+            | CardChange::Org(OrgEdit::Delete(_) | OrgEdit::Move { .. })
     )
 }
 
@@ -153,7 +155,7 @@ pub fn form_for_card(card: &Card, m: &UiModel) -> Option<Form> {
             }
             OrgEdit::Delete(_) | OrgEdit::Move { .. } => return None,
         },
-        CardChange::Stop { .. } => return None,
+        CardChange::Stop { .. } | CardChange::Review { .. } => return None,
     };
     Some(Form {
         purpose: FormPurpose::Card(card.id),

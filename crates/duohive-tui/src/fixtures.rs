@@ -361,6 +361,7 @@ pub fn card(id: u64, at: Millis, change: CardChange) -> Card {
         raised_at: at,
         answer: None,
         reason: None,
+        review: None,
     }
 }
 

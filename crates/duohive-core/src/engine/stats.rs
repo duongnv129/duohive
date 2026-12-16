@@ -11,8 +11,8 @@ impl Engine {
     /// before it (so the tasks that raised its card are in); otherwise from the last answer.
     /// `None` when there is no such review: every retained row.
     fn stats_cutoff(&self) -> Option<Millis> {
-        let answered = &self.review_answered;
-        let skip = usize::from(self.review_open) + 1;
+        let answered = &self.review_answers;
+        let skip = usize::from(self.open_review.is_some()) + 1;
         answered.len().checked_sub(skip).map(|i| answered[i])
     }
 

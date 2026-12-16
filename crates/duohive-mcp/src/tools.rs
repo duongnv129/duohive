@@ -248,6 +248,7 @@ fn code_word(c: ErrorCode) -> &'static str {
         ErrorCode::InvalidChange => "invalid_change",
         ErrorCode::NoScreen => "no_screen",
         ErrorCode::RecordingOff => "recording_off",
+        ErrorCode::ReviewLimit => "review_limit",
         ErrorCode::Unavailable => "unavailable",
     }
 }

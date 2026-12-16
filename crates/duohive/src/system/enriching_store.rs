@@ -165,6 +165,14 @@ impl Store for EnrichingStore {
         self.inner.load_usage(since)
     }
 
+    fn review_answers(&mut self) -> Result<Vec<Millis>, StoreError> {
+        self.inner.review_answers()
+    }
+
+    fn count_finished_since(&mut self, at: Millis) -> Result<u32, StoreError> {
+        self.inner.count_finished_since(at)
+    }
+
     fn count_tasks(&mut self) -> Result<usize, StoreError> {
         self.inner.count_tasks()
     }
