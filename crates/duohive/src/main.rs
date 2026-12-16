@@ -11,6 +11,8 @@ use duohive::fake_agent::run_bench_agent;
 use duohive::hook_cmd::run_hook;
 use duohive::mcp_cmd::run_mcp;
 use duohive::startup::{EXIT_GRACE, block_on_then_exit, env_vars, run_app_main};
+use duohive::stats_cmd::{StatsArgs, run as run_stats};
+use duohive_store::Paths;
 
 fn main() -> ExitCode {
     // `env::args()` and `env::vars()` panic on non-UTF-8: drop such entries instead.
@@ -32,6 +34,7 @@ fn main() -> ExitCode {
         }
         Ok(Cli::BenchAgent(args)) => run_bench_agent(&args, &env_vars()),
         Ok(Cli::Mcp) => run_mcp(&env_vars()),
+        Ok(Cli::Stats { erase, yes, json }) => stats(StatsArgs { erase, yes, json }),
         Ok(Cli::Version) => {
             let _ = writeln!(std::io::stdout(), "duohive {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
@@ -57,6 +60,25 @@ fn app() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// `duohive stats`: reads what was recorded, or erases it, on the real terminal.
+fn stats(args: StatsArgs) -> ExitCode {
+    let Ok(paths) = Paths::from_vars(&env_vars()) else {
+        let _ = writeln!(
+            std::io::stderr(),
+            "duohive stats: cannot find your home directory"
+        );
+        return ExitCode::FAILURE;
+    };
+    let code = run_stats(
+        args,
+        &paths,
+        &mut std::io::stdin().lock(),
+        &mut std::io::stdout(),
+        &mut std::io::stderr(),
+    );
+    ExitCode::from(code)
 }
 
 /// Runs the bench and prints its report (plain, or JSON with `--json`).

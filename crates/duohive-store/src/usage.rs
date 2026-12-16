@@ -3,7 +3,7 @@
 //! Rotation folds closed raw rows into `task_daily` and deletes what is past its limit, in one
 //! transaction. There is no `VACUUM`: freed pages are reused.
 
-use duohive_core::card::CardOutcome;
+use duohive_core::card::{CardChange, CardOutcome};
 use duohive_core::names::AgentName;
 use duohive_core::ports::StoreError;
 use duohive_core::time::Millis;
@@ -440,7 +440,33 @@ pub(crate) fn erase_usage(conn: &mut Connection) -> Result<(), StoreError> {
         tx.execute(&format!("DELETE FROM {table}"), [])
             .map_err(|e| db_err("cannot erase usage", &e))?;
     }
+    empty_review_cards(&tx)?;
     tx.commit().map_err(|e| db_err("cannot erase usage", &e))
+}
+
+/// A review card, pending or answered, stays but holds no figures any more.
+fn empty_review_cards(tx: &rusqlite::Transaction<'_>) -> Result<(), StoreError> {
+    let mut stmt = tx
+        .prepare("SELECT id, change FROM cards WHERE source = 'review'")
+        .map_err(|e| db_err("cannot erase usage", &e))?;
+    let rows: Vec<(i64, String)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(|e| db_err("cannot erase usage", &e))?
+        .collect::<Result<_, _>>()
+        .map_err(|e| db_err("cannot erase usage", &e))?;
+    let empty = serde_json::to_string(&CardChange::Review {
+        tasks: 0,
+        rows: Vec::new(),
+    })
+    .map_err(|e| db_err("cannot erase usage", &e))?;
+    for (id, _) in rows {
+        tx.execute(
+            "UPDATE cards SET change = ?1 WHERE id = ?2",
+            params![empty, id],
+        )
+        .map_err(|e| db_err("cannot erase usage", &e))?;
+    }
+    Ok(())
 }
 
 /// Bytes the usage tables and their indexes take, from SQLite's page statistics.

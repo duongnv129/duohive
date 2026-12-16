@@ -27,6 +27,23 @@ pub async fn serve_request(
             message: "a hook is not a tool request".to_owned(),
             limit: None,
         },
+        SockLine::Stats { erase } => {
+            // Queued before the answer: nothing the CLI does next can overtake it.
+            if erase
+                && to_core
+                    .send(Input::Command(Command::EraseUsage))
+                    .await
+                    .is_err()
+            {
+                SockAnswer::Error {
+                    code: "unavailable".to_owned(),
+                    message: "DuoHive is closing".to_owned(),
+                    limit: None,
+                }
+            } else {
+                SockAnswer::Ok(json!({ "erased": erase }))
+            }
+        }
         SockLine::Tools { token } => {
             match ask_core(ToolCall::Rights, token, &mut stream, &to_core, &calls).await {
                 None => return,

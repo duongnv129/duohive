@@ -574,3 +574,59 @@ fn recording_off_drops_counts() {
     assert_eq!(rotations(&h), 0);
     assert_eq!(h.engine.next_deadline(), None);
 }
+
+#[test]
+fn erase_clears_unflushed_counters_and_open_tasks_and_nothing_is_written_back() {
+    let mut h = Harness::new();
+    working(&mut h, "pay-qa");
+    h.send(Command::Count(Feature::ScreenHelp));
+    assert_eq!(tasks(&h).len(), 1);
+    h.send(Command::EraseUsage);
+    // The store was emptied once, and the held count went with it.
+    assert_eq!(h.store.state.lock().unwrap().erased, 1);
+    h.tick_at(MIN * 3);
+    h.engine.flush_usage();
+    assert!(counters(&h).is_empty(), "a count survived the erase");
+    // The task that was open is not written when its agent finishes.
+    hook(&mut h, "pay-qa", "turn-end");
+    assert!(tasks(&h).is_empty(), "an open task was written back");
+}
+
+#[test]
+fn erase_empties_the_figures_of_a_pending_review_card_and_not_other_cards() {
+    use crate::card::{Card, CardChange, CardId, CardSource, ReviewRow};
+    let mut h = Harness::new();
+    let figures = CardChange::Review {
+        tasks: 20,
+        rows: vec![ReviewRow {
+            role: "QA".into(),
+            tasks: 20,
+            stopped_permille: 100,
+            errored_permille: 0,
+        }],
+    };
+    let other = CardChange::Stop { agent: n("pay-qa") };
+    for (id, source, change) in [
+        (1, CardSource::Review, figures),
+        (2, CardSource::Duo, other.clone()),
+    ] {
+        h.engine.cards.push(Card {
+            id: CardId(id),
+            source,
+            change,
+            raised_at: h.t0,
+            answer: None,
+            reason: None,
+            review: None,
+        });
+    }
+    h.send(Command::EraseUsage);
+    assert_eq!(
+        h.engine.cards[0].change,
+        CardChange::Review {
+            tasks: 0,
+            rows: Vec::new()
+        }
+    );
+    assert_eq!(h.engine.cards[1].change, other);
+}

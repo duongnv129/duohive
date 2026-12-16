@@ -225,6 +225,30 @@ impl Engine {
         self.counts_due.get_or_insert(due);
     }
 
+    /// `EraseUsage`: every recorded row goes, and so does what the engine holds that would write
+    /// it back: unflushed counts, open task rows, the review count and a pending review card's
+    /// figures. Other cards stay.
+    pub(super) fn erase_usage(&mut self) -> Vec<Event> {
+        let mut out = Vec::new();
+        self.counts.clear();
+        self.counts_due = None;
+        for rt in self.agents.values_mut() {
+            rt.open_task = None;
+            rt.closed_task = None;
+        }
+        self.finished_since = 0;
+        self.review_answers.clear();
+        self.raw_rows = 0;
+        self.empty_review_cards(&mut out);
+        if let Err(e) = self.ports.store.erase_usage() {
+            tracing::warn!(error = %e, "could not erase usage");
+            out.push(Event::CommandRejected {
+                reason: format!("couldn't erase usage: {e}"),
+            });
+        }
+        out
+    }
+
     /// Writes the held counts and, when the raw rows passed their cap, rotates.
     pub fn flush_usage(&mut self) -> Vec<Event> {
         let mut out = Vec::new();

@@ -550,6 +550,7 @@ impl Engine {
             Command::UpdateSettings(s) => self.update_settings(s),
             // Shutdown ends the driver loop before it gets here.
             Command::Shutdown => Vec::new(),
+            Command::EraseUsage => self.erase_usage(),
             Command::Count(feature) => {
                 self.count_feature(feature);
                 Vec::new()

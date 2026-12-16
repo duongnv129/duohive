@@ -75,6 +75,8 @@ pub enum Command {
     UpdateSettings(Settings),
     /// A screen, pane or action was used: counted for the usage counters (TD §5.8).
     Count(crate::usage::Feature),
+    /// Erase every recorded usage row and the engine's unflushed figures (TD §5.8).
+    EraseUsage,
     /// Stop everything and exit.
     Shutdown,
     /// An agent's tool call, from the MCP endpoint (TD §6.1). Answered by
