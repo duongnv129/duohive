@@ -435,3 +435,52 @@ fn count_tasks_counts_the_raw_rows() {
     .unwrap();
     assert_eq!(store.count_tasks().unwrap(), 1);
 }
+
+#[test]
+fn erase_also_empties_the_figures_on_review_cards_and_leaves_other_cards_alone() {
+    use duohive_core::card::{CardChange, CardSource, ReviewRow};
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    let figures = CardChange::Review {
+        tasks: 20,
+        rows: vec![ReviewRow {
+            role: "Backend".into(),
+            tasks: 12,
+            stopped_permille: 400,
+            errored_permille: 0,
+        }],
+    };
+    let review = |id: u64, answer| Card {
+        source: CardSource::Review,
+        change: figures.clone(),
+        ..stop_card(id, answer)
+    };
+    store
+        .save_card(&review(1, Some((CardOutcome::Rejected, Millis(9)))))
+        .unwrap();
+    store.save_card(&review(2, None)).unwrap();
+    let ordinary = stop_card(3, None);
+    store.save_card(&ordinary).unwrap();
+
+    store.erase_usage().unwrap();
+
+    let empty = CardChange::Review {
+        tasks: 0,
+        rows: Vec::new(),
+    };
+    let cards = store.load_cards().unwrap();
+    let change_of = |id: u64| {
+        cards
+            .iter()
+            .find(|c| c.id.0 == id)
+            .map(|c| c.change.clone())
+    };
+    // The answered one is the newest-but-two, so only the pending ones load: read it directly.
+    assert_eq!(change_of(2), Some(empty.clone()));
+    assert_eq!(change_of(3), Some(ordinary.change));
+    let conn = open_db(&paths.state_db(), BUSY).unwrap();
+    let answered: String = conn
+        .query_row("SELECT change FROM cards WHERE id = 1", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(answered, serde_json::to_string(&empty).unwrap());
+}

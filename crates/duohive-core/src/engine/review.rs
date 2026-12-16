@@ -60,6 +60,29 @@ impl Engine {
             .collect()
     }
 
+    /// Erase: the figures a pending review card holds are emptied; the card stays.
+    pub(super) fn empty_review_cards(&mut self, out: &mut Vec<Event>) {
+        let emptied: Vec<usize> = self
+            .cards
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| matches!(c.change, CardChange::Review { .. }))
+            .map(|(at, _)| at)
+            .collect();
+        for at in emptied {
+            self.cards[at].change = CardChange::Review {
+                tasks: 0,
+                rows: Vec::new(),
+            };
+            let card = self.cards[at].clone();
+            if let Err(e) = self.ports.store.save_card(&card) {
+                out.push(Event::CommandRejected {
+                    reason: format!("couldn't save state: {e}"),
+                });
+            }
+        }
+    }
+
     /// A review card was answered: the count starts again, and an approval gives Duo the task.
     pub(super) fn review_answered(&mut self, card: CardId, approved: bool, out: &mut Vec<Event>) {
         self.review_answers.push(self.ports.clock.now());

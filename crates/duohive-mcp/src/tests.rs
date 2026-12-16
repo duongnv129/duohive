@@ -382,3 +382,19 @@ fn stats_render_as_the_digest_json_and_recording_off_as_an_error() {
     };
     assert_eq!(code, "recording_off");
 }
+
+#[tokio::test]
+async fn a_stats_erase_line_reaches_the_core_and_is_answered() {
+    let (to_core, mut rx) = mpsc::channel::<Input>(8);
+    let v = ask(r#"{"kind":"stats","erase":true}"#, to_core, Calls::new()).await;
+    assert_eq!(v["ok"]["erased"], true);
+    assert!(matches!(
+        rx.recv().await,
+        Some(Input::Command(Command::EraseUsage))
+    ));
+    // Without `erase` nothing is sent.
+    let (to_core, mut rx) = mpsc::channel::<Input>(8);
+    let v = ask(r#"{"kind":"stats"}"#, to_core, Calls::new()).await;
+    assert_eq!(v["ok"]["erased"], false);
+    assert!(rx.try_recv().is_err());
+}

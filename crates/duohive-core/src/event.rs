@@ -393,6 +393,7 @@ mod tests {
                 session_id: "s-1".into(),
             },
             Command::UpdateSettings(Settings::default()),
+            Command::EraseUsage,
             Command::Shutdown,
         ]
     }

@@ -27,6 +27,15 @@ pub enum Cli {
     },
     /// `duohive mcp`: serve MCP on stdin/stdout for the agent whose `DUOHIVE_TOKEN` it has.
     Mcp,
+    /// `duohive stats [--json] [--erase [--yes]]`: what DuoHive has recorded (TD §5.8).
+    Stats {
+        /// Delete every recorded row, after asking.
+        erase: bool,
+        /// Skip the question.
+        yes: bool,
+        /// Print the digest as JSON.
+        json: bool,
+    },
     /// `duohive --help` (or `-h`): print [`USAGE`].
     Help,
     /// `duohive --version` (or `-V`): print the package version.
@@ -39,6 +48,9 @@ usage: duohive                 run DuoHive (your agents keep running in tmux aft
        duohive hook <agent> <event>
                                forward one CLI hook (agent CLIs call this; prints nothing)
        duohive mcp             serve DuoHive's tools over MCP on stdin/stdout (agent CLIs run this)
+       duohive stats [--json] [--erase [--yes]]
+                               what DuoHive has recorded about your agents' tasks and your use of it;
+                               --erase deletes all of it after asking (--yes skips the question)
        duohive bench [--agents 1-1000] [--idle-secs N] [--turns 1-1000] [--view] [--json]
                                measure CPU, memory and hook latency with fake agents
                                (--view holds one live pane stream open throughout)
@@ -63,6 +75,7 @@ pub fn parse_args(args: &[String]) -> Result<Cli, String> {
         [cmd, ..] if cmd == "hook" => Err("usage: duohive hook <agent> <event>".to_owned()),
         [cmd] if cmd == "mcp" => Ok(Cli::Mcp),
         [cmd, ..] if cmd == "mcp" => Err("usage: duohive mcp".to_owned()),
+        [cmd, rest @ ..] if cmd == "stats" => parse_stats(rest),
         [cmd, rest @ ..] if cmd == "bench-agent" => parse_bench_agent(rest),
         [cmd, rest @ ..] if cmd == "bench" => parse_bench_or_gate(rest),
         [other, ..] => Err(format!("unknown command \"{other}\"")),
@@ -122,6 +135,25 @@ fn count(n: u64) -> Result<u32, String> {
         .ok_or_else(|| BENCH_RUN_USAGE.to_owned())
 }
 
+const STATS_USAGE: &str = "usage: duohive stats [--json] [--erase [--yes]]";
+
+/// `[--json] [--erase [--yes]]`; `--yes` only means something with `--erase`.
+fn parse_stats(args: &[String]) -> Result<Cli, String> {
+    let (mut erase, mut yes, mut json) = (false, false, false);
+    for arg in args {
+        match arg.as_str() {
+            "--erase" => erase = true,
+            "--yes" => yes = true,
+            "--json" => json = true,
+            _ => return Err(STATS_USAGE.to_owned()),
+        }
+    }
+    if (yes && !erase) || (json && erase) {
+        return Err(STATS_USAGE.to_owned());
+    }
+    Ok(Cli::Stats { erase, yes, json })
+}
+
 const BENCH_USAGE: &str = "usage: duohive bench-agent [--no-hooks] [--ignore-input] \
                            [--mcp-script <path>] [--stamp-file <path>] [--task <text>]";
 
@@ -159,6 +191,37 @@ mod tests {
     use crate::bench::BenchArgs;
 
     fn s<const N: usize>(items: [&str; N]) -> Vec<String> {
+        items.iter().map(|i| (*i).to_owned()).collect()
+    }
+
+    #[test]
+    fn parse_stats_flags() {
+        let stats = |erase, yes, json| Ok(Cli::Stats { erase, yes, json });
+        assert_eq!(parse_args(&s(["stats"])), stats(false, false, false));
+        assert_eq!(
+            parse_args(&s(["stats", "--json"])),
+            stats(false, false, true)
+        );
+        assert_eq!(
+            parse_args(&s(["stats", "--erase"])),
+            stats(true, false, false)
+        );
+        assert_eq!(
+            parse_args(&s(["stats", "--yes", "--erase"])),
+            stats(true, true, false)
+        );
+        for bad in [
+            &["stats", "--frob"][..],
+            &["stats", "--yes"],
+            &["stats", "--json", "--erase"],
+            &["stats", "extra"],
+        ] {
+            assert!(parse_args(&s_slice(bad)).is_err(), "{bad:?}");
+        }
+        assert!(USAGE.contains("duohive stats [--json] [--erase [--yes]]"));
+    }
+
+    fn s_slice(items: &[&str]) -> Vec<String> {
         items.iter().map(|i| (*i).to_owned()).collect()
     }
 
