@@ -52,7 +52,8 @@ fn tool_names_round_trip() {
             "start_agent",
             "stop_agent",
             "assign_to_role",
-            "propose_org_change"
+            "propose_org_change",
+            "read_stats"
         ]
     );
     let changes: Vec<&str> = ToolName::ALL
@@ -199,7 +200,8 @@ fn parse_call_accepts_each_tool() {
                 name: node("Growth"),
                 defaults: Fields::default(),
                 color: None,
-            }))
+            })),
+            reason: None,
         }
     );
 }
@@ -227,7 +229,8 @@ fn propose_change_shapes_parse() {
         assert_eq!(
             got,
             ToolCall::ProposeOrgChange {
-                change: Box::new(want)
+                change: Box::new(want),
+                reason: None,
             },
             "{change}"
         );
@@ -299,6 +302,7 @@ fn new_types_round_trip_json() {
         },
         raised_at: Millis(5),
         answer: Some((CardOutcome::NotApplied("gone".to_owned()), Millis(9))),
+        reason: Some("why".to_owned()),
     };
     let chat = ChatEntry {
         id: ChatId(1),
@@ -470,4 +474,51 @@ fn new_types_round_trip_json() {
             message: "m".to_owned(),
         }));
     }
+}
+
+#[test]
+fn read_stats_parses_with_since_review_true_by_default() {
+    assert_eq!(
+        parse_call("read_stats", &json!({})).unwrap(),
+        ToolCall::ReadStats { since_review: true }
+    );
+    assert_eq!(
+        parse_call("read_stats", &json!({"since_review": false})).unwrap(),
+        ToolCall::ReadStats {
+            since_review: false
+        }
+    );
+    let (c, _) = code(parse_call("read_stats", &json!({"since_review": "no"})));
+    assert_eq!(c, ErrorCode::InvalidArguments);
+}
+
+#[test]
+fn a_reason_is_read_with_the_change() {
+    let call = parse_call(
+        "propose_org_change",
+        &json!({"change": {"op": "add_team", "name": "Growth", "fields": {}}, "reason": "QA was stopped 6 of 9 times"}),
+    )
+    .unwrap();
+    let ToolCall::ProposeOrgChange { reason, .. } = call else {
+        panic!("not a proposal");
+    };
+    assert_eq!(reason.as_deref(), Some("QA was stopped 6 of 9 times"));
+}
+
+#[test]
+fn reason_over_two_hundred_characters_is_invalid_change() {
+    let long = "x".repeat(201);
+    let (c, _) = code(parse_call(
+        "propose_org_change",
+        &json!({"change": {"op": "add_team", "name": "Growth", "fields": {}}, "reason": long}),
+    ));
+    assert_eq!(c, ErrorCode::InvalidChange);
+    let ok = "x".repeat(200);
+    assert!(
+        parse_call(
+            "propose_org_change",
+            &json!({"change": {"op": "add_team", "name": "Growth", "fields": {}}, "reason": ok}),
+        )
+        .is_ok()
+    );
 }

@@ -8,7 +8,7 @@ use rusqlite::{Connection, Row, params};
 use crate::chat::{outcome_from, outcome_text};
 use crate::db::{db_err, to_i64};
 
-const COLUMNS: &str = "id, source, change, raised_at, outcome, answered_at";
+const COLUMNS: &str = "id, source, change, raised_at, outcome, answered_at, reason";
 
 fn source_text(s: CardSource) -> &'static str {
     match s {
@@ -55,6 +55,7 @@ fn read(r: &Row<'_>) -> rusqlite::Result<Result<Card, i64>> {
         change,
         raised_at: millis(r.get("raised_at")?),
         answer,
+        reason: r.get("reason")?,
     }))
 }
 
@@ -89,14 +90,15 @@ pub(crate) fn save(conn: &Connection, card: &Card) -> Result<(), StoreError> {
         None => (None, None),
     };
     conn.execute(
-        &format!("INSERT OR REPLACE INTO cards ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"),
+        &format!("INSERT OR REPLACE INTO cards ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"),
         params![
             to_i64(card.id.0),
             source_text(card.source),
             change,
             to_i64(card.raised_at.0),
             outcome,
-            answered_at
+            answered_at,
+            card.reason
         ],
     )
     .map(drop)

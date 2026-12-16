@@ -20,6 +20,7 @@ impl Engine {
     pub(super) fn propose_org_change(
         &mut self,
         edit: &OrgEdit,
+        reason: Option<String>,
         out: &mut Vec<Event>,
     ) -> ToolResult {
         if let Err(errors) = super::preview_edit(&self.org, edit) {
@@ -32,7 +33,7 @@ impl Engine {
         if let Some(reason) = self.removal_refusal(edit) {
             return Err(ToolError::new(ErrorCode::Refused, reason));
         }
-        let card = self.raise_card(CardSource::Duo, CardChange::Org(edit.clone()), out);
+        let card = self.raise_card(CardSource::Duo, CardChange::Org(edit.clone()), reason, out);
         Ok(ToolOk::Pending { card })
     }
 
@@ -43,6 +44,7 @@ impl Engine {
         &mut self,
         source: CardSource,
         change: CardChange,
+        reason: Option<String>,
         out: &mut Vec<Event>,
     ) -> CardId {
         let card = Card {
@@ -51,6 +53,7 @@ impl Engine {
             change,
             raised_at: self.ports.clock.now(),
             answer: None,
+            reason,
         };
         self.next_card += 1;
         self.save_card(&card, out);

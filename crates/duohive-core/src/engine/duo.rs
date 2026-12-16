@@ -261,7 +261,7 @@ impl Engine {
                 let change = CardChange::Stop {
                     agent: agent.clone(),
                 };
-                let card = self.raise_card(CardSource::Duo, change, out);
+                let card = self.raise_card(CardSource::Duo, change, None, out);
                 Ok(ToolOk::Pending { card })
             }
         }

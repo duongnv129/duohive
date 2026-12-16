@@ -225,3 +225,13 @@ fn give_returns_how_it_was_given() {
         Ok(Given::CreatingWorktree)
     );
 }
+
+#[test]
+fn read_stats_is_duo_only() {
+    let mut h = Harness::new();
+    h.start("squad-1");
+    let tok = token_of(&h, "squad-1");
+    let (r, rest) = tool(&mut h, &tok, ToolCall::ReadStats { since_review: true });
+    assert_eq!(code(&r), ErrorCode::NotAllowed);
+    assert!(rest.is_empty(), "{rest:?}");
+}

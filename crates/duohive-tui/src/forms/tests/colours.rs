@@ -180,6 +180,7 @@ fn a_card_edit_form_has_the_colour_row() {
         source: duohive_core::card::CardSource::Duo,
         raised_at: duohive_core::time::Millis(0),
         answer: None,
+        reason: None,
     };
     let f = super::super::form_for_card(&card, &m).expect("a form");
     assert!(f.field(FieldId::Colour).is_some());
@@ -223,6 +224,7 @@ fn card_form(edit: OrgEdit) -> Form {
         source: duohive_core::card::CardSource::Duo,
         raised_at: duohive_core::time::Millis(0),
         answer: None,
+        reason: None,
     };
     super::super::form_for_card(&card, &m).expect("a form")
 }

@@ -689,6 +689,16 @@ mod tests {
     }
 
     #[test]
+    fn the_per_launch_permissions_allow_read_stats() {
+        let s = spec(Some("t"));
+        let settings = settings_json(&launch(&s));
+        let allow = settings["permissions"]["allow"][0].as_str().unwrap();
+        let prefix = allow.trim_end_matches('*');
+        assert!(format!("{prefix}read_stats").starts_with("mcp__duohive__"));
+        assert!(allow.ends_with('*'));
+    }
+
+    #[test]
     fn launch_allows_only_duohive_tools() {
         let s = spec(Some("t"));
         let cmd = launch(&s);

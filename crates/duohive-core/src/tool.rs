@@ -13,6 +13,7 @@ use crate::inbox::{MessageId, MessageStatus};
 use crate::names::{AgentName, NodeName};
 use crate::org::{Fields, NodeKey, RoleKey};
 use crate::status::AgentState;
+use crate::usage::REASON_MAX;
 use crate::worktree::{RunIn, TaskId};
 
 /// Names one tool call; counts up from 1 per run and is never reused.
@@ -33,7 +34,7 @@ pub enum Rights {
     Duo,
 }
 
-/// The nine tools.
+/// The ten tools.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ToolName {
     /// `list_agents`.
@@ -54,11 +55,13 @@ pub enum ToolName {
     AssignToRole,
     /// `propose_org_change`.
     ProposeOrgChange,
+    /// `read_stats` (v1.1).
+    ReadStats,
 }
 
 impl ToolName {
     /// Every tool, in the order `tools/list` shows them.
-    pub const ALL: [ToolName; 9] = [
+    pub const ALL: [ToolName; 10] = [
         ToolName::ListAgents,
         ToolName::SendMessage,
         ToolName::MessageStatus,
@@ -68,6 +71,7 @@ impl ToolName {
         ToolName::StopAgent,
         ToolName::AssignToRole,
         ToolName::ProposeOrgChange,
+        ToolName::ReadStats,
     ];
 
     /// The MCP name.
@@ -82,6 +86,7 @@ impl ToolName {
             ToolName::StopAgent => "stop_agent",
             ToolName::AssignToRole => "assign_to_role",
             ToolName::ProposeOrgChange => "propose_org_change",
+            ToolName::ReadStats => "read_stats",
         }
     }
 
@@ -184,6 +189,13 @@ pub enum ToolCall {
     ProposeOrgChange {
         /// The change (boxed: it is the largest call).
         change: Box<OrgEdit>,
+        /// Why, citing the figures; at most `REASON_MAX` characters.
+        reason: Option<String>,
+    },
+    /// `read_stats`.
+    ReadStats {
+        /// Only the rows since the last answered review (or the one before the open review).
+        since_review: bool,
     },
 }
 
@@ -318,6 +330,11 @@ pub enum ToolOk {
         /// The agent.
         agent: AgentName,
     },
+    /// `read_stats`: the digest as JSON text.
+    Stats {
+        /// The digest, at most `DIGEST_MAX_BYTES`.
+        digest: String,
+    },
     /// A card was raised; the answer comes later as a message (P3-D2).
     Pending {
         /// The card.
@@ -363,6 +380,8 @@ pub enum ErrorCode {
     InvalidChange,
     /// The agent has no screen to read.
     NoScreen,
+    /// Usage recording is off, so there are no figures.
+    RecordingOff,
     /// Not built yet.
     Unavailable,
 }
@@ -429,6 +448,10 @@ pub fn parse_call(tool: &str, args: &Value) -> Result<ToolCall, ToolError> {
         },
         ToolName::ProposeOrgChange => ToolCall::ProposeOrgChange {
             change: Box::new(parse_change(a.get("change")?)?),
+            reason: a.reason()?,
+        },
+        ToolName::ReadStats => ToolCall::ReadStats {
+            since_review: a.bool_or("since_review", true)?,
         },
     })
 }
@@ -478,6 +501,30 @@ impl<'a> Args<'a> {
             )));
         }
         Ok(s.to_owned())
+    }
+
+    fn bool_or(&self, field: &str, default: bool) -> Result<bool, ToolError> {
+        match self.0.get(field) {
+            None | Some(Value::Null) => Ok(default),
+            Some(v) => v
+                .as_bool()
+                .ok_or_else(|| invalid(format!("{field}: must be true or false"))),
+        }
+    }
+
+    /// The optional `reason` of a proposal: at most `REASON_MAX` characters.
+    fn reason(&self) -> Result<Option<String>, ToolError> {
+        if matches!(self.0.get("reason"), None | Some(Value::Null)) {
+            return Ok(None);
+        }
+        let s = self.str("reason")?;
+        if s.chars().count() > REASON_MAX {
+            return Err(ToolError::new(
+                ErrorCode::InvalidChange,
+                format!("reason: longer than {REASON_MAX} characters"),
+            ));
+        }
+        Ok(Some(s.to_owned()))
     }
 
     fn u64(&self, field: &str) -> Result<u64, ToolError> {

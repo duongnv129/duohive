@@ -7,6 +7,7 @@ use duohive_core::tool::{
     AgentEntry, ErrorCode, Given, LimitKind, Rights, SendOutcome, ToolName, ToolOk, ToolResult,
     WAIT_DEFAULT_MINUTES, WAIT_MAX_MINUTES, WaitOutcome, tools_for,
 };
+use duohive_core::usage::REASON_MAX;
 use serde_json::{Value, json};
 
 use crate::protocol::SockAnswer;
@@ -102,7 +103,27 @@ fn spec(tool: ToolName) -> ToolSpec {
         ToolName::ProposeOrgChange => (
             "Propose a change to the org. It applies only after the user approves it: \
              the call returns pending, and the answer arrives later as a message.",
-            object(&json!({ "change": change_schema() }), &["change"]),
+            object(
+                &json!({
+                    "change": change_schema(),
+                    "reason": {
+                        "type": "string", "maxLength": REASON_MAX,
+                        "description": "why, citing the figures from read_stats",
+                    },
+                }),
+                &["change"],
+            ),
+        ),
+        ToolName::ReadStats => (
+            "How the agents have been doing: tasks, how they ended, waits, follow-ups and \
+             feature use, by role, agent and prompt version, as JSON.",
+            object(
+                &json!({ "since_review": {
+                    "type": "boolean", "default": true,
+                    "description": "only the tasks since the last review; false is every retained row",
+                } }),
+                &[],
+            ),
         ),
     };
     ToolSpec {
@@ -226,6 +247,7 @@ fn code_word(c: ErrorCode) -> &'static str {
         ErrorCode::Limit(_) => "limit",
         ErrorCode::InvalidChange => "invalid_change",
         ErrorCode::NoScreen => "no_screen",
+        ErrorCode::RecordingOff => "recording_off",
         ErrorCode::Unavailable => "unavailable",
     }
 }
@@ -300,6 +322,7 @@ pub fn render(result: &ToolResult) -> SockAnswer {
             json!({ "agent": agent.as_str(), "result": result, "worktree": worktree })
         }
         ToolOk::Stopped { agent } => json!({ "agent": agent.as_str(), "result": "stopped" }),
+        ToolOk::Stats { digest } => serde_json::from_str(digest).unwrap_or(Value::Null),
         ToolOk::Pending { card } => json!({ "status": "pending", "card_id": card.0 }),
     })
 }

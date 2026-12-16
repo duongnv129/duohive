@@ -182,6 +182,7 @@ fn move_team_onto_role_refused() {
             token: token.clone(),
             call: ToolCall::ProposeOrgChange {
                 change: Box::new(e.clone()),
+                reason: None,
             },
         });
         let code = out.iter().find_map(|ev| match ev {

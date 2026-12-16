@@ -37,7 +37,7 @@ impl Engine {
     }
 
     /// Runs a usage write; a failure is said once in the footer and logged, never fatal.
-    fn usage_write<T>(
+    pub(super) fn usage_write<T>(
         &mut self,
         out: &mut Vec<Event>,
         write: impl FnOnce(&mut dyn crate::ports::Store) -> Result<T, StoreError>,
