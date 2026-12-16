@@ -179,6 +179,23 @@ impl Engine {
         }
     }
 
+    /// Recording is being turned off: every open row ends `Lost` now, so a later turn on starts
+    /// fresh and no row stays open for good.
+    pub(super) fn close_open_tasks_lost(&mut self, out: &mut Vec<Event>) {
+        let now = self.ports.clock.now();
+        let names: Vec<AgentName> = self.agents.keys().cloned().collect();
+        for name in names {
+            let rt = self.rt_mut(&name);
+            rt.closed_task = None;
+            let Some(mut row) = rt.open_task.take() else {
+                continue;
+            };
+            row.outcome = Outcome::Lost;
+            row.ended_at = Some(now);
+            self.usage_write(out, |store| store.save_task(&row));
+        }
+    }
+
     /// Runs `change` for tasks whose window went with no stop: they close as `Lost`.
     pub(super) fn while_lost<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
         self.task_lost = true;
@@ -280,13 +297,16 @@ impl Engine {
     fn rotate(&mut self, out: &mut Vec<Event>) {
         let now = self.ports.clock.now();
         let limits = self.settings.usage_limits();
-        self.rotated_day = Some(day_of(now));
         if self
             .usage_write(out, |store| store.rotate_usage(now, &limits))
             .is_none()
         {
+            // Never stops a task; the next tick tries again (TD §5.8).
+            self.rotation_failed = true;
             return;
         }
+        self.rotation_failed = false;
+        self.rotated_day = Some(day_of(now));
         if let Some(n) = self.usage_write(out, |store| store.count_tasks()) {
             self.raw_rows = n;
         }
@@ -298,7 +318,7 @@ impl Engine {
             out.extend(self.flush_usage());
         }
         self.expire_review(now);
-        if self.rotated_day.is_some_and(|day| day_of(now) > day) {
+        if self.rotation_failed || self.rotated_day.is_some_and(|day| day_of(now) > day) {
             self.rotate(out);
         }
     }

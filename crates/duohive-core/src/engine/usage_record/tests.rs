@@ -630,3 +630,55 @@ fn erase_empties_the_figures_of_a_pending_review_card_and_not_other_cards() {
     );
     assert_eq!(h.engine.cards[1].change, other);
 }
+
+// ---- Final review fixes ----
+
+#[test]
+fn a_failed_rotation_is_retried_at_the_next_tick() {
+    let mut h = Harness::new();
+    h.store.state.lock().unwrap().fail_next_usage_write = true;
+    h.engine.start_up();
+    assert_eq!(rotations(&h), 0, "the failing write recorded a rotation");
+    h.tick_at(Duration::from_secs(30));
+    assert_eq!(rotations(&h), 1, "not retried on the same day");
+    h.tick_at(Duration::from_secs(60));
+    assert_eq!(rotations(&h), 1, "retried after it worked");
+}
+
+#[test]
+fn turning_recording_off_and_on_again_does_not_stretch_an_open_task() {
+    let mut h = Harness::new();
+    working(&mut h, "pay-qa");
+    assert_eq!(tasks(&h).len(), 1);
+    let off = Settings {
+        record_usage: false,
+        ..Settings::default()
+    };
+    h.send(Command::UpdateSettings(off));
+    hook(&mut h, "pay-qa", "turn-end");
+    h.send(Command::UpdateSettings(Settings::default()));
+    hook(&mut h, "pay-qa", "busy");
+    hook(&mut h, "pay-qa", "turn-end");
+    let rows = tasks(&h);
+    // The old row ended when recording stopped; the later turn is its own task.
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert!(rows.iter().all(|r| r.ended_at.is_some()), "{rows:?}");
+    assert_ne!(rows[0].outcome, Outcome::Open);
+}
+
+#[test]
+fn review_now_is_refused_while_recording_is_off() {
+    let mut h = Harness::new();
+    working(&mut h, "pay-qa");
+    hook(&mut h, "pay-qa", "turn-end");
+    h.send(Command::UpdateSettings(Settings {
+        record_usage: false,
+        ..Settings::default()
+    }));
+    let out = h.send(Command::ReviewNow);
+    assert!(
+        matches!(out.as_slice(), [Event::CommandRejected { reason }] if reason.contains("recording is off")),
+        "{out:?}"
+    );
+    assert!(h.engine.cards.is_empty());
+}

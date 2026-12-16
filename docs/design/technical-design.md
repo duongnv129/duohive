@@ -535,7 +535,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
     It is an estimate, not a hard bound: the agent count and the number of prompt versions are not capped, and the summaries grow with agents × versions × days.
   `duohive stats --erase` and Settings' Erase delete every row of these tables and empty the figures a review card holds (the card stays; other cards are untouched), asking first unless `--yes`.
   With DuoHive running, the command goes through `run.sock` (a new `kind`, `stats`), so the engine clears its unflushed counters and its open task rows too and nothing is written back; with DuoHive closed it opens `state.db` directly.
-  With `record_usage` off nothing is written, and rows already there stay until erased.
+  With `record_usage` off nothing new is written, and rows already there stay until erased or past their retention (rotation still runs, so the disk stays bounded).
 - **Cost.** A task row is one insert in the transaction that already stores the hook; counters are the 60-second flush.
   No thread and no timer are added, and the benchmark gate (§10) must still hold, with the flush counted in the idle CPU figure.
 - **Privacy.** DuoHive sends nothing anywhere and adds no network call; rows hold no messages, replies or screens, and the file keeps its `0600` mode (§7).
