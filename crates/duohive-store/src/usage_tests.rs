@@ -72,6 +72,39 @@ fn stop_card(id: u64, answer: Option<(CardOutcome, Millis)>) -> Card {
 }
 
 #[test]
+fn a_schema_10_database_upgrades_keeping_its_tasks_and_never_reusing_an_id() {
+    let (_t, paths) = temp_paths();
+    std::fs::create_dir_all(&paths.data_dir).unwrap();
+    {
+        let old = Connection::open(paths.state_db()).unwrap();
+        for sql in MIGRATIONS.iter().take(10) {
+            old.execute_batch(sql).unwrap();
+        }
+        old.pragma_update(None, "user_version", 10).unwrap();
+        old.execute(
+            "INSERT INTO tasks(id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up) \
+             VALUES (5, 'api', 'Backend', 'v1', 1000, 2000, 'finished', 2, 0)",
+            [],
+        )
+        .unwrap();
+    }
+    let mut store = SqliteStore::open(&paths).unwrap();
+    let rows = store.load_usage(None).unwrap().raw;
+    assert_eq!(
+        rows.iter().map(|r| (r.id, r.waits)).collect::<Vec<_>>(),
+        [(5, 2)]
+    );
+    store.rotate_usage(Millis(100 * DAY_MS), &limits()).unwrap();
+    let next = store.save_task(&task(100, Outcome::Open)).unwrap();
+    assert!(next > 5, "task id {next} was reused");
+    let conn = open_db(&paths.state_db(), BUSY).unwrap();
+    let erased: i64 = conn
+        .query_row("SELECT COUNT(*) FROM usage_erased", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(erased, 0);
+}
+
+#[test]
 fn migration_10_is_appended_and_old_databases_upgrade() {
     let (_t, paths) = temp_paths();
     std::fs::create_dir_all(&paths.data_dir).unwrap();
@@ -84,12 +117,12 @@ fn migration_10_is_appended_and_old_databases_upgrade() {
         old.execute("INSERT INTO ui_state(key, value) VALUES ('keep', 'me')", [])
             .unwrap();
     }
-    assert_eq!(MIGRATIONS.len(), 10);
+    assert_eq!(MIGRATIONS.len(), 11);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 10);
+    assert_eq!(version, 11);
     for table in [
         "tasks",
         "task_daily",
