@@ -247,6 +247,15 @@ impl Engine {
     /// figures. Other cards stay.
     pub(super) fn erase_usage(&mut self) -> Vec<Event> {
         let mut out = Vec::new();
+        // The store first: when it fails nothing the engine holds is dropped, so nothing is lost
+        // and the erase can be asked again.
+        if let Err(e) = self.ports.store.erase_usage() {
+            tracing::warn!(error = %e, "could not erase usage");
+            out.push(Event::CommandRejected {
+                reason: format!("couldn't erase usage: {e}"),
+            });
+            return out;
+        }
         self.counts.clear();
         self.counts_due = None;
         for rt in self.agents.values_mut() {
@@ -257,12 +266,6 @@ impl Engine {
         self.review_answers.clear();
         self.raw_rows = 0;
         self.empty_review_cards(&mut out);
-        if let Err(e) = self.ports.store.erase_usage() {
-            tracing::warn!(error = %e, "could not erase usage");
-            out.push(Event::CommandRejected {
-                reason: format!("couldn't erase usage: {e}"),
-            });
-        }
         out
     }
 
@@ -288,8 +291,9 @@ impl Engine {
             .usage_write(out, |store| store.add_counters(day, &list))
             .is_none()
         {
-            // Keep them for the next flush; the failure was said once.
+            // Keep them for the next flush, which is armed again; the failure was said once.
             self.counts = counts;
+            self.counts_due = Some(self.ports.clock.now() + COUNTER_FLUSH);
         }
     }
 
