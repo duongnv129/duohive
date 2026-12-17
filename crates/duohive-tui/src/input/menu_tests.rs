@@ -504,6 +504,7 @@ fn every_action_has_a_click_path() {
         ActionId::Settings,
         ActionId::Filter,
         ActionId::KeyMap,
+        ActionId::ToggleChat,
         ActionId::CardApprove,
         ActionId::CardEdit,
         ActionId::CardReject,

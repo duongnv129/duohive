@@ -19,6 +19,23 @@ pub enum CardSource {
     Duo,
     /// The engine, for a task to a role with no free agent.
     NoFreeAgent,
+    /// The engine, offering a review of how the agents have been doing (TD §5.8).
+    Review,
+}
+
+/// One headline figure of a review card: a role's counted tasks and two rates.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReviewRow {
+    /// The role.
+    pub role: String,
+    /// Finished, errored and stopped tasks.
+    pub tasks: u32,
+    /// Tasks you stopped.
+    pub stopped: u32,
+    /// Tasks that errored.
+    pub errored: u32,
+    /// Waits per task, times 100.
+    pub waits_centi: u32,
 }
 
 /// The change a card holds.
@@ -43,6 +60,13 @@ pub enum CardChange {
         run: RunIn,
         /// The agent whose own fields were copied, if any (P3-D15).
         clone_of: Option<AgentName>,
+    },
+    /// Review the org from the recorded figures; answering it does not change the org.
+    Review {
+        /// Finished tasks since the last review, as raised.
+        tasks: u32,
+        /// The headline figures as they were when it was raised.
+        rows: Vec<ReviewRow>,
     },
 }
 
@@ -72,6 +96,12 @@ pub struct Card {
     pub raised_at: Millis,
     /// The answer and when, once answered.
     pub answer: Option<(CardOutcome, Millis)>,
+    /// Why Duo proposed it, citing figures; at most `REASON_MAX` characters.
+    #[serde(default)]
+    pub reason: Option<String>,
+    /// The review during which Duo proposed it (the review card's id).
+    #[serde(default)]
+    pub review: Option<u64>,
 }
 
 impl Card {
@@ -82,11 +112,44 @@ impl Card {
 }
 
 impl CardChange {
+    /// A short name for the kind of change, for the digest of past proposals (TD §5.8).
+    pub fn proposal_kind(&self) -> &'static str {
+        match self {
+            CardChange::Stop { .. } => "stop agent",
+            CardChange::NewAgent { .. } => "new agent",
+            CardChange::Review { .. } => "review",
+            CardChange::Org(edit) => match edit {
+                OrgEdit::AddTeam(_) => "add team",
+                OrgEdit::AddRole { .. } => "add role",
+                OrgEdit::AddAgent { .. } => "add agent",
+                OrgEdit::EditTeam { .. } => "edit team",
+                OrgEdit::EditRole { .. } => "edit role",
+                OrgEdit::EditAgent { .. } => "edit agent",
+                OrgEdit::EditOrgDefaults { .. } => "edit org defaults",
+                OrgEdit::Delete(_) => "delete node",
+                OrgEdit::Move { .. } => "move node",
+            },
+        }
+    }
+
+    /// The one role a change touches, or `None` when it may touch every role.
+    pub fn proposal_role(&self) -> Option<String> {
+        match self {
+            CardChange::NewAgent { role, .. } => Some(role.role.as_str().to_owned()),
+            CardChange::Org(OrgEdit::EditRole { key, .. }) => Some(key.role.as_str().to_owned()),
+            CardChange::Org(OrgEdit::AddAgent { role, .. }) => Some(role.role.as_str().to_owned()),
+            _ => None,
+        }
+    }
+
     /// A one-line summary, as [`Card::summary`]; roles are named by their breadcrumb.
     pub fn summary(&self, org: &Org) -> String {
         match self {
             CardChange::Stop { agent } => format!("stop {agent}"),
             CardChange::NewAgent { agent, .. } => format!("add {}", agent.name),
+            CardChange::Review { tasks, .. } => {
+                format!("review the org from the last {tasks} tasks")
+            }
             CardChange::Org(edit) => edit_summary(edit, org),
         }
     }
@@ -176,6 +239,8 @@ mod tests {
             change,
             raised_at: Millis(0),
             answer: None,
+            reason: None,
+            review: None,
         }
     }
 
@@ -188,6 +253,44 @@ mod tests {
 
     fn org_card(edit: OrgEdit) -> CardChange {
         CardChange::Org(edit)
+    }
+
+    #[test]
+    fn a_proposal_names_its_kind_and_the_one_role_it_touches() {
+        let draft = AgentDraft {
+            name: n("pay-web"),
+            fields: Fields::default(),
+        };
+        let stop = CardChange::Stop { agent: n("api") };
+        assert_eq!(
+            (stop.proposal_kind(), stop.proposal_role()),
+            ("stop agent", None)
+        );
+
+        let add = org_card(OrgEdit::AddAgent {
+            role: qa(),
+            agent: draft.clone(),
+        });
+        assert_eq!(add.proposal_kind(), "add agent");
+        assert_eq!(add.proposal_role().as_deref(), Some("QA"));
+
+        let new = CardChange::NewAgent {
+            role: qa(),
+            agent: draft,
+            task: "t".into(),
+            run: RunIn::Directory,
+            clone_of: None,
+        };
+        assert_eq!(
+            (new.proposal_kind(), new.proposal_role().as_deref()),
+            ("new agent", Some("QA"))
+        );
+
+        let delete = org_card(OrgEdit::Delete(NodeKey::Duo));
+        assert_eq!(
+            (delete.proposal_kind(), delete.proposal_role()),
+            ("delete node", None)
+        );
     }
 
     #[test]

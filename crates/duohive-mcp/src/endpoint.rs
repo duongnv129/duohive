@@ -27,6 +27,32 @@ pub async fn serve_request(
             message: "a hook is not a tool request".to_owned(),
             limit: None,
         },
+        SockLine::Stats { erase } => {
+            if erase {
+                // Answered once the store has committed or failed, not once it is queued.
+                let (call_id, rx) = calls.open();
+                if to_core
+                    .send(Input::Command(Command::EraseUsageFor { call_id }))
+                    .await
+                    .is_err()
+                {
+                    calls.forget(call_id);
+                    render(&Err(ToolError::new(
+                        ErrorCode::Interrupted,
+                        "DuoHive is closing",
+                    )))
+                } else {
+                    render(&rx.await.unwrap_or_else(|_| {
+                        Err(ToolError::new(
+                            ErrorCode::Interrupted,
+                            "DuoHive closed before the erase was answered",
+                        ))
+                    }))
+                }
+            } else {
+                SockAnswer::Ok(json!({ "erased": false }))
+            }
+        }
         SockLine::Tools { token } => {
             match ask_core(ToolCall::Rights, token, &mut stream, &to_core, &calls).await {
                 None => return,

@@ -23,6 +23,8 @@ use crate::time::Millis;
 use crate::tool::{CallId, ErrorCode, ToolCall, ToolError, ToolOk, ToolResult};
 use crate::worktree::RunIn;
 
+mod review;
+
 fn nn(s: &str) -> NodeName {
     NodeName::parse(s).unwrap()
 }
@@ -111,6 +113,7 @@ fn propose(h: &mut Harness, edit: OrgEdit) -> (ToolResult, Vec<Event>) {
         "Duo",
         ToolCall::ProposeOrgChange {
             change: Box::new(edit),
+            reason: None,
         },
     )
 }
@@ -205,6 +208,7 @@ fn raise_stop(h: &mut Harness, agent: &str) -> (CardId, Vec<Event>) {
     let id = h.engine.raise_card(
         CardSource::Duo,
         CardChange::Stop { agent: n(agent) },
+        None,
         &mut out,
     );
     (id, out)
@@ -374,6 +378,7 @@ fn edited_card_with_dangerous_flags_refused() {
             run: RunIn::Directory,
             clone_of: None,
         },
+        None,
         &mut out,
     );
     let events = h.send(Command::ApproveCard {

@@ -1,7 +1,7 @@
 //! Settings (UI §4.10, P2-D13): You, Attention, Look and Restart, saved as they change, and where
 //! the org's own settings live.
 
-use duohive_core::settings::Theme;
+use duohive_core::settings::{Settings, Theme};
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
@@ -30,11 +30,13 @@ const FOCUS: &str = "▌";
 const TITLE: &str = "Settings · saved to settings.toml";
 const FOOTER: &str = "changes save immediately · esc back";
 const RESUME: &str = "Resume working, waiting or starting agents after a restart";
+const RECORD: &str = "Record usage on this machine";
+const OFFER: &str = "Offer a review every 20 tasks";
 const ORG_NOTE: &str = "org defaults and Duo: e on the Duo row (Edit org)";
 const BROKEN: &str = "settings.toml has an error · changes last until DuoHive quits";
-/// Border, blank, 4 headings and 7 control lines, the Keys row, the Org heading and its
+/// Border, blank, 5 headings and 9 control lines, the Keys row, the Org heading and its
 /// text, a note line, a blank, the footer, border.
-const HEIGHT: u16 = 18;
+const HEIGHT: u16 = 21;
 
 /// One control or piece of text on a line.
 struct Piece {
@@ -237,17 +239,57 @@ pub(super) fn draw(
     // The marker takes the cell before the checkbox, so the box lines up with the labels.
     draw_pieces(buf, r, (label_x - 1, at(11)), &[resume], p);
 
-    let keys = control(st, SettingsRow::Keys, "[ Edit key bindings → ]");
-    put(buf, r.x + 1 + GROUP_X, at(12), "Keys", room, muted);
-    draw_pieces(buf, r, (control_x, at(12)), &[keys], p);
+    draw_learn(buf, (r, st, s), (label_x, at(12)), p);
 
-    group(buf, 13, "Org");
+    let keys = control(st, SettingsRow::Keys, "[ Edit key bindings → ]");
+    put(buf, r.x + 1 + GROUP_X, at(15), "Keys", room, muted);
+    draw_pieces(buf, r, (control_x, at(15)), &[keys], p);
+
+    group(buf, 16, "Org");
     let org = control(st, SettingsRow::Org, "[ New org from template… ]");
-    draw_pieces(buf, r, (control_x, at(13)), &[org], p);
-    put(buf, label_x, at(14), ORG_NOTE, room, muted);
+    draw_pieces(buf, r, (control_x, at(16)), &[org], p);
+    put(buf, label_x, at(17), ORG_NOTE, room, muted);
     if m.settings_error.is_some() {
-        put(buf, label_x, at(15), BROKEN, room, fg(p.attention));
+        put(buf, label_x, at(18), BROKEN, room, fg(p.attention));
     }
     put(buf, r.x + 1 + GROUP_X, at(HEIGHT - 2), FOOTER, room, muted);
     cursor
+}
+
+/// The *Learn* section: its heading at `at`, then the two switches and the two buttons.
+fn draw_learn(
+    buf: &mut Buffer,
+    (r, st, s): (Rect, &SettingsState, &Settings),
+    (label_x, top): (u16, u16),
+    p: &Palette,
+) {
+    let room = usize::from(r.width - 2);
+    let inside = Style::default().fg(p.fg).bg(p.bg_panel);
+    put(buf, r.x + 1 + GROUP_X, top, "Learn", room, inside);
+    let record = control(
+        st,
+        SettingsRow::RecordUsage,
+        &format!("{} {RECORD}", check(s.record_usage)),
+    );
+    let offer = control(
+        st,
+        SettingsRow::OfferReviews,
+        &format!("{} {OFFER}", check(s.offer_reviews)),
+    );
+    draw_pieces(
+        buf,
+        r,
+        (label_x - 1, top + 1),
+        &[record, plain("   "), offer],
+        p,
+    );
+    let review = control(st, SettingsRow::ReviewNow, "[ Review now ]");
+    let erase = control(st, SettingsRow::EraseData, "[ Erase recorded data… ]");
+    draw_pieces(
+        buf,
+        r,
+        (label_x - 1, top + 2),
+        &[review, plain("   "), erase],
+        p,
+    );
 }

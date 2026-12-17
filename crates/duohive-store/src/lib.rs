@@ -10,6 +10,9 @@ pub mod org_file;
 pub mod paths;
 pub mod settings_file;
 mod sqlite_store;
+mod usage;
+#[cfg(test)]
+mod usage_tests;
 
 pub use org_file::{backup_stamp, load_org, mark_last_good, replace_org, save_org};
 pub use paths::{Paths, PathsError};

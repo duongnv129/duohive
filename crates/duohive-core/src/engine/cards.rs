@@ -12,6 +12,7 @@ use crate::inbox::{MessageKind, Sender};
 use crate::org::Fields;
 use crate::status::AgentState;
 use crate::tool::{ErrorCode, ToolError, ToolOk, ToolResult};
+use crate::usage::Feature;
 use crate::validate::forbidden_flags_error;
 
 impl Engine {
@@ -20,6 +21,7 @@ impl Engine {
     pub(super) fn propose_org_change(
         &mut self,
         edit: &OrgEdit,
+        reason: Option<String>,
         out: &mut Vec<Event>,
     ) -> ToolResult {
         if let Err(errors) = super::preview_edit(&self.org, edit) {
@@ -32,7 +34,8 @@ impl Engine {
         if let Some(reason) = self.removal_refusal(edit) {
             return Err(ToolError::new(ErrorCode::Refused, reason));
         }
-        let card = self.raise_card(CardSource::Duo, CardChange::Org(edit.clone()), out);
+        self.count_proposal()?;
+        let card = self.raise_card(CardSource::Duo, CardChange::Org(edit.clone()), reason, out);
         Ok(ToolOk::Pending { card })
     }
 
@@ -43,6 +46,7 @@ impl Engine {
         &mut self,
         source: CardSource,
         change: CardChange,
+        reason: Option<String>,
         out: &mut Vec<Event>,
     ) -> CardId {
         let card = Card {
@@ -51,8 +55,19 @@ impl Engine {
             change,
             raised_at: self.ports.clock.now(),
             answer: None,
+            reason,
+            review: (source == CardSource::Duo)
+                .then(|| self.review_tag())
+                .flatten(),
         };
         self.next_card += 1;
+        if !self.replaying {
+            self.count_feature(match source {
+                CardSource::Duo => Feature::CardFromDuo,
+                CardSource::NoFreeAgent => Feature::CardFromSystem,
+                CardSource::Review => Feature::CardFromReview,
+            });
+        }
         self.save_card(&card, out);
         let summary = card.summary(&self.org);
         let id = card.id;
@@ -124,6 +139,8 @@ impl Engine {
     fn apply_card(&mut self, change: &CardChange, out: &mut Vec<Event>) -> Result<(), String> {
         match change {
             CardChange::Org(edit) => self.apply_edit(edit, out),
+            // Answering a review changes nothing; an approval gives Duo its task.
+            CardChange::Review { .. } => Ok(()),
             CardChange::Stop { agent } => {
                 if self.knows(agent) && self.state_of(agent) == AgentState::Stopped {
                     return Err(format!("{agent} is already stopped"));
@@ -168,6 +185,12 @@ impl Engine {
     ) {
         let mut card = self.cards.remove(at);
         let id = card.id;
+        match &outcome {
+            CardOutcome::Approved => self.count_feature(Feature::CardApproved),
+            CardOutcome::EditedApproved => self.count_feature(Feature::CardEdited),
+            CardOutcome::Rejected => self.count_feature(Feature::CardRejected),
+            CardOutcome::NotApplied(_) => {}
+        }
         let line = result_line(&outcome, summary);
         let text = answer_text(id, &outcome, summary);
         let kind = ChatKind::CardResult {
@@ -178,10 +201,16 @@ impl Engine {
             card: id,
             outcome: outcome.clone(),
         });
+        let review = matches!(change, CardChange::Review { .. });
+        let approved = matches!(outcome, CardOutcome::Approved);
         card.change = change;
         card.answer = Some((outcome, self.ports.clock.now()));
         self.save_card(&card, out);
         self.chat_entry(kind, line, out);
+        if review {
+            self.review_answered(id, approved, out);
+            return;
+        }
         let duo = self.org.duo.name.clone();
         if let Err(e) = self.send(Sender::You, &duo, MessageKind::CardAnswer(id), text, out) {
             tracing::warn!(card = id.0, error = %e.message, "card answer not sent to Duo");
@@ -241,7 +270,7 @@ fn kept_kind(proposed: &CardChange, edited: CardChange) -> Option<CardChange> {
 fn set_fields(change: &CardChange) -> impl Iterator<Item = &Fields> {
     let fields = match change {
         CardChange::NewAgent { agent, .. } => Some(&agent.fields),
-        CardChange::Stop { .. } => None,
+        CardChange::Stop { .. } | CardChange::Review { .. } => None,
         CardChange::Org(edit) => match edit {
             OrgEdit::AddTeam(d) | OrgEdit::EditTeam { draft: d, .. } => Some(&d.defaults),
             OrgEdit::AddRole { role: d, .. } | OrgEdit::EditRole { draft: d, .. } => {

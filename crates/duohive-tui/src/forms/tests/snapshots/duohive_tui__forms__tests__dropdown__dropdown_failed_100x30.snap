@@ -25,7 +25,7 @@ expression: "screen_text_at(ui, 100, 30)"
 ┃         │  [ Own: Owns the billing service; invoices and retries.        ]             │         │
 ┣━ Needs y│                                                                              │         │
 ┗━━━━━━━━━│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │─────────┘
-┌─ ⬢ Duo ·└──────────────────────────────────────────────────────────────────────────────┘─────────┐
+┌─ ⬢ Duo ·└──────────────────────────────────────────────────────────────────────────────┘ c hide ─┐
 │                                                                                                  │
 │                                                                                                  │
 │                                                                                                  │

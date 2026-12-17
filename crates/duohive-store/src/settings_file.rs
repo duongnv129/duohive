@@ -42,4 +42,20 @@ mod tests {
         std::fs::write(&path, "theme = \"dark\"\n").expect("write");
         assert!(load_settings(&path).expect("load").resume_after_restart);
     }
+
+    #[test]
+    fn usage_and_chat_settings_round_trip() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("settings.toml");
+        let changed = Settings {
+            record_usage: false,
+            offer_reviews: false,
+            show_chat: true,
+            usage_raw_days: 3,
+            usage_summary_days: 90,
+            ..Settings::default()
+        };
+        save_settings(&path, &changed).expect("save");
+        assert_eq!(load_settings(&path).expect("load"), changed);
+    }
 }

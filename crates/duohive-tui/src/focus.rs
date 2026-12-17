@@ -38,20 +38,22 @@ pub struct Focus {
 }
 
 impl Focus {
-    /// The pane `tab` moves to: org → Needs you → agent → chat → org.
-    pub fn next(&self) -> Pane {
+    /// The pane `tab` moves to: org → Needs you → agent → chat → org; the chat is skipped
+    /// while it is hidden (`chat_shown` false).
+    pub fn next(&self, chat_shown: bool) -> Pane {
         match self.pane {
             Pane::Org => Pane::NeedsYou,
             Pane::NeedsYou => Pane::Agent,
-            Pane::Agent => Pane::Chat,
-            Pane::Chat => Pane::Org,
+            Pane::Agent if chat_shown => Pane::Chat,
+            Pane::Agent | Pane::Chat => Pane::Org,
         }
     }
 
     /// The pane `shift+tab` moves to.
-    pub fn prev(&self) -> Pane {
+    pub fn prev(&self, chat_shown: bool) -> Pane {
         match self.pane {
-            Pane::Org => Pane::Chat,
+            Pane::Org if chat_shown => Pane::Chat,
+            Pane::Org => Pane::Agent,
             Pane::NeedsYou => Pane::Org,
             Pane::Agent => Pane::NeedsYou,
             Pane::Chat => Pane::Agent,
@@ -162,16 +164,38 @@ impl Size {
 
 /// The panes for a terminal of `area`, or `None` below 80×24.
 pub fn layout(area: Rect, chat_rows_extra: i16, chat_typing: bool) -> Option<Layout> {
-    layout_below(area, 0, chat_rows_extra, chat_typing)
+    layout_with(area, 0, ChatPane::new(chat_rows_extra, chat_typing, true))
+}
+
+/// The chat's part of the layout: how much taller than UI §3's size, whether its input
+/// has focus, and whether it is shown at all.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ChatPane {
+    /// Rows added by `ctrl+↑`.
+    pub extra: i16,
+    /// The chat input has focus.
+    pub typing: bool,
+    /// The chat pane is shown; hidden it takes no rows and the agent pane takes them.
+    pub shown: bool,
+}
+
+impl ChatPane {
+    pub(crate) fn new(extra: i16, typing: bool, shown: bool) -> Self {
+        Self {
+            extra,
+            typing,
+            shown,
+        }
+    }
 }
 
 /// [`layout`] with `banners` rows taken above the header.
-pub(crate) fn layout_below(
-    area: Rect,
-    banners: u16,
-    chat_rows_extra: i16,
-    chat_typing: bool,
-) -> Option<Layout> {
+pub(crate) fn layout_with(area: Rect, banners: u16, chat: ChatPane) -> Option<Layout> {
+    let ChatPane {
+        extra: chat_rows_extra,
+        typing: chat_typing,
+        shown,
+    } = chat;
     let size = Size::of(area)?;
     let top = area.y + banners + 1;
     let avail = available_rows(area, banners);
@@ -183,7 +207,11 @@ pub(crate) fn layout_below(
     } else {
         wanted
     };
-    let chat_h = wanted.min(most).min(avail);
+    let chat_h = if shown {
+        wanted.min(most).min(avail)
+    } else {
+        0
+    };
     let upper = avail - chat_h;
     let org_w = size.org_width().min(area.width);
     let inside = upper.saturating_sub(BORDER_ROWS);

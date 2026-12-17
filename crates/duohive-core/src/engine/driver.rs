@@ -42,6 +42,7 @@ pub async fn run_core(
         };
         if matches!(input, Input::Command(Command::Shutdown)) {
             keep_queued_hooks(&mut engine, &mut inputs);
+            engine.flush_usage();
             return;
         }
         for event in engine.handle(input) {

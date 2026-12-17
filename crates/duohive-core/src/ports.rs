@@ -18,6 +18,7 @@ use crate::restore::{InterruptedFrom, ViewState};
 use crate::settings::Settings;
 use crate::status::Status;
 use crate::time::Millis;
+use crate::usage::{Feature, RetentionLimits, TaskRow, UsageRows};
 use crate::view::{PaneInput, PaneSize, PaneStream, StreamId, ViewError};
 use crate::worktree::{BaseRef, MergeState, TaskId, WorktreeRow};
 
@@ -274,6 +275,30 @@ pub trait Store: Send {
     fn load_cards(&mut self) -> Result<Vec<Card>, StoreError>;
     /// Inserts or replaces a card, keyed by id.
     fn save_card(&mut self, card: &Card) -> Result<(), StoreError>;
+    /// Inserts a task row when `row.id` is 0, else updates it; returns the row's id (TD §5.8).
+    fn save_task(&mut self, row: &TaskRow) -> Result<u64, StoreError>;
+    /// The task rows still open, oldest first.
+    fn load_open_tasks(&mut self) -> Result<Vec<TaskRow>, StoreError>;
+    /// Keeps the text of a prompt version (at most `PROMPT_TEXT_MAX` bytes); a known hash is left alone.
+    fn save_prompt_version(&mut self, hash: &str, text: &str, at: Millis)
+    -> Result<(), StoreError>;
+    /// Adds `counts` to the counters of UTC day `day`.
+    fn add_counters(&mut self, day: i64, counts: &[(Feature, u32)]) -> Result<(), StoreError>;
+    /// The recorded usage: raw rows and summaries since `since` (all when `None`), the counters
+    /// of the last 30 days, and the answered proposals of past reviews.
+    fn load_usage(&mut self, since: Option<Millis>) -> Result<UsageRows, StoreError>;
+    /// When each review card was answered, oldest first.
+    fn review_answers(&mut self) -> Result<Vec<Millis>, StoreError>;
+    /// Finished tasks that ended at or after `at` (raw rows, and daily summaries of later days).
+    fn count_finished_since(&mut self, at: Millis) -> Result<u32, StoreError>;
+    /// How many raw task rows are stored.
+    fn count_tasks(&mut self) -> Result<usize, StoreError>;
+    /// Folds raw rows past a limit into daily summaries and deletes what is past its limit.
+    fn rotate_usage(&mut self, now: Millis, limits: &RetentionLimits) -> Result<(), StoreError>;
+    /// Deletes every recorded task, summary, counter, prompt version and review.
+    fn erase_usage(&mut self) -> Result<(), StoreError>;
+    /// Bytes the usage tables take in `state.db`.
+    fn usage_size_bytes(&mut self) -> Result<u64, StoreError>;
 }
 
 /// A live view of one agent's pane. Opening a stream closes any other.

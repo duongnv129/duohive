@@ -81,6 +81,8 @@ pub fn replied(status: Status, reply: &str) -> AgentView {
 pub fn model_for(org: Org) -> UiModel {
     let mut m = UiModel::new(org);
     m.now = NOW;
+    // The chat is hidden by default; the screens these fixtures stand for draw it.
+    m.settings.show_chat = true;
     let names: Vec<_> = std::iter::once(m.org.duo.name.clone())
         .chain(m.org.agents().iter().map(|a| a.agent.name.clone()))
         .collect();
@@ -360,6 +362,8 @@ pub fn card(id: u64, at: Millis, change: CardChange) -> Card {
         change,
         raised_at: at,
         answer: None,
+        reason: None,
+        review: None,
     }
 }
 

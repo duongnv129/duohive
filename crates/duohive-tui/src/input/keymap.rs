@@ -2,6 +2,7 @@
 
 use duohive_core::command::Command;
 use duohive_core::settings::Settings;
+use duohive_core::usage::Feature;
 
 use super::{Action, UiEffect};
 use crate::keymap::{ActionId, KeyMapState, KeysState, RebindError, captured_binding};
@@ -18,6 +19,7 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
 /// Settings' Keys row: the bindings editor.
 pub(super) fn open_editor(m: &mut UiModel) -> Vec<UiEffect> {
     m.dialog = Some(Dialog::Keys(KeysState::new()));
+    m.outbox.push(Command::Count(Feature::ScreenKeys));
     Vec::new()
 }
 

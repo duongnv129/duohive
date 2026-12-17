@@ -59,6 +59,7 @@ fn tool_name(call: &ToolCall) -> Option<ToolName> {
         ToolCall::StopAgent { .. } => ToolName::StopAgent,
         ToolCall::AssignToRole { .. } => ToolName::AssignToRole,
         ToolCall::ProposeOrgChange { .. } => ToolName::ProposeOrgChange,
+        ToolCall::ReadStats { .. } => ToolName::ReadStats,
     })
 }
 
@@ -218,7 +219,10 @@ impl Engine {
                 self.start_by_tool(agent, task.clone(), *run, out)
             }
             ToolCall::StopAgent { agent } => self.stop_by_tool(agent, out),
-            ToolCall::ProposeOrgChange { change } => self.propose_org_change(change, out),
+            ToolCall::ProposeOrgChange { change, reason } => {
+                self.propose_org_change(change, reason.clone(), out)
+            }
+            ToolCall::ReadStats { since_review } => self.read_stats(*since_review, out),
             ToolCall::AssignToRole { role, task } => self
                 .assign(role, task.clone(), None, None, out)
                 .map(|assigned| match assigned {

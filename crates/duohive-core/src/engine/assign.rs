@@ -78,7 +78,7 @@ impl Engine {
                             "no name is left for a new agent",
                         ));
                     };
-                    let card = self.raise_card(CardSource::NoFreeAgent, change, out);
+                    let card = self.raise_card(CardSource::NoFreeAgent, change, None, out);
                     return Ok(Assigned::Card(card));
                 }
             },

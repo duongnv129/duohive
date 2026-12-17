@@ -489,7 +489,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
 - **A task** is one working period of an agent: it opens when the status engine (§4.2) moves the agent to `working`, stays one task through `waiting` (an answer returns it to `working`), and closes when the agent leaves `working` or `waiting` for `finished`, `idle`, `errored` or `stopped`.
   It does not matter how the work started, so Give work, `assign_to_role`, `start_agent` and typing all count.
   **Duo's own working periods are never recorded or counted**: Duo is the reviewer, and a review must not trigger the next one.
-  `tasks(id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up)` (migration 10): `outcome` is `open`, `finished`, `errored`, `stopped` or `lost`; `waits` counts the entries into `waiting` while it was open.
+  `tasks(id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up)` (migration 10, rebuilt with `AUTOINCREMENT` by migration 11 so an id is never reused after rotation): `outcome` is `open`, `finished`, `errored`, `stopped` or `lost`; `waits` counts the entries into `waiting` while it was open.
   - **Outcomes:** `finished` covers leaving `working` for `finished` or `idle`; `errored` is an error; `stopped` is a stop by you, or by Duo through a card.
     `quiet` is an overlay, so a quiet task is still open.
   - **`lost`** is a task whose window went without a stop: DuoHive was closed and the machine restarted, or tmux died.
@@ -519,7 +519,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
   - The outcomes of past proposals (kind, approved, edited or rejected), so a review does not repeat itself.
     For an approved prompt change, the digest compares the tasks of the changed role (every role, for an org or team change) that started before the card was answered with those that started after, so no extra schema is kept.
   - The feature counts for the last 30 days.
-- **`read_stats`** is Duo only and read-only, pre-approved with the other tools (§6.2): `{since_review?: bool}`, true by default: the rows since the review before the current one was answered, so a review being run sees the tasks that raised its card; outside a review, the rows since the last one was answered; every retained row when there has been none; `false` is every retained row.
+- **`read_stats`** is Duo only and read-only, pre-approved with the other tools (§6.2): `{since_review?: bool}`, true by default: the rows since the review before the current one was answered, so the review being run sees the tasks that raised its card (the cutoff is fixed when the review opens); `false` is every retained row. Outside an open review it is refused with `no_review`: approving the review card is the consent to give Duo the figures.
   It answers the digest as JSON, cut at 16 KiB with `truncated: true`.
 - **Retention and rotation.** Two tiers, so recording can never fill the disk.
   - **Raw rows** (`tasks`) are kept `usage_raw_days` (14 by default) and at most `RAW_MAX_ROWS` (100,000); whichever limit is reached first, the oldest go.
@@ -534,8 +534,9 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
     One ceiling scenario (100,000 raw rows, 100 agents on two prompt versions each, 100 prompt versions of 8 KiB) comes to about 14 MB.
     It is an estimate, not a hard bound: the agent count and the number of prompt versions are not capped, and the summaries grow with agents × versions × days.
   `duohive stats --erase` and Settings' Erase delete every row of these tables and empty the figures a review card holds (the card stays; other cards are untouched), asking first unless `--yes`.
-  With DuoHive running, the command goes through `run.sock` (a new `kind`, `stats`), so the engine clears its unflushed counters and its open task rows too and nothing is written back; with DuoHive closed it opens `state.db` directly.
-  With `record_usage` off nothing is written, and rows already there stay until erased.
+  An erase also records its time (`usage_erased`): proposals answered before it are not part of the digest, so nothing erased reappears in `read_stats` or `duohive stats`.
+  With DuoHive running, the command goes through `run.sock` (a new `kind`, `stats`), so the engine clears its unflushed counters and its open task rows too and nothing is written back, and the command prints what the engine answers once the store has committed or failed; with no socket answering it takes `run.lock` (refusing with "quit DuoHive and try again" when it is held, as it is while DuoHive shuts down) and opens `state.db` directly.
+  With `record_usage` off nothing new is written, and rows already there stay until erased or past their retention (rotation still runs, so the disk stays bounded).
 - **Cost.** A task row is one insert in the transaction that already stores the hook; counters are the 60-second flush.
   No thread and no timer are added, and the benchmark gate (§10) must still hold, with the flush counted in the idle CPU figure.
 - **Privacy.** DuoHive sends nothing anywhere and adds no network call; rows hold no messages, replies or screens, and the file keeps its `0600` mode (§7).
@@ -564,7 +565,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
 | `start_agent` | Duo | Give work to an agent (§5.1): a fresh launch (directory or worktree) or the next turn; refused for starting, working or waiting agents. `{agent, task, run?}` (`directory`/`worktree`, default the resolved default). Answers `started` or `typed_in`; into a new worktree, once it has been created, and a failed creation, including 120 s with no answer, is `refused` "couldn't create worktree: <e>". Busy: "<agent> is <state>; send_message instead"; a task not yet taken: "<agent> is still taking the last task" |
 | `stop_agent` | Duo | Finished, idle or errored: stops it directly. Starting, working or waiting: raises an approval card and returns at once `{status: "pending", card_id}`; your answer reaches Duo later as a message from you. Stopped: refused, with the reason. Direct stops answer `{agent, result: "stopped"}` |
 | `assign_to_role` | Duo | Task to a role (§5.4). When no agent is free, it returns at once `{status: "pending", card_id}` for the clone card |
-| `read_stats` | Duo | v1.1 (§5.8): `{since_review?: bool}`; answers the digest of recorded tasks and feature counts as JSON. Read-only; refused when recording is off (`recording_off`) |
+| `read_stats` | Duo | v1.1 (§5.8): `{since_review?: bool}`; answers the digest of recorded tasks and feature counts as JSON. Read-only; refused when recording is off (`recording_off`) or when no approved review is open (`no_review`) |
 | `propose_org_change` | Duo | Add, edit, move or remove a team, role or agent as an approval card; returns at once `{status: "pending", card_id}`. Your answer (approved, edited and approved, or rejected) reaches Duo later as a message from you through the inbox (§6.3). An invalid change is refused with `invalid_change` and the validation error. Removing an agent that isn't stopped, or a role or team holding one, is refused (`<agent> is <state>; only a stopped agent can be removed`). Moves: an agent into a role, a role into a team or Duo, a team before another team or to the end. A change whose flags hold `--dangerously-skip-permissions` or `--allow-dangerously-skip-permissions` is refused `invalid_change` `<flag> is never allowed` |
 
 **Results:** each result is MCP text content holding JSON, plus the same JSON as `structuredContent`; errors set `isError` with `{"error": {"code", "message"}}`.
@@ -804,7 +805,7 @@ Errors are shown where they apply, never only in a log.
 | v1.1: an agent can't be resumed after a restart (session gone, listing unreadable, session in use by another agent, worktree gone) | `stopped`, with `couldn't resume · <reason>` on its row; the mark is cleared and `r` works by hand (§5.7) |
 | v1.1: a resume after a restart fails to launch | `errored`, with the reason on its row, in Needs you; not retried (§5.7) |
 | v1.1: usage can't be recorded (a failed write) | Never fatal: a footer note `couldn't record usage`, and the task still runs (§5.8) |
-| v1.1: `read_stats` with recording off, or a fourth proposal in one review | Refused with `recording_off` or `review_limit` (§5.8) |
+| v1.1: `read_stats` with recording off or outside an open review, or a fourth proposal in one review | Refused with `recording_off`, `no_review` or `review_limit` (§5.8) |
 | No desktop notifier | A footer note; alerts stay in Needs you |
 
 ## 9. Testing
@@ -864,7 +865,7 @@ Errors are shown where they apply, never only in a log.
 | 3. Duo and messaging | `duohive-mcp` (a hand-written JSON-RPC over stdio, no `rmcp`: it took the binary over 10 MB) and the `duohive mcp` helper per agent, token-checked tool rights (tokens exist since phase 1), inbox with delivery by paste, Duo and Duo chat, Duo's start and stop, visible `→` actions, approval cards (answered while Duo is stopped, delivered when it next runs), task to a role (with the no-free-agent card), and the TUI's chat pane, cards and Give work by role |
 | 4. Scale and polish | Performance targets at 100 agents on the release benchmark, silencing and activity-poll tuning, first-run setup with templates, model and effort picker, key and mouse completeness, the key-binding editor, the accessibility re-check. Built 2026-10-22; the gate run is done in CI and the one-hour run and the screen walk by the author (2026-10-25); the author's approvals and the sign-off are open ([phase-4-plan](../plans/phase-4-plan.md#open-items-carried-to-the-end-of-the-phase)) |
 | v1.1. Resume an old session | §5.6; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The `SessionCatalog` port in `duohive-core`, its readers in `duohive-cli` and the runner in `duohive`, `sessions.cli_session_id` in `duohive-store`, the picker in `duohive-tui`; the three spikes (R1 to R3) ran first. Tests: adapter snapshot tests of the resume launch commands, parsing of recorded session files and `opencode session list` output, core tests for the in-use refusal, the errored-agent kill and the worktree re-mark, and a TUI snapshot of the picker |
-| v1.1. Learn from your own use, chat hidden by default | §5.8; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The digest and `Feature` in `duohive-core`, the tables in `duohive-store` (migration 10), `read_stats` in `duohive-mcp`, the stats command in `duohive`, the review card, Settings rows and `c` key in `duohive-tui` |
+| v1.1. Learn from your own use, chat hidden by default | §5.8; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The digest and `Feature` in `duohive-core`, the tables in `duohive-store` (migrations 10 and 11), `read_stats` in `duohive-mcp`, the stats command in `duohive`, the review card, Settings rows and `c` key in `duohive-tui` |
 | 5. Open-source launch | The pre-launch UX check, CI release gate, release builds for macOS and Linux (`release-binaries.yml`; `cargo-dist` is not used by any workflow), docs. Alpha pre-releases are published from CI; the crates.io and Homebrew release is open ([status board](../plans/status.md)) |
 
 ## 13. Risks

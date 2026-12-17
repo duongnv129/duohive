@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use duohive_core::adapter::{CliPresence, ModelList};
 use duohive_core::card::{Card, CardId};
+use duohive_core::chat::ChatKind;
 use duohive_core::cli_kind::CliKind;
 use duohive_core::command::Command;
 use duohive_core::event::{AgentView, Event, NeedsYouItem, RoleOutcome, Snapshot};
@@ -132,6 +133,9 @@ pub struct ClickIntent {
     pub moved: bool,
 }
 
+/// How long Duo's action line stays in the footer while the chat is hidden.
+pub const DUO_LINE_MS: u64 = 4000;
+
 /// Everything the main screen draws.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiModel {
@@ -149,6 +153,9 @@ pub struct UiModel {
     pub selected: NodeKey,
     /// A one-off message that replaces the footer's keys.
     pub footer_note: Option<String>,
+    /// Duo's latest action line (`→ …`) and when it came, shown in the footer for
+    /// [`DUO_LINE_MS`] while the chat is hidden (UI §3).
+    pub duo_line: Option<(String, Millis)>,
     /// The text of a footer note that is an error, drawn in `status.error`.
     pub error_note: Option<String>,
     /// The open dialog.
@@ -252,6 +259,7 @@ impl UiModel {
             settings_error: None,
             selected: NodeKey::Duo,
             footer_note: None,
+            duo_line: None,
             error_note: None,
             dialog: None,
             reconnecting: 0,
@@ -393,7 +401,12 @@ impl UiModel {
             Event::Worktrees(rows) => self.set_worktrees(rows),
             // The engine hands alerts to the notifier itself; the row's state already shows here.
             Event::Alert(_) => {}
-            Event::ChatLine(entry) => chat::push(&mut self.chat, entry),
+            Event::ChatLine(entry) => {
+                if let ChatKind::Action { result } = &entry.kind {
+                    self.duo_line = Some((format!("→ {}   {result}", entry.text), entry.at));
+                }
+                chat::push(&mut self.chat, entry);
+            }
             e @ (Event::MessageQueued { .. }
             | Event::MessageDelivered { .. }
             | Event::MessageDropped { .. }) => self.apply_message(e),
