@@ -9,10 +9,7 @@ use crate::inbox::{MessageId, MessageKind, MessageStatus, Sender};
 use crate::status::AgentState;
 use crate::time::Millis;
 use crate::tool::{ErrorCode, ToolError};
-use crate::usage::{MAX_REVIEW_PROPOSALS, REVIEW_AFTER_TASKS, REVIEW_OPEN_LIMIT, build_digest};
-
-/// The most roles a review card shows figures for.
-const HEADLINE_ROLES: usize = 3;
+use crate::usage::{MAX_REVIEW_PROPOSALS, REVIEW_AFTER_TASKS, REVIEW_OPEN_LIMIT};
 
 /// A review being run: its task was delivered and Duo's turn has not ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,23 +72,13 @@ impl Engine {
         out
     }
 
-    /// The headline figures: the roles with the most counted tasks.
+    /// The headline figures: the roles with the most counted tasks since the last review.
     fn headline_rows(&mut self, out: &mut Vec<Event>) -> Vec<ReviewRow> {
-        let Some(usage) = self.usage_write(out, |store| store.load_usage(None)) else {
+        let since = self.review_answers.last().copied();
+        let Some(usage) = self.usage_write(out, |store| store.load_usage(since)) else {
             return Vec::new();
         };
-        let digest = build_digest(&usage.raw, &usage.summaries, &[], &[]);
-        digest
-            .roles
-            .into_iter()
-            .take(HEADLINE_ROLES)
-            .map(|g| ReviewRow {
-                role: g.role,
-                tasks: g.counted,
-                stopped_permille: g.stopped_permille,
-                errored_permille: g.errored_permille,
-            })
-            .collect()
+        super::review_rows::headline_rows(&usage.raw, &self.org)
     }
 
     /// Erase: the figures a pending review card holds are emptied; the card stays.
