@@ -137,6 +137,8 @@ fn result_word(call: &ToolCall, ok: &ToolOk) -> Option<String> {
         },
         ToolOk::Stopped { .. } => "stopped".to_owned(),
         ToolOk::Stats { .. } => "read".to_owned(),
+        // Asked by the CLI, not by Duo: no action line.
+        ToolOk::Erased => return None,
         ToolOk::Pending { .. } => "card raised".to_owned(),
     })
 }

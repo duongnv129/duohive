@@ -325,6 +325,7 @@ pub fn render(result: &ToolResult) -> SockAnswer {
         }
         ToolOk::Stopped { agent } => json!({ "agent": agent.as_str(), "result": "stopped" }),
         ToolOk::Stats { digest } => serde_json::from_str(digest).unwrap_or(Value::Null),
+        ToolOk::Erased => json!({ "erased": true }),
         ToolOk::Pending { card } => json!({ "status": "pending", "card_id": card.0 }),
     })
 }

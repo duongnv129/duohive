@@ -28,20 +28,29 @@ pub async fn serve_request(
             limit: None,
         },
         SockLine::Stats { erase } => {
-            // Queued before the answer: nothing the CLI does next can overtake it.
-            if erase
-                && to_core
-                    .send(Input::Command(Command::EraseUsage))
+            if erase {
+                // Answered once the store has committed or failed, not once it is queued.
+                let (call_id, rx) = calls.open();
+                if to_core
+                    .send(Input::Command(Command::EraseUsageFor { call_id }))
                     .await
                     .is_err()
-            {
-                SockAnswer::Error {
-                    code: "unavailable".to_owned(),
-                    message: "DuoHive is closing".to_owned(),
-                    limit: None,
+                {
+                    calls.forget(call_id);
+                    render(&Err(ToolError::new(
+                        ErrorCode::Interrupted,
+                        "DuoHive is closing",
+                    )))
+                } else {
+                    render(&rx.await.unwrap_or_else(|_| {
+                        Err(ToolError::new(
+                            ErrorCode::Interrupted,
+                            "DuoHive closed before the erase was answered",
+                        ))
+                    }))
                 }
             } else {
-                SockAnswer::Ok(json!({ "erased": erase }))
+                SockAnswer::Ok(json!({ "erased": false }))
             }
         }
         SockLine::Tools { token } => {
