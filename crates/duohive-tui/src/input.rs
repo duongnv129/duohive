@@ -209,11 +209,16 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
             return chat_key(k);
         }
     }
-    if ctrl {
-        return (k.code == KeyCode::Char('c')).then_some(Action::Quit);
+    if ctrl && k.code == KeyCode::Char('c') {
+        return Some(Action::Quit);
     }
-    if k.modifiers.contains(KeyModifiers::ALT) {
-        return None;
+    // A binding with `ctrl` or `alt` (UI §4.10) reaches its action from a pane; no dialog
+    // takes modified keys other than the card dialog's, which read them above.
+    if ctrl || k.modifiers.contains(KeyModifiers::ALT) {
+        return match &m.dialog {
+            None => panes::pane_key(&m.keymap, m.focus.pane, &k),
+            Some(_) => None,
+        };
     }
     // The picker's search box takes every printable key, `q` included.
     if matches!(m.dialog, Some(Dialog::Resume(_))) {
