@@ -534,6 +534,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
     One ceiling scenario (100,000 raw rows, 100 agents on two prompt versions each, 100 prompt versions of 8 KiB) comes to about 14 MB.
     It is an estimate, not a hard bound: the agent count and the number of prompt versions are not capped, and the summaries grow with agents × versions × days.
   `duohive stats --erase` and Settings' Erase delete every row of these tables and empty the figures a review card holds (the card stays; other cards are untouched), asking first unless `--yes`.
+  An erase also records its time (`usage_erased`): proposals answered before it are not part of the digest, so nothing erased reappears in `read_stats` or `duohive stats`.
   With DuoHive running, the command goes through `run.sock` (a new `kind`, `stats`), so the engine clears its unflushed counters and its open task rows too and nothing is written back, and the command prints what the engine answers once the store has committed or failed; with no socket answering it takes `run.lock` (refusing with "quit DuoHive and try again" when it is held, as it is while DuoHive shuts down) and opens `state.db` directly.
   With `record_usage` off nothing new is written, and rows already there stay until erased or past their retention (rotation still runs, so the disk stays bounded).
 - **Cost.** A task row is one insert in the transaction that already stores the hook; counters are the 60-second flush.

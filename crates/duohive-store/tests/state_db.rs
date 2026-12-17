@@ -519,7 +519,7 @@ fn migration_4_applies_on_v3_db() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards;
              DROP TABLE chat;
              DROP TABLE messages;
              DROP TABLE pending_tool_calls;
@@ -678,7 +678,7 @@ fn migration_5_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards; DROP TABLE chat; DROP TABLE messages;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; DROP TABLE chat; DROP TABLE messages;
              ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 4;",
         )
         .unwrap();
@@ -767,7 +767,7 @@ fn migration_6_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards; DROP TABLE chat;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; DROP TABLE chat;
              ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 5;",
         )
         .unwrap();
@@ -897,7 +897,7 @@ fn migration_7_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE cards; ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 6;",
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 6;",
         )
             .unwrap();
     }
@@ -947,7 +947,7 @@ fn migration_8_keeps_existing_rows() {
         // A version-7 database: the schema before `cli_session_id`.
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
+            "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
              ALTER TABLE sessions DROP COLUMN cli_session_id;
              INSERT INTO sessions (agent, token, window, state, quiet, quiet_since, from_screen, since,
                error, last_reply, task_at_launch, saw_end_hook, last_task)
@@ -1036,7 +1036,7 @@ fn migration_9_applies_to_a_v8_database() {
     drop(open_db(&paths.state_db(), BUSY).unwrap());
     let old = rusqlite::Connection::open(paths.state_db()).unwrap();
     old.execute_batch(
-        "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
+        "DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
          DROP TABLE IF EXISTS ui_state;
          ALTER TABLE sessions DROP COLUMN interrupted_from;
          PRAGMA user_version = 8;",

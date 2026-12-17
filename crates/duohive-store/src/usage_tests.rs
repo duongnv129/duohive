@@ -327,6 +327,50 @@ fn answered_review_proposals_are_loaded_with_their_kind() {
     assert_eq!(proposals[0].answered_at, Millis(9_000));
 }
 
+#[test]
+fn proposals_answered_before_an_erase_are_not_loaded_but_later_ones_are() {
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    let conn = open_db(&paths.state_db(), BUSY).unwrap();
+    store
+        .save_card(&stop_card(7, Some((CardOutcome::Rejected, Millis(9_000)))))
+        .unwrap();
+    conn.execute("UPDATE cards SET review = 3 WHERE id = 7", [])
+        .unwrap();
+    store.erase_usage().unwrap();
+    assert!(
+        store.load_usage(None).unwrap().proposals.is_empty(),
+        "an erased proposal came back"
+    );
+    // The card itself stays in the card log.
+    assert!(
+        store
+            .load_cards()
+            .unwrap()
+            .iter()
+            .any(|c| c.id == CardId(7))
+    );
+    // One answered after the erase is history again.
+    let after = u64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis(),
+    )
+    .unwrap()
+        + 60_000;
+    store
+        .save_card(&stop_card(8, Some((CardOutcome::Approved, Millis(after)))))
+        .unwrap();
+    conn.execute("UPDATE cards SET review = 4 WHERE id = 8", [])
+        .unwrap();
+    let proposals = store.load_usage(None).unwrap().proposals;
+    assert_eq!(
+        proposals.iter().map(|p| p.card).collect::<Vec<_>>(),
+        [CardId(8)]
+    );
+}
+
 fn session_row() -> SessionRow {
     SessionRow {
         agent: who("api"),
