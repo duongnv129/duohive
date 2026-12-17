@@ -601,8 +601,9 @@ fn erase_empties_the_figures_of_a_pending_review_card_and_not_other_cards() {
         rows: vec![ReviewRow {
             role: "QA".into(),
             tasks: 20,
-            stopped_permille: 100,
-            errored_permille: 0,
+            stopped: 2,
+            errored: 0,
+            waits_centi: 150,
         }],
     };
     let other = CardChange::Stop { agent: n("pay-qa") };

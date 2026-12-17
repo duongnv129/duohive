@@ -30,10 +30,12 @@ pub struct ReviewRow {
     pub role: String,
     /// Finished, errored and stopped tasks.
     pub tasks: u32,
-    /// Stopped tasks per thousand.
-    pub stopped_permille: u32,
-    /// Errored tasks per thousand.
-    pub errored_permille: u32,
+    /// Tasks you stopped.
+    pub stopped: u32,
+    /// Tasks that errored.
+    pub errored: u32,
+    /// Waits per task, times 100.
+    pub waits_centi: u32,
 }
 
 /// The change a card holds.

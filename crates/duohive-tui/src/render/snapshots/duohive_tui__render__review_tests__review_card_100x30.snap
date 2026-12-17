@@ -13,8 +13,8 @@ expression: text
 ┃    ○ pay-qa    ┌─ ◆ Review your org? · 1 of 1 ──────────────────────────────────┐                │
 ┃ ▾ Generalist ──│                                                                │                │
 ┃ ~● squad-1     │  20 tasks since the last review                                │                │
-┃  ✓ squad-2     │  Backend     12 tasks  5 stopped by you  0 errored             │                │
-┃  ◷ squad-3     │  Generalist   6 tasks  0 stopped by you  1 errored             │                │
+┃  ✓ squad-2     │  Backend     12 tasks  5 stopped by you  1.5 waits per task    │                │
+┃  ◷ squad-3     │  Generalist   6 tasks  0 stopped by you  0.5 waits per task    │                │
 ┃                │                                                                │                │
 ┃                │  Duo will read these figures and propose up to 3 changes.      │                │
 ┃                │  You approve each one. Turn this off in Settings.              │                │

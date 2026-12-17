@@ -216,21 +216,22 @@ fn review_lines(tasks: u32, rows: &[ReviewRow]) -> Vec<BodyLine> {
     let name = rows.iter().map(|r| width(&r.role)).max().unwrap_or(0);
     let mut lines = vec![format!("{tasks} tasks since the last review")];
     lines.extend(rows.iter().map(|r| {
+        let errored = if r.errored > 0 {
+            format!("  {} errored", r.errored)
+        } else {
+            String::new()
+        };
         format!(
-            "{}  {:>2} tasks  {} stopped by you  {} errored",
+            "{}  {:>2} tasks  {} stopped by you  {}.{} waits per task{errored}",
             pad_right(&r.role, name),
             r.tasks,
-            share(r.tasks, r.stopped_permille),
-            share(r.tasks, r.errored_permille),
+            r.stopped,
+            r.waits_centi / 100,
+            r.waits_centi % 100 / 10,
         )
     }));
     lines.extend(REVIEW_NOTE.iter().map(|l| (*l).to_owned()));
     lines.into_iter().map(BodyLine::plain).collect()
-}
-
-/// `permille` of `tasks`, rounded to a whole task.
-fn share(tasks: u32, permille: u32) -> u32 {
-    (tasks * permille + 500) / 1000
 }
 
 /// A proposal's `Why  <reason>` row, wrapped under itself and cut at [`REASON_MAX`] characters.

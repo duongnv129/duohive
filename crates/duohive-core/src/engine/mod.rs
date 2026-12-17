@@ -18,6 +18,7 @@ mod replace;
 mod restore;
 mod resume;
 mod review;
+mod review_rows;
 mod rights;
 mod signals;
 mod stats;

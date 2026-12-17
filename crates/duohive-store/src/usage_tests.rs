@@ -446,8 +446,9 @@ fn erase_also_empties_the_figures_on_review_cards_and_leaves_other_cards_alone()
         rows: vec![ReviewRow {
             role: "Backend".into(),
             tasks: 12,
-            stopped_permille: 400,
-            errored_permille: 0,
+            stopped: 5,
+            errored: 0,
+            waits_centi: 150,
         }],
     };
     let review = |id: u64, answer| Card {
