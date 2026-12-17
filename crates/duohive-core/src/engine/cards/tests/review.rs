@@ -272,3 +272,36 @@ fn review_now_works_with_automatic_offers_turned_off() {
     h.send(Command::ReviewNow);
     assert_eq!(review_cards(&h).len(), 1);
 }
+
+#[test]
+fn a_review_started_by_launching_a_stopped_duo_opens_when_the_launch_takes_it() {
+    let mut h = Harness::new();
+    finish_tasks(&mut h, n_tasks() - 1);
+    let card = review_cards(&h)[0].id;
+    approve(&mut h, card.0);
+    assert_eq!(starts_of(&h, "Duo"), 1);
+    assert_eq!(h.engine.open_review.as_ref().map(|r| r.card), Some(card));
+}
+
+#[test]
+fn no_second_review_is_offered_while_one_is_queued_or_running() {
+    let mut h = Harness::new();
+    idle(&mut h, "Duo");
+    hook(&mut h, "Duo", "busy");
+    finish_tasks(&mut h, n_tasks() - 1);
+    let card = review_cards(&h)[0].id;
+    approve(&mut h, card.0);
+    // The first review's task is queued behind Duo's turn.
+    finish_tasks(&mut h, n_tasks());
+    assert!(
+        review_cards(&h).is_empty(),
+        "offered while a review is queued"
+    );
+    let events = h.engine.review_now();
+    assert!(
+        events
+            .iter()
+            .all(|e| !matches!(e, Event::NeedsYouChanged { .. })),
+        "review now raised a card while one is queued"
+    );
+}

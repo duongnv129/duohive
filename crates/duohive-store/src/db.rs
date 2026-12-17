@@ -61,7 +61,7 @@ CREATE TABLE ui_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ", "
 -- Learn from use (TD 5.8). tasks.outcome 'open' | 'finished' | 'errored' | 'stopped' | 'lost'; task_daily folds
 -- closed tasks past the raw window (b0..b7 count them by duration); cards.review tags a proposal with its review.
-CREATE TABLE tasks(id INTEGER PRIMARY KEY, agent TEXT NOT NULL, role TEXT NOT NULL, prompt_version TEXT NOT NULL,
+CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, role TEXT NOT NULL, prompt_version TEXT NOT NULL,
   started_at INTEGER NOT NULL, ended_at INTEGER, outcome TEXT NOT NULL, waits INTEGER NOT NULL,
   followed_up INTEGER NOT NULL);
 CREATE INDEX tasks_started ON tasks(started_at);
