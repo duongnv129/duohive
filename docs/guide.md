@@ -61,7 +61,7 @@ Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agen
 
 DuoHive records, on this machine only, how each agent's tasks end (finished, stopped by you, errored) and which features you use. Raw rows are kept 14 days and daily summaries about six months. Nothing is sent anywhere.
 
-After 20 finished tasks a **review** card arrives in **Needs you**. Approve it and Duo reads the figures and proposes at most three changes, each an ordinary card with a `Why` row. Reject it and it asks again after 20 more tasks. The figures a review shows go to Duo's model provider, as anything Duo reads does.
+After 20 finished tasks a **review** card arrives in **Needs you**. Approve it and Duo reads the figures and proposes at most three changes, each an ordinary card with a `Why` row. Reject it and it asks again after 20 more tasks. Duo can read the figures only while a review you approved is open, and they go to its model provider, as anything Duo reads does.
 
 `duohive stats` prints the same figures in the terminal (`--json` for a script). `duohive stats --erase` deletes everything recorded after asking. In Settings, *Learn* turns recording and the offers off, raises a review now and erases the data.
 

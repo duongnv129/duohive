@@ -23,6 +23,9 @@ pub(super) struct OpenReview {
     pub opened_at: Millis,
     /// Proposals made so far.
     pub proposals: u32,
+    /// Where `read_stats` starts: the answer before this review's own, so the tasks that raised
+    /// its card are in. Fixed when the review opens, whatever is answered later.
+    pub since: Option<Millis>,
 }
 
 impl Engine {
@@ -158,6 +161,11 @@ impl Engine {
                 card,
                 opened_at: self.ports.clock.now(),
                 proposals: 0,
+                since: self
+                    .review_answers
+                    .len()
+                    .checked_sub(2)
+                    .map(|i| self.review_answers[i]),
             });
         }
     }
