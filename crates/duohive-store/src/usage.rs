@@ -23,7 +23,7 @@ const TASK_COLUMNS: &str =
     "id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up";
 
 const USAGE_OBJECTS: &str = "name IN ('tasks', 'task_daily', 'usage_counters', 'prompt_versions', \
-     'reviews', 'tasks_started', 'sqlite_autoindex_task_daily_1', 'sqlite_autoindex_usage_counters_1', \
+     'reviews', 'usage_erased', 'tasks_started', 'sqlite_autoindex_task_daily_1', 'sqlite_autoindex_usage_counters_1', \
      'sqlite_autoindex_prompt_versions_1')";
 
 fn outcome_text(o: Outcome) -> &'static str {
@@ -284,11 +284,20 @@ fn outcome_word(o: &CardOutcome) -> &'static str {
     }
 }
 
+/// The proposals answered since the last erase (the cards stay; they are just not history).
 fn load_proposals(conn: &Connection) -> Result<Vec<ProposalRecord>, StoreError> {
+    let erased: i64 = conn
+        .query_row("SELECT COALESCE(MAX(at), 0) FROM usage_erased", [], |r| {
+            r.get(0)
+        })
+        .map_err(|e| db_err("cannot read the erase time", &e))?;
     Ok(load_answered_review_cards(conn)?
         .into_iter()
         .filter_map(|card| {
             let (outcome, at) = card.answer.as_ref()?;
+            if to_i64(at.0) <= erased {
+                return None;
+            }
             Some(ProposalRecord {
                 card: card.id,
                 kind: card.change.proposal_kind().to_owned(),
@@ -441,6 +450,14 @@ pub(crate) fn erase_usage(conn: &mut Connection) -> Result<(), StoreError> {
             .map_err(|e| db_err("cannot erase usage", &e))?;
     }
     empty_review_cards(&tx)?;
+    tx.execute("DELETE FROM usage_erased", [])
+        .and_then(|_| {
+            tx.execute(
+                "INSERT INTO usage_erased(at) VALUES (CAST(strftime('%s', 'now') AS INTEGER) * 1000)",
+                [],
+            )
+        })
+        .map_err(|e| db_err("cannot erase usage", &e))?;
     tx.commit().map_err(|e| db_err("cannot erase usage", &e))
 }
 

@@ -74,6 +74,8 @@ CREATE TABLE task_daily(day INTEGER NOT NULL, agent TEXT NOT NULL, role TEXT NOT
 CREATE TABLE usage_counters(day INTEGER NOT NULL, feature TEXT NOT NULL, n INTEGER NOT NULL,
   PRIMARY KEY(day, feature));
 CREATE TABLE prompt_versions(hash TEXT PRIMARY KEY, text TEXT NOT NULL, first_seen INTEGER NOT NULL);
+-- usage_erased: when the last erase ran; proposals answered before it are not history any more.
+CREATE TABLE usage_erased(at INTEGER NOT NULL);
 CREATE TABLE reviews(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tasks_since INTEGER NOT NULL, outcome TEXT);
 ALTER TABLE cards ADD COLUMN review INTEGER;
 ALTER TABLE cards ADD COLUMN reason TEXT;
