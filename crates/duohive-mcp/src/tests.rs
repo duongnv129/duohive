@@ -390,15 +390,41 @@ fn stats_render_as_the_digest_json_and_recording_off_as_an_error() {
     assert_eq!(code, "no_review");
 }
 
+/// A core that answers each `EraseUsageFor` with `result`.
+fn erasing_core(calls: Calls, result: ToolResult) -> mpsc::Sender<Input> {
+    let (tx, mut rx) = mpsc::channel::<Input>(8);
+    tokio::spawn(async move {
+        while let Some(input) = rx.recv().await {
+            if let Input::Command(Command::EraseUsageFor { call_id }) = input {
+                calls.resolve(call_id, result.clone());
+            }
+        }
+    });
+    tx
+}
+
 #[tokio::test]
-async fn a_stats_erase_line_reaches_the_core_and_is_answered() {
-    let (to_core, mut rx) = mpsc::channel::<Input>(8);
-    let v = ask(r#"{"kind":"stats","erase":true}"#, to_core, Calls::new()).await;
+async fn a_stats_erase_line_is_answered_with_the_cores_result() {
+    let calls = Calls::new();
+    let to_core = erasing_core(calls.clone(), Ok(ToolOk::Erased));
+    let v = ask(r#"{"kind":"stats","erase":true}"#, to_core, calls.clone()).await;
     assert_eq!(v["ok"]["erased"], true);
-    assert!(matches!(
-        rx.recv().await,
-        Some(Input::Command(Command::EraseUsage))
-    ));
+    // A failed erase is an error, not "erased".
+    let to_core = erasing_core(
+        calls.clone(),
+        Err(ToolError::new(
+            ErrorCode::Refused,
+            "couldn't erase usage: disk full",
+        )),
+    );
+    let v = ask(r#"{"kind":"stats","erase":true}"#, to_core, calls).await;
+    assert_eq!(v["error"]["code"], "refused");
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("disk full")
+    );
     // Without `erase` nothing is sent.
     let (to_core, mut rx) = mpsc::channel::<Input>(8);
     let v = ask(r#"{"kind":"stats"}"#, to_core, Calls::new()).await;

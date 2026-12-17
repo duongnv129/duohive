@@ -5,6 +5,7 @@
 //! written back.
 
 use std::collections::{BTreeMap, HashMap};
+use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
@@ -82,11 +83,38 @@ fn erase(
     }
     match UnixStream::connect(paths.run_sock()) {
         Ok(stream) => erase_through_the_socket(stream)?,
-        Err(_) => SqliteStore::open(paths)
-            .and_then(|mut store| store.erase_usage())
-            .map_err(|e| e.to_string())?,
+        Err(_) => {
+            // No socket answers, but a DuoHive that is shutting down has removed its socket and
+            // still holds the lock (and counts it will write). Erase only with the lock ours.
+            let _lock = take_instance_lock(paths)?;
+            SqliteStore::open(paths)
+                .and_then(|mut store| store.erase_usage())
+                .map_err(|e| e.to_string())?;
+        }
     }
     writeln!(out, "Erased all recorded usage.").map_err(|e| e.to_string())
+}
+
+/// Takes `run.lock` for the length of an offline erase, so no instance is running, shutting
+/// down, or able to start meanwhile.
+fn take_instance_lock(paths: &Paths) -> Result<File, String> {
+    let path = paths.run_sock().with_file_name("run.lock");
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(|e| e.to_string())?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(TryLockError::WouldBlock) => {
+            Err("DuoHive is running or shutting down: quit DuoHive and try again".to_owned())
+        }
+        Err(TryLockError::Error(e)) => Err(e.to_string()),
+    }
 }
 
 /// Asks the running DuoHive to erase, and waits for its answer.

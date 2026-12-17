@@ -394,6 +394,9 @@ mod tests {
             },
             Command::UpdateSettings(Settings::default()),
             Command::EraseUsage,
+            Command::EraseUsageFor {
+                call_id: crate::tool::CallId(1),
+            },
             Command::ReviewNow,
             Command::Shutdown,
         ]

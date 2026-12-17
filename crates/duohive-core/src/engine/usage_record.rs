@@ -12,6 +12,7 @@ use crate::names::AgentName;
 use crate::ports::StoreError;
 use crate::status::AgentState;
 use crate::time::Millis;
+use crate::tool::{CallId, ErrorCode, ToolError, ToolOk};
 use crate::usage::{
     COUNTER_FLUSH, FOLLOW_UP_WINDOW, Feature, Outcome, RAW_MAX_ROWS, TaskRow, day_of, prompt_hash,
     prompt_text, task_outcome,
@@ -247,14 +248,34 @@ impl Engine {
     /// figures. Other cards stay.
     pub(super) fn erase_usage(&mut self) -> Vec<Event> {
         let mut out = Vec::new();
-        // The store first: when it fails nothing the engine holds is dropped, so nothing is lost
-        // and the erase can be asked again.
-        if let Err(e) = self.ports.store.erase_usage() {
-            tracing::warn!(error = %e, "could not erase usage");
+        if let Err(e) = self.erase_usage_now(&mut out) {
             out.push(Event::CommandRejected {
                 reason: format!("couldn't erase usage: {e}"),
             });
-            return out;
+        }
+        out
+    }
+
+    /// `EraseUsageFor`: the same erase, answered with its result for the CLI that asked.
+    pub(super) fn erase_usage_for(&mut self, call_id: CallId) -> Vec<Event> {
+        let mut out = Vec::new();
+        let result = match self.erase_usage_now(&mut out) {
+            Ok(()) => Ok(ToolOk::Erased),
+            Err(e) => Err(ToolError::new(
+                ErrorCode::Refused,
+                format!("couldn't erase usage: {e}"),
+            )),
+        };
+        out.push(Event::ToolResult { call_id, result });
+        out
+    }
+
+    /// The store first: when it fails nothing the engine holds is dropped, so nothing is lost
+    /// and the erase can be asked again.
+    fn erase_usage_now(&mut self, out: &mut Vec<Event>) -> Result<(), String> {
+        if let Err(e) = self.ports.store.erase_usage() {
+            tracing::warn!(error = %e, "could not erase usage");
+            return Err(e.to_string());
         }
         self.counts.clear();
         self.counts_due = None;
@@ -265,8 +286,8 @@ impl Engine {
         self.finished_since = 0;
         self.review_answers.clear();
         self.raw_rows = 0;
-        self.empty_review_cards(&mut out);
-        out
+        self.empty_review_cards(out);
+        Ok(())
     }
 
     /// Writes the held counts and, when the raw rows passed their cap, rotates.

@@ -143,6 +143,24 @@ fn erase_with_duohive_closed_edits_the_database_directly() {
 }
 
 #[test]
+fn erase_refuses_when_the_instance_lock_is_held_and_no_socket_answers() {
+    let (_dir, paths) = with_a_task();
+    // DuoHive is shutting down: the socket is gone, the lock is still held.
+    let held = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(paths.run_sock().with_file_name("run.lock"))
+        .unwrap();
+    held.try_lock().unwrap();
+    let (code, out, err) = stats(StatsArgs { yes: true, ..ERASE }, &paths, "");
+    assert_eq!(code, 1, "{out}");
+    assert!(err.contains("quit DuoHive"), "{err}");
+    assert!(!out.contains("Erased"), "{out}");
+    assert_eq!(tasks_stored(&paths), 1, "erased under a held lock");
+}
+
+#[test]
 fn erase_while_running_goes_through_the_socket_and_leaves_the_database_to_the_engine() {
     let (_dir, paths) = with_a_task();
     std::fs::create_dir_all(paths.run_sock().parent().unwrap()).unwrap();

@@ -554,6 +554,7 @@ impl Engine {
             // Shutdown ends the driver loop before it gets here.
             Command::Shutdown => Vec::new(),
             Command::EraseUsage => self.erase_usage(),
+            Command::EraseUsageFor { call_id } => self.erase_usage_for(call_id),
             Command::ReviewNow => self.review_now(),
             Command::Count(feature) => {
                 self.count_feature(feature);

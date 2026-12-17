@@ -715,3 +715,34 @@ fn a_failed_erase_keeps_the_held_counts_and_open_tasks() {
     h.tick_at(MIN);
     assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 1);
 }
+
+fn erase_answer(events: &[Event]) -> crate::tool::ToolResult {
+    events
+        .iter()
+        .find_map(|e| match e {
+            Event::ToolResult { call_id, result } if *call_id == crate::tool::CallId(9) => {
+                Some(result.clone())
+            }
+            _ => None,
+        })
+        .expect("no answer for the erase call")
+}
+
+#[test]
+fn an_erase_asked_over_the_socket_is_answered_with_its_result() {
+    let mut h = Harness::new();
+    h.send(Command::Count(Feature::ScreenHelp));
+    let events = h.send(Command::EraseUsageFor {
+        call_id: crate::tool::CallId(9),
+    });
+    assert_eq!(erase_answer(&events), Ok(crate::tool::ToolOk::Erased));
+    assert_eq!(h.store.state.lock().unwrap().erased, 1);
+
+    h.store.state.lock().unwrap().fail_next_usage_write = true;
+    let events = h.send(Command::EraseUsageFor {
+        call_id: crate::tool::CallId(9),
+    });
+    let err = erase_answer(&events).unwrap_err();
+    assert_eq!(err.code, crate::tool::ErrorCode::Refused);
+    assert!(err.message.contains("disk full"), "{}", err.message);
+}

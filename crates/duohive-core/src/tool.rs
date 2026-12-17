@@ -335,6 +335,8 @@ pub enum ToolOk {
         /// The digest, at most `DIGEST_MAX_BYTES`.
         digest: String,
     },
+    /// The usage erase asked over the socket was committed.
+    Erased,
     /// A card was raised; the answer comes later as a message (P3-D2).
     Pending {
         /// The card.
