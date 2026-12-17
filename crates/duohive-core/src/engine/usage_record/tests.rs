@@ -682,3 +682,36 @@ fn review_now_is_refused_while_recording_is_off() {
     );
     assert!(h.engine.cards.is_empty());
 }
+
+#[test]
+fn a_failed_counter_flush_is_retried_at_the_next_tick() {
+    let mut h = Harness::new();
+    h.send(Command::Count(Feature::ScreenHelp));
+    h.store.state.lock().unwrap().fail_next_usage_write = true;
+    h.tick_at(MIN);
+    assert!(counters(&h).is_empty(), "the failing write stored counts");
+    h.tick_at(MIN * 3);
+    assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 1);
+}
+
+#[test]
+fn a_failed_erase_keeps_the_held_counts_and_open_tasks() {
+    let mut h = Harness::new();
+    working(&mut h, "pay-qa");
+    h.send(Command::Count(Feature::ScreenHelp));
+    h.store.state.lock().unwrap().fail_next_usage_write = true;
+    let events = h.send(Command::EraseUsage);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::CommandRejected { .. }))
+    );
+    hook(&mut h, "pay-qa", "turn-end");
+    assert_eq!(
+        tasks(&h).len(),
+        1,
+        "the open task was dropped by a failed erase"
+    );
+    h.tick_at(MIN);
+    assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 1);
+}
