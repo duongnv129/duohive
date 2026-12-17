@@ -86,29 +86,50 @@ fn with_three_tasks() -> Harness {
     h
 }
 
+/// A review is open whose cutoff is the answer before its own, as `review_delivered` sets it.
+fn open_review_since(h: &mut Harness, since: Option<Millis>) {
+    h.engine.open_review = Some(OpenReview {
+        card: CardId(1),
+        opened_at: h.t0 + HOUR * 5,
+        proposals: 0,
+        since,
+    });
+}
+
 #[test]
-fn read_stats_answers_the_digest_since_the_last_answered_review_or_all_rows_when_none() {
+fn read_stats_outside_an_open_review_is_refused_no_review() {
     let mut h = with_three_tasks();
+    assert_eq!(
+        stats(&mut h, true).unwrap_err().code,
+        ErrorCode::NoReview,
+        "read since the last review"
+    );
+    assert_eq!(
+        stats(&mut h, false).unwrap_err().code,
+        ErrorCode::NoReview,
+        "read of every row"
+    );
+}
+
+#[test]
+fn read_stats_during_a_review_answers_the_digest_since_its_cutoff_or_all_rows() {
+    let mut h = with_three_tasks();
+    open_review_since(&mut h, None);
     assert_eq!(counted(&digest(&stats(&mut h, true))), 3);
-    h.engine.review_answers = vec![h.t0 + HOUR * 2];
+    let two_hours = h.t0 + HOUR * 2;
+    open_review_since(&mut h, Some(two_hours));
     assert_eq!(counted(&digest(&stats(&mut h, true))), 2);
     // `false` is every retained row.
     assert_eq!(counted(&digest(&stats(&mut h, false))), 3);
 }
 
 #[test]
-fn read_stats_during_a_review_includes_the_tasks_that_raised_its_card() {
+fn a_reviews_cutoff_does_not_move_when_later_reviews_are_answered() {
     let mut h = with_three_tasks();
-    // Review A was answered at 2 h; review B (the current one) at 5 h.
-    h.engine.review_answers = vec![h.t0 + HOUR * 2, h.t0 + HOUR * 5];
-    h.engine.open_review = Some(OpenReview {
-        card: CardId(1),
-        opened_at: h.t0 + HOUR * 5,
-        proposals: 0,
-    });
+    let two_hours = h.t0 + HOUR * 2;
+    open_review_since(&mut h, Some(two_hours));
+    h.engine.review_answers = vec![h.t0 + HOUR * 2, h.t0 + HOUR * 5, h.t0 + HOUR * 7];
     assert_eq!(counted(&digest(&stats(&mut h, true))), 2);
-    h.engine.open_review = None;
-    assert_eq!(counted(&digest(&stats(&mut h, true))), 1);
 }
 
 #[test]
@@ -137,6 +158,7 @@ fn a_digest_over_sixteen_kib_is_cut_with_truncated_true() {
             .map(|i| row(i + 1, &format!("agent-{i}"), t0 + Duration::from_secs(i)))
             .collect(),
     );
+    open_review_since(&mut h, None);
     let result = stats(&mut h, true);
     let Ok(ToolOk::Stats { digest: text }) = &result else {
         panic!("{result:?}");

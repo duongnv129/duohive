@@ -519,7 +519,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
   - The outcomes of past proposals (kind, approved, edited or rejected), so a review does not repeat itself.
     For an approved prompt change, the digest compares the tasks of the changed role (every role, for an org or team change) that started before the card was answered with those that started after, so no extra schema is kept.
   - The feature counts for the last 30 days.
-- **`read_stats`** is Duo only and read-only, pre-approved with the other tools (§6.2): `{since_review?: bool}`, true by default: the rows since the review before the current one was answered, so a review being run sees the tasks that raised its card; outside a review, the rows since the last one was answered; every retained row when there has been none; `false` is every retained row.
+- **`read_stats`** is Duo only and read-only, pre-approved with the other tools (§6.2): `{since_review?: bool}`, true by default: the rows since the review before the current one was answered, so the review being run sees the tasks that raised its card (the cutoff is fixed when the review opens); `false` is every retained row. Outside an open review it is refused with `no_review`: approving the review card is the consent to give Duo the figures.
   It answers the digest as JSON, cut at 16 KiB with `truncated: true`.
 - **Retention and rotation.** Two tiers, so recording can never fill the disk.
   - **Raw rows** (`tasks`) are kept `usage_raw_days` (14 by default) and at most `RAW_MAX_ROWS` (100,000); whichever limit is reached first, the oldest go.
@@ -564,7 +564,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
 | `start_agent` | Duo | Give work to an agent (§5.1): a fresh launch (directory or worktree) or the next turn; refused for starting, working or waiting agents. `{agent, task, run?}` (`directory`/`worktree`, default the resolved default). Answers `started` or `typed_in`; into a new worktree, once it has been created, and a failed creation, including 120 s with no answer, is `refused` "couldn't create worktree: <e>". Busy: "<agent> is <state>; send_message instead"; a task not yet taken: "<agent> is still taking the last task" |
 | `stop_agent` | Duo | Finished, idle or errored: stops it directly. Starting, working or waiting: raises an approval card and returns at once `{status: "pending", card_id}`; your answer reaches Duo later as a message from you. Stopped: refused, with the reason. Direct stops answer `{agent, result: "stopped"}` |
 | `assign_to_role` | Duo | Task to a role (§5.4). When no agent is free, it returns at once `{status: "pending", card_id}` for the clone card |
-| `read_stats` | Duo | v1.1 (§5.8): `{since_review?: bool}`; answers the digest of recorded tasks and feature counts as JSON. Read-only; refused when recording is off (`recording_off`) |
+| `read_stats` | Duo | v1.1 (§5.8): `{since_review?: bool}`; answers the digest of recorded tasks and feature counts as JSON. Read-only; refused when recording is off (`recording_off`) or when no approved review is open (`no_review`) |
 | `propose_org_change` | Duo | Add, edit, move or remove a team, role or agent as an approval card; returns at once `{status: "pending", card_id}`. Your answer (approved, edited and approved, or rejected) reaches Duo later as a message from you through the inbox (§6.3). An invalid change is refused with `invalid_change` and the validation error. Removing an agent that isn't stopped, or a role or team holding one, is refused (`<agent> is <state>; only a stopped agent can be removed`). Moves: an agent into a role, a role into a team or Duo, a team before another team or to the end. A change whose flags hold `--dangerously-skip-permissions` or `--allow-dangerously-skip-permissions` is refused `invalid_change` `<flag> is never allowed` |
 
 **Results:** each result is MCP text content holding JSON, plus the same JSON as `structuredContent`; errors set `isError` with `{"error": {"code", "message"}}`.
@@ -804,7 +804,7 @@ Errors are shown where they apply, never only in a log.
 | v1.1: an agent can't be resumed after a restart (session gone, listing unreadable, session in use by another agent, worktree gone) | `stopped`, with `couldn't resume · <reason>` on its row; the mark is cleared and `r` works by hand (§5.7) |
 | v1.1: a resume after a restart fails to launch | `errored`, with the reason on its row, in Needs you; not retried (§5.7) |
 | v1.1: usage can't be recorded (a failed write) | Never fatal: a footer note `couldn't record usage`, and the task still runs (§5.8) |
-| v1.1: `read_stats` with recording off, or a fourth proposal in one review | Refused with `recording_off` or `review_limit` (§5.8) |
+| v1.1: `read_stats` with recording off or outside an open review, or a fourth proposal in one review | Refused with `recording_off`, `no_review` or `review_limit` (§5.8) |
 | No desktop notifier | A footer note; alerts stay in Needs you |
 
 ## 9. Testing

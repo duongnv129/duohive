@@ -381,6 +381,13 @@ fn stats_render_as_the_digest_json_and_recording_off_as_an_error() {
         panic!("not an error");
     };
     assert_eq!(code, "recording_off");
+    let SockAnswer::Error { code, .. } = render(&Err(duohive_core::tool::ToolError::new(
+        ErrorCode::NoReview,
+        "no review",
+    ))) else {
+        panic!("not an error");
+    };
+    assert_eq!(code, "no_review");
 }
 
 #[tokio::test]
