@@ -5,7 +5,7 @@ use super::Engine;
 use crate::card::{CardChange, CardId, CardSource, ReviewRow};
 use crate::duo::REVIEW_TASK;
 use crate::event::Event;
-use crate::inbox::{MessageId, MessageKind, Sender};
+use crate::inbox::{MessageId, MessageKind, MessageStatus, Sender};
 use crate::status::AgentState;
 use crate::time::Millis;
 use crate::tool::{ErrorCode, ToolError};
@@ -29,8 +29,10 @@ impl Engine {
     /// A finished task closed: offers a review once enough have finished since the last one.
     pub(super) fn offer_review(&mut self, out: &mut Vec<Event>) {
         self.finished_since += 1;
-        let pending = self.cards.iter().any(|c| c.source == CardSource::Review);
-        if !self.settings.offer_reviews || pending || self.finished_since < REVIEW_AFTER_TASKS {
+        if !self.settings.offer_reviews
+            || self.review_in_flight()
+            || self.finished_since < REVIEW_AFTER_TASKS
+        {
             return;
         }
         let rows = self.headline_rows(out);
@@ -39,6 +41,13 @@ impl Engine {
             rows,
         };
         self.raise_card(CardSource::Review, change, None, out);
+    }
+
+    /// A review card is waiting, or an approved review is queued for Duo or running.
+    fn review_in_flight(&self) -> bool {
+        self.review_task.is_some()
+            || self.open_review.is_some()
+            || self.cards.iter().any(|c| c.source == CardSource::Review)
     }
 
     /// `ReviewNow`: raises the review card at once, whatever the automatic offer says, when a
@@ -50,7 +59,7 @@ impl Engine {
         if self.finished_since == 0 {
             return super::reject("no finished task to review yet");
         }
-        if self.cards.iter().any(|c| c.source == CardSource::Review) {
+        if self.review_in_flight() {
             return super::reject("a review is already waiting");
         }
         let mut out = Vec::new();
@@ -121,7 +130,17 @@ impl Engine {
             REVIEW_TASK.to_owned(),
             out,
         ) {
-            Ok((message, _)) => self.review_task = Some((message, card)),
+            Ok((message, _)) => {
+                self.review_task = Some((message, card));
+                // A launch takes its message inside `send`, before the task was recorded.
+                let taken = self
+                    .inbox
+                    .iter()
+                    .any(|m| m.id == message && m.status == MessageStatus::Delivered);
+                if taken {
+                    self.review_delivered(message);
+                }
+            }
             Err(e) => {
                 tracing::warn!(card = card.0, error = %e.message, "review task not sent to Duo");
             }
@@ -157,7 +176,12 @@ impl Engine {
         before: AgentState,
         to: AgentState,
     ) {
-        let busy = |s: AgentState| matches!(s, AgentState::Working | AgentState::Waiting);
+        let busy = |s: AgentState| {
+            matches!(
+                s,
+                AgentState::Starting | AgentState::Working | AgentState::Waiting
+            )
+        };
         if self.org.is_duo(agent) && busy(before) && !busy(to) {
             self.open_review = None;
         }

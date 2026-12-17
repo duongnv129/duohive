@@ -484,3 +484,16 @@ fn erase_also_empties_the_figures_on_review_cards_and_leaves_other_cards_alone()
         .unwrap();
     assert_eq!(answered, serde_json::to_string(&empty).unwrap());
 }
+
+#[test]
+fn a_task_id_is_not_reused_after_rotation_removes_the_newest_row() {
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    let first = store.save_task(&task(10, Outcome::Finished)).unwrap();
+    store.rotate_usage(at_day(100), &limits()).unwrap();
+    let second = store.save_task(&task(100, Outcome::Open)).unwrap();
+    assert_ne!(
+        first, second,
+        "a retained follow-up could overwrite the new row"
+    );
+}
