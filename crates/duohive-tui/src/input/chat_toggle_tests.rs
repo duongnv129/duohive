@@ -267,3 +267,29 @@ fn counts_are_sent_for_each_feature_in_the_list() {
     press(&mut m, key('m'));
     assert_eq!(drained(&mut m), []);
 }
+
+#[test]
+fn a_binding_with_ctrl_or_alt_reaches_its_action_and_ctrl_c_still_quits() {
+    for (text, mods) in [
+        ("ctrl+g", KeyModifiers::CONTROL),
+        ("alt+g", KeyModifiers::ALT),
+    ] {
+        let mut m = hidden();
+        let saved = [("toggle_chat".to_owned(), text.to_owned())]
+            .into_iter()
+            .collect();
+        m.keymap = Keymap::from_settings(&saved).0;
+        assert_eq!(
+            map_key(&m, code(KeyCode::Char('g'), mods)),
+            Some(Action::ToggleChat),
+            "{text} did nothing"
+        );
+        // Unbound modified keys stay nothing.
+        assert_eq!(map_key(&m, code(KeyCode::Char('x'), mods)), None);
+    }
+    let m = hidden();
+    assert_eq!(
+        map_key(&m, code(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Some(Action::Quit)
+    );
+}
