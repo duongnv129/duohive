@@ -708,11 +708,9 @@ fn a_failed_erase_keeps_the_held_counts_and_open_tasks() {
             .any(|e| matches!(e, Event::CommandRejected { .. }))
     );
     hook(&mut h, "pay-qa", "turn-end");
-    assert_eq!(
-        tasks(&h).len(),
-        1,
-        "the open task was dropped by a failed erase"
-    );
+    let task = only_task(&h);
+    assert_eq!(task.outcome, Outcome::Finished, "the task stayed open");
+    assert!(task.ended_at.is_some());
     h.tick_at(MIN);
     assert_eq!(counters(&h).iter().map(|(_, n)| n).sum::<u32>(), 1);
 }

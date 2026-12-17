@@ -297,11 +297,73 @@ fn no_second_review_is_offered_while_one_is_queued_or_running() {
         review_cards(&h).is_empty(),
         "offered while a review is queued"
     );
+    let refused = |h: &mut Harness, when: &str| {
+        let events = h.engine.review_now();
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, Event::CommandRejected { .. })),
+            "review now was not refused while a review is {when}: {events:?}"
+        );
+        assert!(review_cards(h).is_empty(), "a card was raised while {when}");
+    };
+    refused(&mut h, "queued");
+    // Duo takes the task: the review is running, and still blocks a second.
+    hook(&mut h, "Duo", "turn-end");
+    hook(&mut h, "Duo", "busy");
+    assert!(h.engine.open_review.is_some());
+    finish_tasks(&mut h, 1);
+    refused(&mut h, "running");
+}
+
+#[test]
+fn a_review_task_that_could_not_start_duo_does_not_block_later_reviews() {
+    use crate::cli_kind::CliKind;
+    use crate::testkit::StubAdapter;
+    let mut h = Setup {
+        claude: StubAdapter::new(CliKind::Claude).with_launch_error("bad model"),
+        ..Setup::default()
+    }
+    .build();
+    h.engine.finished_since = n_tasks();
+    let events = h.engine.review_now();
+    assert!(!events.is_empty());
+    let card = review_cards(&h)[0].id;
+    approve(&mut h, card.0);
+    assert!(h.engine.review_task.is_none(), "a dropped task is kept");
+    h.engine.finished_since = n_tasks();
     let events = h.engine.review_now();
     assert!(
         events
             .iter()
-            .all(|e| !matches!(e, Event::NeedsYouChanged { .. })),
-        "review now raised a card while one is queued"
+            .all(|e| !matches!(e, Event::CommandRejected { .. })),
+        "{events:?}"
+    );
+    assert_eq!(review_cards(&h).len(), 1);
+}
+
+#[test]
+fn a_review_closes_when_duo_fails_or_stops_while_starting() {
+    let mut h = Harness::new();
+    finish_tasks(&mut h, n_tasks() - 1);
+    let card = review_cards(&h)[0].id;
+    approve(&mut h, card.0);
+    assert_eq!(h.state("Duo"), AgentState::Starting);
+    assert!(h.engine.open_review.is_some());
+    h.input(Input::Runtime(RuntimeEvent::StartFailed {
+        agent: n("Duo"),
+        reason: "branch exists".into(),
+    }));
+    assert!(
+        h.engine.open_review.is_none(),
+        "left open after a failed start"
+    );
+    h.engine.finished_since = n_tasks();
+    let events = h.engine.review_now();
+    assert!(
+        events
+            .iter()
+            .all(|e| !matches!(e, Event::CommandRejected { .. })),
+        "{events:?}"
     );
 }

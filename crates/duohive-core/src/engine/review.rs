@@ -121,14 +121,21 @@ impl Engine {
             out,
         ) {
             Ok((message, _)) => {
-                self.review_task = Some((message, card));
-                // A launch takes its message inside `send`, before the task was recorded.
-                let taken = self
+                let status = self
                     .inbox
                     .iter()
-                    .any(|m| m.id == message && m.status == MessageStatus::Delivered);
-                if taken {
-                    self.review_delivered(message);
+                    .find(|m| m.id == message)
+                    .map(|m| m.status.clone());
+                match status {
+                    // A launch that failed dropped the task inside `send`: nothing to wait for.
+                    None | Some(MessageStatus::Dropped { .. }) => {}
+                    Some(status) => {
+                        self.review_task = Some((message, card));
+                        // A launch takes its message inside `send`, before it was recorded.
+                        if status == MessageStatus::Delivered {
+                            self.review_delivered(message);
+                        }
+                    }
                 }
             }
             Err(e) => {
