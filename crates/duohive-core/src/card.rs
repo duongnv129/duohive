@@ -3,9 +3,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::command::{AgentDraft, MoveTarget, OrgEdit};
-use crate::names::AgentName;
+use crate::names::{AgentName, NodeName};
 use crate::org::{NodeKey, Org, RoleKey};
 use crate::time::Millis;
+use crate::usage::role_label;
 use crate::worktree::RunIn;
 
 /// Names one card; counts up from 1 and is never reused.
@@ -135,9 +136,13 @@ impl CardChange {
     /// The one role a change touches, or `None` when it may touch every role.
     pub fn proposal_role(&self) -> Option<String> {
         match self {
-            CardChange::NewAgent { role, .. } => Some(role.role.as_str().to_owned()),
-            CardChange::Org(OrgEdit::EditRole { key, .. }) => Some(key.role.as_str().to_owned()),
-            CardChange::Org(OrgEdit::AddAgent { role, .. }) => Some(role.role.as_str().to_owned()),
+            CardChange::NewAgent { role, .. }
+            | CardChange::Org(
+                OrgEdit::AddAgent { role, .. } | OrgEdit::EditRole { key: role, .. },
+            ) => Some(role_label(
+                role.team.as_ref().map(NodeName::as_str),
+                role.role.as_str(),
+            )),
             _ => None,
         }
     }
@@ -272,7 +277,7 @@ mod tests {
             agent: draft.clone(),
         });
         assert_eq!(add.proposal_kind(), "add agent");
-        assert_eq!(add.proposal_role().as_deref(), Some("QA"));
+        assert_eq!(add.proposal_role().as_deref(), Some("Payments › QA"));
 
         let new = CardChange::NewAgent {
             role: qa(),
@@ -283,7 +288,7 @@ mod tests {
         };
         assert_eq!(
             (new.proposal_kind(), new.proposal_role().as_deref()),
-            ("new agent", Some("QA"))
+            ("new agent", Some("Payments › QA"))
         );
 
         let delete = org_card(OrgEdit::Delete(NodeKey::Duo));

@@ -4,15 +4,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::card::ReviewRow;
-use crate::names::AgentName;
 use crate::org::Org;
-use crate::usage::{DailySummary, Outcome, TaskRow};
+use crate::usage::{DailySummary, Outcome, ROLE_SEP, TaskRow};
 
 /// The most roles a review card shows figures for.
 const HEADLINE_ROLES: usize = 3;
-
-/// A role in the current org: its team, if any, and its name.
-type RoleKey = (Option<String>, String);
 
 #[derive(Default)]
 struct Tally {
@@ -23,14 +19,14 @@ struct Tally {
 }
 
 /// Rows of the busiest roles, from the raw rows and the daily summaries. Versions of a prompt
-/// are one role, and a task stays with the role it was recorded under. A role name two teams
-/// share is shown as `Team/Role`.
+/// are one role, and a task stays with the role (and team) it was recorded under. A role name
+/// two roles in the org share is shown as `Team/Role`, otherwise as the bare name.
 pub(super) fn headline_rows(
     rows: &[TaskRow],
     summaries: &[DailySummary],
     org: &Org,
 ) -> Vec<ReviewRow> {
-    let mut tallies: BTreeMap<RoleKey, Tally> = BTreeMap::new();
+    let mut tallies: BTreeMap<&str, Tally> = BTreeMap::new();
     for row in rows {
         let (stopped, errored) = (
             row.outcome == Outcome::Stopped,
@@ -39,16 +35,14 @@ pub(super) fn headline_rows(
         if !(stopped || errored || row.outcome == Outcome::Finished) {
             continue;
         }
-        let t = tallies
-            .entry(key_of(org, &row.agent, &row.role))
-            .or_default();
+        let t = tallies.entry(row.role.as_str()).or_default();
         t.tasks += 1;
         t.stopped += u32::from(stopped);
         t.errored += u32::from(errored);
         t.waits += row.waits;
     }
     for s in summaries {
-        let t = tallies.entry(key_of(org, &s.agent, &s.role)).or_default();
+        let t = tallies.entry(s.role.as_str()).or_default();
         t.tasks += s.finished + s.errored + s.stopped;
         t.stopped += s.stopped;
         t.errored += s.errored;
@@ -58,11 +52,8 @@ pub(super) fn headline_rows(
     let mut out: Vec<ReviewRow> = tallies
         .iter()
         .filter(|(_, t)| t.tasks > 0)
-        .map(|((team, role), t)| ReviewRow {
-            role: match team {
-                Some(team) if shared.contains(role.as_str()) => format!("{team}/{role}"),
-                _ => role.clone(),
-            },
+        .map(|(label, t)| ReviewRow {
+            role: shown(label, &shared),
             tasks: t.tasks,
             stopped: t.stopped,
             errored: t.errored,
@@ -74,14 +65,13 @@ pub(super) fn headline_rows(
     out
 }
 
-/// The role a task counts under: the one recorded, in the agent's team while the agent is still
-/// in a role of that name (an agent moved since keeps its old figures under the old name).
-fn key_of(org: &Org, agent: &AgentName, recorded: &str) -> RoleKey {
-    let team = org
-        .find_agent(agent)
-        .filter(|loc| loc.role.name.as_str() == recorded)
-        .and_then(|loc| loc.team.map(|t| t.name.as_str().to_owned()));
-    (team, recorded.to_owned())
+/// `Team/Role` when the role name is shared, else the role alone.
+fn shown(label: &str, shared: &BTreeSet<&str>) -> String {
+    match label.split_once(ROLE_SEP) {
+        Some((team, role)) if shared.contains(role) => format!("{team}/{role}"),
+        Some((_, role)) => role.to_owned(),
+        None => label.to_owned(),
+    }
 }
 
 /// Role names that more than one role in the org carries.

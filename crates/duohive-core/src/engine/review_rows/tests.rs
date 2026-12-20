@@ -38,12 +38,12 @@ fn versions_of_one_role_are_one_row_with_exact_counts() {
     let mut rows = Vec::new();
     for v in ["v1", "v2"] {
         for _ in 0..10 {
-            rows.push(task("pay-qa", "QA", v, Outcome::Finished, 1));
+            rows.push(task("pay-qa", "Payments › QA", v, Outcome::Finished, 1));
         }
     }
-    rows.push(task("pay-qa", "QA", "v2", Outcome::Stopped, 0));
-    rows.push(task("pay-qa", "QA", "v2", Outcome::Errored, 3));
-    rows.push(task("pay-qa", "QA", "v2", Outcome::Lost, 9));
+    rows.push(task("pay-qa", "Payments › QA", "v2", Outcome::Stopped, 0));
+    rows.push(task("pay-qa", "Payments › QA", "v2", Outcome::Errored, 3));
+    rows.push(task("pay-qa", "Payments › QA", "v2", Outcome::Lost, 9));
     let got = headline_rows(&rows, &[], &org);
     assert_eq!(got.len(), 1, "one row per role");
     let r = &got[0];
@@ -64,9 +64,9 @@ fn versions_of_one_role_are_one_row_with_exact_counts() {
 fn a_role_name_two_teams_share_shows_its_team() {
     let org = two_qa_teams();
     let rows = [
-        task("pay-qa", "QA", "v1", Outcome::Finished, 0),
-        task("pay-qa", "QA", "v1", Outcome::Finished, 0),
-        task("growth-qa", "QA", "v1", Outcome::Finished, 0),
+        task("pay-qa", "Payments › QA", "v1", Outcome::Finished, 0),
+        task("pay-qa", "Payments › QA", "v1", Outcome::Finished, 0),
+        task("growth-qa", "Growth › QA", "v1", Outcome::Finished, 0),
         task("squad-1", "Generalist", "v1", Outcome::Finished, 0),
     ];
     let names: Vec<_> = headline_rows(&rows, &[], &org)
@@ -87,16 +87,28 @@ fn a_role_name_two_teams_share_shows_its_team() {
 fn only_the_three_busiest_roles_are_shown() {
     let org = example_org();
     let rows = [
-        ("pay-qa", "QA", 4),
-        ("auth-service", "Backend", 3),
+        ("pay-qa", "Payments › QA", 4),
+        ("auth-service", "Payments › Backend", 3),
         ("squad-1", "Generalist", 2),
     ];
     let mut all: Vec<TaskRow> = rows
         .iter()
         .flat_map(|(a, r, n)| (0..*n).map(move |_| task(a, r, "v1", Outcome::Finished, 0)))
         .collect();
-    all.push(task("billing-api", "Backend", "v1", Outcome::Finished, 0));
-    all.push(task("growth-qa", "Growth", "v1", Outcome::Finished, 0));
+    all.push(task(
+        "billing-api",
+        "Payments › Backend",
+        "v1",
+        Outcome::Finished,
+        0,
+    ));
+    all.push(task(
+        "growth-qa",
+        "Growth › Ops",
+        "v1",
+        Outcome::Finished,
+        0,
+    ));
     let got = headline_rows(&all, &[], &org);
     assert_eq!(got.iter().map(|r| r.tasks).collect::<Vec<_>>(), [4, 4, 2]);
     assert!(
@@ -108,7 +120,7 @@ fn only_the_three_busiest_roles_are_shown() {
 #[test]
 fn a_shared_role_name_is_qualified_even_when_only_one_team_has_tasks() {
     let org = two_qa_teams();
-    let rows = [task("pay-qa", "QA", "v1", Outcome::Finished, 0)];
+    let rows = [task("pay-qa", "Payments › QA", "v1", Outcome::Finished, 0)];
     assert_eq!(headline_rows(&rows, &[], &org)[0].role, "Payments/QA");
 }
 
@@ -116,7 +128,13 @@ fn a_shared_role_name_is_qualified_even_when_only_one_team_has_tasks() {
 fn tasks_stay_with_the_role_recorded_when_the_agent_has_since_moved() {
     let org = example_org();
     // pay-qa is a QA agent now; this task was recorded when it was in Backend.
-    let rows = [task("pay-qa", "Backend", "v1", Outcome::Finished, 0)];
+    let rows = [task(
+        "pay-qa",
+        "Payments › Backend",
+        "v1",
+        Outcome::Finished,
+        0,
+    )];
     let got = headline_rows(&rows, &[], &org);
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].role, "Backend");
@@ -125,11 +143,11 @@ fn tasks_stay_with_the_role_recorded_when_the_agent_has_since_moved() {
 #[test]
 fn daily_summaries_count_with_the_raw_rows_under_the_same_role() {
     let org = example_org();
-    let rows = [task("pay-qa", "QA", "v1", Outcome::Finished, 2)];
+    let rows = [task("pay-qa", "Payments › QA", "v1", Outcome::Finished, 2)];
     let old = DailySummary {
         day: 1,
         agent: AgentName::parse("pay-qa").unwrap(),
-        role: "QA".to_owned(),
+        role: "Payments › QA".to_owned(),
         prompt_version: "v0".to_owned(),
         n: 5,
         finished: 3,
@@ -148,5 +166,24 @@ fn daily_summaries_count_with_the_raw_rows_under_the_same_role() {
         (r.tasks, r.errored, r.waits_centi),
         (5, 1, 120),
         "lost tasks are not counted"
+    );
+}
+
+#[test]
+fn tasks_recorded_in_one_team_stay_there_when_the_agent_moves_to_a_same_named_role() {
+    // growth-qa is in Growth now; its earlier tasks were recorded as Payments › QA.
+    let org = two_qa_teams();
+    let rows = [
+        task("growth-qa", "Payments › QA", "v1", Outcome::Finished, 0),
+        task("growth-qa", "Growth › QA", "v1", Outcome::Finished, 0),
+        task("growth-qa", "Growth › QA", "v1", Outcome::Finished, 0),
+    ];
+    let got: Vec<_> = headline_rows(&rows, &[], &org)
+        .into_iter()
+        .map(|r| (r.role, r.tasks))
+        .collect();
+    assert_eq!(
+        got,
+        [("Growth/QA".to_owned(), 2), ("Payments/QA".to_owned(), 1)]
     );
 }

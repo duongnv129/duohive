@@ -15,7 +15,7 @@ use crate::time::Millis;
 use crate::tool::{CallId, ErrorCode, ToolError, ToolOk};
 use crate::usage::{
     COUNTER_FLUSH, FOLLOW_UP_WINDOW, Feature, Outcome, RAW_MAX_ROWS, TaskRow, day_of, prompt_hash,
-    prompt_text, task_outcome,
+    prompt_text, role_label, task_outcome,
 };
 
 /// The version recorded when a task opens on an agent whose launch DuoHive did not make.
@@ -113,7 +113,7 @@ impl Engine {
         let Some(role) = self
             .org
             .find_agent(agent)
-            .map(|loc| loc.role.name.as_str().to_owned())
+            .map(|loc| role_label(loc.team.map(|t| t.name.as_str()), loc.role.name.as_str()))
         else {
             return;
         };

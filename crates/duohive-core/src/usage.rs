@@ -91,6 +91,15 @@ pub struct TaskRow {
     pub followed_up: bool,
 }
 
+/// Between a team and a role in a recorded role (the breadcrumb separator names cannot hold).
+pub const ROLE_SEP: &str = " › ";
+
+/// The role a task is recorded under: `Team › Role`, or the bare name for a root role, so two
+/// teams' same-named roles stay apart and a moved agent's old tasks stay where they were.
+pub fn role_label(team: Option<&str>, role: &str) -> String {
+    team.map_or_else(|| role.to_owned(), |t| format!("{t}{ROLE_SEP}{role}"))
+}
+
 /// Closed tasks of one UTC day, agent and prompt version, folded from raw rows.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DailySummary {

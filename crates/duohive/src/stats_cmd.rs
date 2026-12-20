@@ -15,7 +15,7 @@ use duohive_core::org::Org;
 use duohive_core::ports::Store;
 use duohive_core::settings::Settings;
 use duohive_core::usage::{
-    Digest, GroupStats, Outcome, TaskRow, UsageRows, build_digest, prompt_hash,
+    Digest, GroupStats, Outcome, TaskRow, UsageRows, build_digest, prompt_hash, role_label,
 };
 use duohive_store::{Paths, SqliteStore, load_org, load_settings};
 
@@ -164,7 +164,10 @@ fn current_versions(org: Option<&Org>) -> HashMap<String, String> {
     for loc in org.agents() {
         if let Ok(resolved) = resolve(org, &loc.agent.name) {
             versions
-                .entry(loc.role.name.as_str().to_owned())
+                .entry(role_label(
+                    loc.team.map(|t| t.name.as_str()),
+                    loc.role.name.as_str(),
+                ))
                 .or_insert_with(|| prompt_hash(&resolved.prompt));
         }
     }

@@ -73,7 +73,10 @@ fn working_opens_a_task_and_finished_closes_it() {
     working(&mut h, "pay-qa");
     let open = only_task(&h);
     assert_eq!(open.outcome, Outcome::Open);
-    assert_eq!((open.agent.as_str(), open.role.as_str()), ("pay-qa", "QA"));
+    assert_eq!(
+        (open.agent.as_str(), open.role.as_str()),
+        ("pay-qa", "Payments › QA")
+    );
     assert_eq!((open.started_at, open.ended_at, open.waits), (T0, None, 0));
     assert!(!open.prompt_version.is_empty());
 
@@ -744,4 +747,14 @@ fn an_erase_asked_over_the_socket_is_answered_with_its_result() {
     let err = erase_answer(&events).unwrap_err();
     assert_eq!(err.code, crate::tool::ErrorCode::Refused);
     assert!(err.message.contains("disk full"), "{}", err.message);
+}
+
+#[test]
+fn a_task_is_recorded_under_its_team_and_role_and_a_root_role_has_no_team() {
+    let mut h = Harness::new();
+    working(&mut h, "pay-qa");
+    working(&mut h, "squad-1");
+    let mut roles: Vec<_> = tasks(&h).into_iter().map(|t| t.role).collect();
+    roles.sort();
+    assert_eq!(roles, ["Generalist", "Payments › QA"]);
 }

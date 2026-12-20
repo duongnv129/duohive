@@ -490,6 +490,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
   It does not matter how the work started, so Give work, `assign_to_role`, `start_agent` and typing all count.
   **Duo's own working periods are never recorded or counted**: Duo is the reviewer, and a review must not trigger the next one.
   `tasks(id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up)` (migration 10, rebuilt with `AUTOINCREMENT` by migration 11 so an id is never reused after rotation): `outcome` is `open`, `finished`, `errored`, `stopped` or `lost`; `waits` counts the entries into `waiting` while it was open.
+  `role` is the role the agent was in when the task opened, written `Team › Role` (a root role is the bare name), so same-named roles in two teams stay apart and a moved agent's old tasks stay with the role they were done in; rows written before this keep the bare name.
   - **Outcomes:** `finished` covers leaving `working` for `finished` or `idle`; `errored` is an error; `stopped` is a stop by you, or by Duo through a card.
     `quiet` is an overlay, so a quiet task is still open.
   - **`lost`** is a task whose window went without a stop: DuoHive was closed and the machine restarted, or tmux died.
