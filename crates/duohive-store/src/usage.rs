@@ -453,7 +453,7 @@ pub(crate) fn erase_usage(conn: &mut Connection) -> Result<(), StoreError> {
     tx.execute("DELETE FROM usage_erased", [])
         .and_then(|_| {
             tx.execute(
-                "INSERT INTO usage_erased(at) VALUES (CAST(strftime('%s', 'now') AS INTEGER) * 1000)",
+                "INSERT INTO usage_erased(at) VALUES (CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))",
                 [],
             )
         })

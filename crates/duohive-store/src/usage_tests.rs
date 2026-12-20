@@ -575,3 +575,32 @@ fn a_task_id_is_not_reused_after_rotation_removes_the_newest_row() {
         "a retained follow-up could overwrite the new row"
     );
 }
+
+#[test]
+fn a_proposal_answered_in_the_same_second_as_an_erase_is_erased_too() {
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    let conn = open_db(&paths.state_db(), BUSY).unwrap();
+    // Answered half a second into the current second, erased just after.
+    let now = u64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis(),
+    )
+    .unwrap();
+    let answered = now - now % 1000 + 500;
+    std::thread::sleep(std::time::Duration::from_millis(
+        (answered + 100).saturating_sub(now),
+    ));
+    store
+        .save_card(&stop_card(
+            7,
+            Some((CardOutcome::Rejected, Millis(answered))),
+        ))
+        .unwrap();
+    conn.execute("UPDATE cards SET review = 3 WHERE id = 7", [])
+        .unwrap();
+    store.erase_usage().unwrap();
+    assert!(store.load_usage(None).unwrap().proposals.is_empty());
+}

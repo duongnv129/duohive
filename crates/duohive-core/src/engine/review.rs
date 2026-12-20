@@ -78,7 +78,7 @@ impl Engine {
         let Some(usage) = self.usage_write(out, |store| store.load_usage(since)) else {
             return Vec::new();
         };
-        super::review_rows::headline_rows(&usage.raw, &self.org)
+        super::review_rows::headline_rows(&usage.raw, &usage.summaries, &self.org)
     }
 
     /// Erase: the figures a pending review card holds are emptied; the card stays.

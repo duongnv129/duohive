@@ -215,21 +215,20 @@ fn change_lines(card: &Card, m: &UiModel, now: Millis) -> Vec<BodyLine> {
 fn review_lines(tasks: u32, rows: &[ReviewRow]) -> Vec<BodyLine> {
     let name = rows.iter().map(|r| width(&r.role)).max().unwrap_or(0);
     let mut lines = vec![format!("{tasks} tasks since the last review")];
-    lines.extend(rows.iter().map(|r| {
-        let errored = if r.errored > 0 {
-            format!("  {} errored", r.errored)
-        } else {
-            String::new()
-        };
-        format!(
-            "{}  {:>2} tasks  {} stopped by you  {}.{} waits per task{errored}",
+    for r in rows {
+        lines.push(format!(
+            "{}  {:>2} tasks  {} stopped by you  {}.{} waits per task",
             pad_right(&r.role, name),
             r.tasks,
             r.stopped,
             r.waits_centi / 100,
             r.waits_centi % 100 / 10,
-        )
-    }));
+        ));
+        // On its own line: the row above fills the card's width.
+        if r.errored > 0 {
+            lines.push(format!("{}  {} errored", " ".repeat(name), r.errored));
+        }
+    }
     lines.extend(REVIEW_NOTE.iter().map(|l| (*l).to_owned()));
     lines.into_iter().map(BodyLine::plain).collect()
 }

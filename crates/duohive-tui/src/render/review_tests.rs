@@ -114,3 +114,24 @@ fn a_proposal_from_a_review_shows_a_why_row_cut_at_two_hundred_characters() {
     );
     let _ = CardId(0);
 }
+
+#[test]
+fn an_errored_count_is_shown_on_its_own_line_inside_the_card() {
+    let c = card(
+        9,
+        NOW,
+        CardChange::Review {
+            tasks: 20,
+            rows: vec![ReviewRow {
+                role: "Backend".to_owned(),
+                tasks: 12,
+                stopped: 5,
+                errored: 2,
+                waits_centi: 150,
+            }],
+        },
+    );
+    let m = with(c, true, 100, 30);
+    let text = render_lines(&m, &ctx(), 100, 30).join("\n");
+    assert!(text.contains("2 errored"), "{text}");
+}

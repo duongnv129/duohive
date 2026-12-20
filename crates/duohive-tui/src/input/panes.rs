@@ -1,6 +1,6 @@
 //! Keys for the main screen's panes: focus, folding and Needs you (UI §4.11, P2-D9).
 
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use duohive_core::command::Command;
 use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, RoleKey};
@@ -21,7 +21,12 @@ pub(super) fn pane_key(km: &Keymap, pane: Pane, k: &KeyEvent) -> Option<Action> 
         Pane::Agent => Context::AgentPane,
         Pane::Chat => return None,
     };
+    // Fixed navigation is the plain keys; `alt+up` is a binding or nothing.
+    let plain = !k
+        .modifiers
+        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
     let fixed = match (pane, k.code) {
+        _ if !plain => None,
         (Pane::Org, KeyCode::Left) => Some(Action::Left),
         (Pane::Org, KeyCode::Right) => Some(Action::Right),
         (Pane::Org | Pane::NeedsYou | Pane::Agent, KeyCode::Up) => Some(Action::Up),

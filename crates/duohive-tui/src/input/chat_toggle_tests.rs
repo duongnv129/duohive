@@ -293,3 +293,21 @@ fn a_binding_with_ctrl_or_alt_reaches_its_action_and_ctrl_c_still_quits() {
         Some(Action::Quit)
     );
 }
+
+#[test]
+fn a_modified_arrow_binding_is_its_action_and_not_plain_navigation() {
+    let mut m = hidden();
+    let saved = [("toggle_chat".to_owned(), "alt+up".to_owned())]
+        .into_iter()
+        .collect();
+    m.keymap = Keymap::from_settings(&saved).0;
+    assert_eq!(
+        map_key(&m, code(KeyCode::Up, KeyModifiers::ALT)),
+        Some(Action::ToggleChat)
+    );
+    // The plain arrow still moves.
+    assert_eq!(
+        map_key(&m, code(KeyCode::Up, KeyModifiers::NONE)),
+        Some(Action::Up)
+    );
+}

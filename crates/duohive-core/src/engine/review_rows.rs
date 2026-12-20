@@ -1,11 +1,12 @@
 //! The review card's headline figures (UI §4.14): the roles with the most counted tasks since
 //! the last review, one row per role.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::card::ReviewRow;
+use crate::names::AgentName;
 use crate::org::Org;
-use crate::usage::{Outcome, TaskRow};
+use crate::usage::{DailySummary, Outcome, TaskRow};
 
 /// The most roles a review card shows figures for.
 const HEADLINE_ROLES: usize = 3;
@@ -21,41 +22,45 @@ struct Tally {
     waits: u32,
 }
 
-/// Rows of the busiest roles. Versions of a prompt are one role. A role name two teams share is
-/// shown as `Team/Role` so their figures are not read as one.
-pub(super) fn headline_rows(rows: &[TaskRow], org: &Org) -> Vec<ReviewRow> {
+/// Rows of the busiest roles, from the raw rows and the daily summaries. Versions of a prompt
+/// are one role, and a task stays with the role it was recorded under. A role name two teams
+/// share is shown as `Team/Role`.
+pub(super) fn headline_rows(
+    rows: &[TaskRow],
+    summaries: &[DailySummary],
+    org: &Org,
+) -> Vec<ReviewRow> {
     let mut tallies: BTreeMap<RoleKey, Tally> = BTreeMap::new();
     for row in rows {
-        if !matches!(
-            row.outcome,
-            Outcome::Finished | Outcome::Errored | Outcome::Stopped
-        ) {
+        let (stopped, errored) = (
+            row.outcome == Outcome::Stopped,
+            row.outcome == Outcome::Errored,
+        );
+        if !(stopped || errored || row.outcome == Outcome::Finished) {
             continue;
         }
-        let key = org.find_agent(&row.agent).map_or_else(
-            || (None, row.role.clone()),
-            |loc| {
-                (
-                    loc.team.map(|t| t.name.as_str().to_owned()),
-                    loc.role.name.as_str().to_owned(),
-                )
-            },
-        );
-        let t = tallies.entry(key).or_default();
+        let t = tallies
+            .entry(key_of(org, &row.agent, &row.role))
+            .or_default();
         t.tasks += 1;
-        t.stopped += u32::from(row.outcome == Outcome::Stopped);
-        t.errored += u32::from(row.outcome == Outcome::Errored);
+        t.stopped += u32::from(stopped);
+        t.errored += u32::from(errored);
         t.waits += row.waits;
     }
-    let mut shared: BTreeMap<&str, usize> = BTreeMap::new();
-    for (_, role) in tallies.keys() {
-        *shared.entry(role).or_default() += 1;
+    for s in summaries {
+        let t = tallies.entry(key_of(org, &s.agent, &s.role)).or_default();
+        t.tasks += s.finished + s.errored + s.stopped;
+        t.stopped += s.stopped;
+        t.errored += s.errored;
+        t.waits += s.waits;
     }
+    let shared = shared_role_names(org);
     let mut out: Vec<ReviewRow> = tallies
         .iter()
+        .filter(|(_, t)| t.tasks > 0)
         .map(|((team, role), t)| ReviewRow {
             role: match team {
-                Some(team) if shared[role.as_str()] > 1 => format!("{team}/{role}"),
+                Some(team) if shared.contains(role.as_str()) => format!("{team}/{role}"),
                 _ => role.clone(),
             },
             tasks: t.tasks,
@@ -67,6 +72,33 @@ pub(super) fn headline_rows(rows: &[TaskRow], org: &Org) -> Vec<ReviewRow> {
     out.sort_by(|a, b| b.tasks.cmp(&a.tasks).then_with(|| a.role.cmp(&b.role)));
     out.truncate(HEADLINE_ROLES);
     out
+}
+
+/// The role a task counts under: the one recorded, in the agent's team while the agent is still
+/// in a role of that name (an agent moved since keeps its old figures under the old name).
+fn key_of(org: &Org, agent: &AgentName, recorded: &str) -> RoleKey {
+    let team = org
+        .find_agent(agent)
+        .filter(|loc| loc.role.name.as_str() == recorded)
+        .and_then(|loc| loc.team.map(|t| t.name.as_str().to_owned()));
+    (team, recorded.to_owned())
+}
+
+/// Role names that more than one role in the org carries.
+fn shared_role_names(org: &Org) -> BTreeSet<&str> {
+    let mut seen = BTreeSet::new();
+    let mut shared = BTreeSet::new();
+    let roles = org
+        .teams
+        .iter()
+        .flat_map(|t| t.roles.iter())
+        .chain(org.roles.iter());
+    for role in roles {
+        if !seen.insert(role.name.as_str()) {
+            shared.insert(role.name.as_str());
+        }
+    }
+    shared
 }
 
 #[cfg(test)]

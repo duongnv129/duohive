@@ -5,7 +5,7 @@ use crate::names::AgentName;
 use crate::org::{Org, Team};
 use crate::testkit::example_org;
 use crate::time::Millis;
-use crate::usage::{Outcome, TaskRow};
+use crate::usage::{DailySummary, Outcome, TaskRow};
 
 fn task(agent: &str, role: &str, version: &str, outcome: Outcome, waits: u32) -> TaskRow {
     TaskRow {
@@ -44,7 +44,7 @@ fn versions_of_one_role_are_one_row_with_exact_counts() {
     rows.push(task("pay-qa", "QA", "v2", Outcome::Stopped, 0));
     rows.push(task("pay-qa", "QA", "v2", Outcome::Errored, 3));
     rows.push(task("pay-qa", "QA", "v2", Outcome::Lost, 9));
-    let got = headline_rows(&rows, &org);
+    let got = headline_rows(&rows, &[], &org);
     assert_eq!(got.len(), 1, "one row per role");
     let r = &got[0];
     assert_eq!(
@@ -69,7 +69,7 @@ fn a_role_name_two_teams_share_shows_its_team() {
         task("growth-qa", "QA", "v1", Outcome::Finished, 0),
         task("squad-1", "Generalist", "v1", Outcome::Finished, 0),
     ];
-    let names: Vec<_> = headline_rows(&rows, &org)
+    let names: Vec<_> = headline_rows(&rows, &[], &org)
         .into_iter()
         .map(|r| (r.role, r.tasks))
         .collect();
@@ -96,6 +96,57 @@ fn only_the_three_busiest_roles_are_shown() {
         .flat_map(|(a, r, n)| (0..*n).map(move |_| task(a, r, "v1", Outcome::Finished, 0)))
         .collect();
     all.push(task("billing-api", "Backend", "v1", Outcome::Finished, 0));
-    let got = headline_rows(&all, &org);
+    all.push(task("growth-qa", "Growth", "v1", Outcome::Finished, 0));
+    let got = headline_rows(&all, &[], &org);
     assert_eq!(got.iter().map(|r| r.tasks).collect::<Vec<_>>(), [4, 4, 2]);
+    assert!(
+        got.iter().all(|r| r.role != "Growth"),
+        "a fourth role was shown"
+    );
+}
+
+#[test]
+fn a_shared_role_name_is_qualified_even_when_only_one_team_has_tasks() {
+    let org = two_qa_teams();
+    let rows = [task("pay-qa", "QA", "v1", Outcome::Finished, 0)];
+    assert_eq!(headline_rows(&rows, &[], &org)[0].role, "Payments/QA");
+}
+
+#[test]
+fn tasks_stay_with_the_role_recorded_when_the_agent_has_since_moved() {
+    let org = example_org();
+    // pay-qa is a QA agent now; this task was recorded when it was in Backend.
+    let rows = [task("pay-qa", "Backend", "v1", Outcome::Finished, 0)];
+    let got = headline_rows(&rows, &[], &org);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].role, "Backend");
+}
+
+#[test]
+fn daily_summaries_count_with_the_raw_rows_under_the_same_role() {
+    let org = example_org();
+    let rows = [task("pay-qa", "QA", "v1", Outcome::Finished, 2)];
+    let old = DailySummary {
+        day: 1,
+        agent: AgentName::parse("pay-qa").unwrap(),
+        role: "QA".to_owned(),
+        prompt_version: "v0".to_owned(),
+        n: 5,
+        finished: 3,
+        errored: 1,
+        stopped: 0,
+        lost: 1,
+        followed_up: 0,
+        waits: 4,
+        dur_sum_ms: 0,
+        buckets: [0; 8],
+    };
+    let got = headline_rows(&rows, &[old], &org);
+    assert_eq!(got.len(), 1);
+    let r = &got[0];
+    assert_eq!(
+        (r.tasks, r.errored, r.waits_centi),
+        (5, 1, 120),
+        "lost tasks are not counted"
+    );
 }

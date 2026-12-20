@@ -1474,8 +1474,8 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 **The review card** is answered in the card dialog (§4.6), titled `◆ Review your org? · 1 of N`.
 It lists the headline figures, one row per role that has enough tasks, and the buttons `[ y Approve ]  [ n Reject ]`.
 `e` is disabled and dimmed, as on a stop card.
-Each row gives the role's counted tasks since the last review, the tasks you stopped, and waits per task; a count of errored tasks follows only when it is above zero.
-A role name that two teams share is shown as `Team/Role`.
+Each row gives the role's counted tasks since the last review, the tasks you stopped, and waits per task; a count of errored tasks follows on its own line only when it is above zero.
+A role name is `Team/Role` whenever two roles in the org share it.
 Approve starts Duo on the review (starting Duo if it is stopped); Reject asks again after 20 more tasks.
 The Needs you row is `◆ Duo  review  1m  20 tasks`.
 
