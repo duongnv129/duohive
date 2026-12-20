@@ -604,3 +604,26 @@ fn a_proposal_answered_in_the_same_second_as_an_erase_is_erased_too() {
     store.erase_usage().unwrap();
     assert!(store.load_usage(None).unwrap().proposals.is_empty());
 }
+
+#[test]
+fn a_proposal_answered_at_the_erase_millisecond_is_erased_and_one_after_it_is_not() {
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    let mut conn = open_db(&paths.state_db(), BUSY).unwrap();
+    for (id, at) in [(7, 5_000_200), (8, 5_000_201)] {
+        store
+            .save_card(&stop_card(id, Some((CardOutcome::Rejected, Millis(at)))))
+            .unwrap();
+        conn.execute(
+            "UPDATE cards SET review = 3 WHERE id = ?1",
+            [i64::try_from(id).unwrap()],
+        )
+        .unwrap();
+    }
+    crate::usage::erase_usage_at(&mut conn, 5_000_200).unwrap();
+    let proposals = store.load_usage(None).unwrap().proposals;
+    assert_eq!(
+        proposals.iter().map(|p| p.card).collect::<Vec<_>>(),
+        [CardId(8)]
+    );
+}

@@ -436,6 +436,14 @@ pub(crate) fn rotate_usage(
 }
 
 pub(crate) fn erase_usage(conn: &mut Connection) -> Result<(), StoreError> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+    erase_usage_at(conn, now)
+}
+
+/// The erase, recording `now_ms` as its time: a proposal answered at or before it is erased.
+pub(crate) fn erase_usage_at(conn: &mut Connection, now_ms: i64) -> Result<(), StoreError> {
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(|e| db_err("cannot start an erase", &e))?;
@@ -451,12 +459,7 @@ pub(crate) fn erase_usage(conn: &mut Connection) -> Result<(), StoreError> {
     }
     empty_review_cards(&tx)?;
     tx.execute("DELETE FROM usage_erased", [])
-        .and_then(|_| {
-            tx.execute(
-                "INSERT INTO usage_erased(at) VALUES (CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))",
-                [],
-            )
-        })
+        .and_then(|_| tx.execute("INSERT INTO usage_erased(at) VALUES (?1)", [now_ms]))
         .map_err(|e| db_err("cannot erase usage", &e))?;
     tx.commit().map_err(|e| db_err("cannot erase usage", &e))
 }
