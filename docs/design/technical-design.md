@@ -505,8 +505,8 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
 - **Counters.** `usage_counters(day, feature, n)`, keyed by day and `Feature`, a fixed enum in core (screens opened, panes shown, actions used, cards answered by source).
   The TUI sends `Command::Count(Feature)`; the engine adds it in memory and writes the dirty counters every `COUNTER_FLUSH` (60 s, on the engine's existing tick, never a new wake-up) and at shutdown.
   A counter carries no content.
-- **Reviews.** `reviews(id, at, tasks_since, outcome)`, and `cards.review` (nullable) tags the proposals made during one.
-  `cards.source` gains `review`, and `CardChange` gains `Review { tasks }`; the card holds the headline figures as they were when it was raised.
+- **Reviews.** `reviews(id, at, tasks_since, outcome)` (reserved: the review history is read from `cards`), and `cards.review` (nullable) tags the proposals made during one.
+  `cards.source` gains `review`, and `CardChange` gains `Review { tasks, rows }`; the card holds the headline figures as they were when it was raised.
 - **Trigger.** When a task closes, a review card is raised if recording and `offer_reviews` are on, no review card is pending, and finished tasks since the last review (or the last Reject) reach `REVIEW_AFTER_TASKS` (20).
   Raising it never changes Duo's state (§6.2).
 - **Answering the review card.**
@@ -721,7 +721,7 @@ Nothing else is allowed, and nothing is written to the user's global configurati
 - **Chat table:** `chat(id, at, kind, text, result, card, message)`, one row per entry, ids counting up from 1.
   `kind` is `you` (`message` names the message it became), `duo`, `action` (`result` holds the result word) or `card` (`card` and `result` hold the card and its outcome in the words of the card dialog).
   Rows are only ever appended (migration 6).
-- **Cards table:** one row per card: `id`, `source` (`duo` | `no_free_agent`), `change` (the change as JSON; the edited one once approved edited), `raised_at`, and `outcome` and `answered_at` once answered (migration 7).
+- **Cards table:** one row per card: `id`, `source` (`duo` | `no_free_agent` | `review`; migration 10 adds `review` and `reason`, §5.8), `change` (the change as JSON; the edited one once approved edited), `raised_at`, and `outcome` and `answered_at` once answered (migration 7).
   Start-up loads the pending cards and the newest card, so ids continue and are never reused.
 - **Pending tool calls:** `pending_tool_calls(id, token, tool, arguments, queued_at)` holds the calls the `duohive mcp` helper queued while DuoHive was closed (§6.3); start-up takes them and runs them in order (migration 4).
 - **`run.sock` framing:** one JSON object per line, one request per connection.

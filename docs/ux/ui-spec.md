@@ -1217,7 +1217,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 ```
 
 - **Scrolling:** the list scrolls with `↑↓` and `PgUp/PgDn`, with `↓ more` at the foot when it doesn't fit.
-- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
+- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), Show chat (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
   Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `alt+enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
 - **One key per action:** an action that appears in two panes (`space` Give work and `z` Zoom, in the org and agent panes) has one binding, and rebinding it changes both; the conflict check covers every context the action appears in.
 - **Capture:** `enter` shows `press the new key · esc cancels` on the row; the next key is taken (a modifier alone is not). `esc` cancels. A reserved key is refused with `<key> is reserved`.
@@ -1472,7 +1472,7 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 ### 4.14 Learn from your own use (v1.1)
 
 **The review card** is answered in the card dialog (§4.6), titled `◆ Review your org? · 1 of N`.
-It lists the headline figures, one row per role that has enough tasks, and the buttons `[ y Approve ]  [ n Reject ]`.
+It lists the headline figures, one row for each of the three roles with the most counted tasks, and the buttons `[ y Approve ]  [ e Edit ]  [ n Reject ]`.
 `e` is disabled and dimmed, as on a stop card.
 Each row gives the role's counted tasks since the last review, the tasks you stopped, and waits per task; a count of errored tasks follows on its own line only when it is above zero.
 A role name is `Team/Role` whenever two roles in the org share it.
@@ -1491,7 +1491,7 @@ The Needs you row is `◆ Duo  review  1m  20 tasks`.
           │  The figures go to Duo's model provider, as anything Duo       │
           │  reads does. DuoHive itself sends nothing anywhere.            │
           │                                                                │
-          │                        [ y Approve ]   ▌[ n Reject ]           │
+          │               [ y Approve ]  [ e Edit ]  ▌[ n Reject ]         │
           └────────────────────────────────────────────────────────────────┘
 ```
 
