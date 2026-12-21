@@ -3,13 +3,11 @@ source: crates/duohive-tui/src/render/settings_tests.rs
 expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ---
  DuoHive  ● 2 · ◆ 2                                                             
-┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ auth-service · Claude ──────────────────────┐
-┃ ⬢ Duo  ◦ idle     2 need you ┃│                                              │
-┃ ┌─ Settings · saved to settings.toml ──────────────────────────────────────┐ │
+┏━┌─ Settings · saved to settings.toml ──────────────────────────────────────┐─┐
 ┃ │                                                                          │ │
-┃▌│  You                                                                     │ │
+┃ │  You                                                                     │ │
 ┃ │    Your name          ▌[ Duong ]                                         │ │
-┃ │  Attention                                                               │ │
+┃▌│  Attention                                                               │ │
 ┃ │    Quiet after         [ 5 ] minutes                                     │ │
 ┃ │    Desktop alerts      [x] needs you   [ ] finished                      │ │
 ┃ │  Look                                                                    │ │
@@ -17,12 +15,14 @@ expression: "render_lines(&m, &ctx(), w, h).join(\"\\n\")"
 ┃ │    Last reply [x]  Reduce motion [ ]                                     │ │
 ┃ │  Restart                                                                 │ │
 ┃ │    [x] Resume working, waiting or starting agents after a restart        │ │
-┣━│  Keys                  [ Edit key bindings → ]                           │ │
+┃ │  Learn                                                                   │ │
+┃ │    [x] Record usage on this machine    [x] Offer a review every 20 tasks │ │
+┃ │    [ Review now ]    [ Erase recorded data… ]                            │ │
+┃ │  Keys                  [ Edit key bindings → ]                           │ │
 ┃ │  Org                   [ New org from template… ]                        │ │
 ┃ │    org defaults and Duo: e on the Duo row (Edit org)                     │ │
-┗━│                                                                          │─┘
-┌─│  changes save immediately · esc back                                     │─┐
-│ └──────────────────────────────────────────────────────────────────────────┘ │
-│ ❯                                                                            │
-└──────────────────────────────────────────────────────────────────────────────┘
+┣━│                                                                          │ │
+┃ │  changes save immediately · esc back                                     │ │
+┃ └──────────────────────────────────────────────────────────────────────────┘ │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
  ↑↓ move · space change · esc back

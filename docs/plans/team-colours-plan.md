@@ -1,6 +1,6 @@
 # Eight team colours — Implementation Plan
 
-**State:** Built, not yet shipped · the hand check (TC.4) is open
+**State:** Shipped in 0.1.0-alpha.8 (#89) · the hand check (TC.4) is open
 
 **History:** Plan, 2026-12-04. Approved by the author 2026-12-04 (UI, PRD and TD edits approved first): the team palette grows from four hues to eight, so five or six sibling teams stop repeating a colour and the Colour list offers more to choose from.
 

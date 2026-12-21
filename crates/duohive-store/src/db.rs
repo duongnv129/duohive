@@ -18,7 +18,7 @@ const DIR_MODE: u32 = 0o700;
 const FILE_MODE: u32 = 0o600;
 
 /// Append-only: a schema change is a new entry, never an edit. `PRAGMA user_version` is the count applied.
-const MIGRATIONS: &[&str] = &["
+pub(crate) const MIGRATIONS: &[&str] = &["
 CREATE TABLE sessions (agent TEXT PRIMARY KEY, token TEXT, window TEXT, state TEXT NOT NULL,
   quiet INTEGER NOT NULL, quiet_since INTEGER, from_screen INTEGER NOT NULL, since INTEGER NOT NULL,
   error TEXT, last_reply TEXT, task_at_launch INTEGER NOT NULL, saw_end_hook INTEGER NOT NULL, last_task TEXT);
@@ -58,6 +58,37 @@ ALTER TABLE sessions ADD COLUMN cli_session_id TEXT;
 -- org pane's folds and selection as JSON.
 ALTER TABLE sessions ADD COLUMN interrupted_from TEXT;
 CREATE TABLE ui_state(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+", "
+-- Learn from use (TD 5.8). tasks.outcome 'open' | 'finished' | 'errored' | 'stopped' | 'lost'; task_daily folds
+-- closed tasks past the raw window (b0..b7 count them by duration); cards.review tags a proposal with its review.
+CREATE TABLE tasks(id INTEGER PRIMARY KEY, agent TEXT NOT NULL, role TEXT NOT NULL, prompt_version TEXT NOT NULL,
+  started_at INTEGER NOT NULL, ended_at INTEGER, outcome TEXT NOT NULL, waits INTEGER NOT NULL,
+  followed_up INTEGER NOT NULL);
+CREATE INDEX tasks_started ON tasks(started_at);
+CREATE TABLE task_daily(day INTEGER NOT NULL, agent TEXT NOT NULL, role TEXT NOT NULL,
+  prompt_version TEXT NOT NULL, n INTEGER NOT NULL, finished INTEGER NOT NULL, errored INTEGER NOT NULL,
+  stopped INTEGER NOT NULL, lost INTEGER NOT NULL, followed_up INTEGER NOT NULL, waits INTEGER NOT NULL,
+  dur_sum INTEGER NOT NULL, b0 INTEGER NOT NULL, b1 INTEGER NOT NULL, b2 INTEGER NOT NULL, b3 INTEGER NOT NULL,
+  b4 INTEGER NOT NULL, b5 INTEGER NOT NULL, b6 INTEGER NOT NULL, b7 INTEGER NOT NULL,
+  PRIMARY KEY(day, agent, role, prompt_version));
+CREATE TABLE usage_counters(day INTEGER NOT NULL, feature TEXT NOT NULL, n INTEGER NOT NULL,
+  PRIMARY KEY(day, feature));
+CREATE TABLE prompt_versions(hash TEXT PRIMARY KEY, text TEXT NOT NULL, first_seen INTEGER NOT NULL);
+CREATE TABLE reviews(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, tasks_since INTEGER NOT NULL, outcome TEXT);
+ALTER TABLE cards ADD COLUMN review INTEGER;
+ALTER TABLE cards ADD COLUMN reason TEXT;
+", "
+-- A task id is never reused after rotation deletes the newest row (a retained follow-up could overwrite
+-- another task); usage_erased holds when the last erase ran, so proposals answered before it are not history.
+CREATE TABLE tasks_new(id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, role TEXT NOT NULL,
+  prompt_version TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER, outcome TEXT NOT NULL,
+  waits INTEGER NOT NULL, followed_up INTEGER NOT NULL);
+INSERT INTO tasks_new(id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up)
+  SELECT id, agent, role, prompt_version, started_at, ended_at, outcome, waits, followed_up FROM tasks;
+DROP TABLE tasks;
+ALTER TABLE tasks_new RENAME TO tasks;
+CREATE INDEX tasks_started ON tasks(started_at);
+CREATE TABLE usage_erased(at INTEGER NOT NULL);
 "];
 
 pub(crate) fn db_err(what: &str, e: &impl std::fmt::Display) -> StoreError {

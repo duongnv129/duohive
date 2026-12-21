@@ -14,6 +14,8 @@ multiple-versions = "warn"
 # Revisit when ratatui (kasuari, derive_more, strum_macros) or rusqlite moves.
 skip = [
     { crate = "hashbrown@0.16.1", reason = "kasuari (ratatui-core) is on 0.16; hashlink (rusqlite) and lru are on 0.17" },
+    { crate = "getrandom@0.3.4", reason = "tempfile (dev-dependency) is on 0.3; duohive is on 0.4" },
+    { crate = "r-efi@5.3.0", reason = "getrandom 0.3 (via tempfile) is on r-efi 5; getrandom 0.4 is on 7" },
     { crate = "syn@2.0.119", reason = "derive_more-impl (crossterm) and strum_macros (ratatui) are on syn 2; serde_derive, thiserror-impl and darling are on syn 3" },
 ]
 wildcards = "deny"

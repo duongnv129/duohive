@@ -16,6 +16,7 @@ use crate::input::Action;
 use crate::keymap::ActionId;
 use crate::model::UiModel;
 use crate::theme::Palette;
+use duohive_core::card::CardChange;
 
 /// Cells between the border and the text, on each side.
 const PAD: u16 = 2;
@@ -43,7 +44,7 @@ pub(super) fn draw(
     let body = card_body(card, m, now, cells, slots, p);
     let mut title = card_title(card, &m.org);
     let (at, total) = place(m, d.card);
-    if total > 1 {
+    if total > 1 || matches!(card.change, CardChange::Review { .. }) {
         title = format!("{title} · {at} of {total}");
     }
     let r = frame_box(buf, area, cols(CARD_WIDTH), body.len() + CHROME, &title, p);

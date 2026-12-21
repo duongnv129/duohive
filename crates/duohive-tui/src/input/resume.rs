@@ -6,6 +6,7 @@ use duohive_core::inherit::resolve;
 use duohive_core::names::AgentName;
 use duohive_core::session_catalog::SessionInfo;
 use duohive_core::status::AgentState;
+use duohive_core::usage::Feature;
 
 use super::{Action, UiEffect, confirm};
 use crate::forms::{ResumePicker, age_text, clean};
@@ -177,6 +178,8 @@ impl UiModel {
             .map_or_else(|| NO_DIR.to_owned(), |d| clean(&d));
         let picker = ResumePicker::new(agent.clone(), cli.display().to_owned(), dir, sessions);
         self.dialog = Some(Dialog::Resume(Box::new(picker)));
+        self.outbox
+            .push(Command::Count(Feature::ScreenResumePicker));
     }
 
     /// The footer note while `agent`'s CLI is read: `reading Claude Code's sessions…`.

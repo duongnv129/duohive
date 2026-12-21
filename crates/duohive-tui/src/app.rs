@@ -34,7 +34,7 @@ use crate::format::age_of;
 use crate::input::mouse::on_mouse;
 use crate::input::{UiEffect, handle_key, paste, selected_text};
 use crate::live::{Live, next_chunk, next_scrollback};
-use crate::model::{SharedDirs, UiModel};
+use crate::model::{DUO_LINE_MS, SharedDirs, UiModel};
 use crate::render::{RenderCtx, chat_extra_limit, render_live};
 use crate::theme::palette_for;
 
@@ -342,7 +342,12 @@ fn any_working(m: &UiModel) -> bool {
 /// doesn't depend on the time it is measured to (only an unknown start hides it), so any
 /// `now` does here.
 fn ages_shown(m: &UiModel) -> bool {
-    !m.needs_you.is_empty()
+    let duo_line = m
+        .duo_line
+        .as_ref()
+        .is_some_and(|(_, at)| wall_now().0.saturating_sub(at.0) < DUO_LINE_MS);
+    duo_line
+        || !m.needs_you.is_empty()
         || m.agent_names()
             .into_iter()
             .any(|a| age_of(&m.view(a).status, Millis(1)).is_some())

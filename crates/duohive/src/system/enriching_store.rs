@@ -13,6 +13,7 @@ use duohive_core::ports::{OrgFileError, QueuedToolCall, SessionRow, Store, Store
 use duohive_core::restore::ViewState;
 use duohive_core::settings::Settings;
 use duohive_core::time::Millis;
+use duohive_core::usage::{Feature, RetentionLimits, TaskRow, UsageRows};
 use duohive_core::worktree::{TaskId, WorktreeRow};
 use duohive_store::SqliteStore;
 
@@ -137,5 +138,54 @@ impl Store for EnrichingStore {
 
     fn save_card(&mut self, card: &Card) -> Result<(), StoreError> {
         self.inner.save_card(card)
+    }
+
+    fn save_task(&mut self, row: &TaskRow) -> Result<u64, StoreError> {
+        self.inner.save_task(row)
+    }
+
+    fn load_open_tasks(&mut self) -> Result<Vec<TaskRow>, StoreError> {
+        self.inner.load_open_tasks()
+    }
+
+    fn save_prompt_version(
+        &mut self,
+        hash: &str,
+        text: &str,
+        at: Millis,
+    ) -> Result<(), StoreError> {
+        self.inner.save_prompt_version(hash, text, at)
+    }
+
+    fn add_counters(&mut self, day: i64, counts: &[(Feature, u32)]) -> Result<(), StoreError> {
+        self.inner.add_counters(day, counts)
+    }
+
+    fn load_usage(&mut self, since: Option<Millis>) -> Result<UsageRows, StoreError> {
+        self.inner.load_usage(since)
+    }
+
+    fn review_answers(&mut self) -> Result<Vec<Millis>, StoreError> {
+        self.inner.review_answers()
+    }
+
+    fn count_finished_since(&mut self, at: Millis) -> Result<u32, StoreError> {
+        self.inner.count_finished_since(at)
+    }
+
+    fn count_tasks(&mut self) -> Result<usize, StoreError> {
+        self.inner.count_tasks()
+    }
+
+    fn rotate_usage(&mut self, now: Millis, limits: &RetentionLimits) -> Result<(), StoreError> {
+        self.inner.rotate_usage(now, limits)
+    }
+
+    fn erase_usage(&mut self) -> Result<(), StoreError> {
+        self.inner.erase_usage()
+    }
+
+    fn usage_size_bytes(&mut self) -> Result<u64, StoreError> {
+        self.inner.usage_size_bytes()
     }
 }

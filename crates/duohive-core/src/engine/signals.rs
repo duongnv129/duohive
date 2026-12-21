@@ -434,7 +434,9 @@ impl Engine {
             rt.restart_after_stop = false;
             rt.exit_pending = None;
             let reason = Some("tmux server exited".to_owned());
-            self.change(&agent, &Trigger::UnexpectedExit, reason, &mut out);
+            self.while_lost(|engine| {
+                engine.change(&agent, &Trigger::UnexpectedExit, reason, &mut out)
+            });
         }
         out
     }

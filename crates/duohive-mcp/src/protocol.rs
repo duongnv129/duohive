@@ -22,6 +22,11 @@ pub enum SockLine {
         /// The arguments, parsed by DuoHive (`tool::parse_call`).
         arguments: Value,
     },
+    /// `duohive stats --erase` while DuoHive runs: the engine clears what it holds too.
+    Stats {
+        /// Erase every recorded row.
+        erase: bool,
+    },
 }
 
 /// Parses one line. The error never quotes the line, which may hold a token.
@@ -43,6 +48,9 @@ pub fn parse_line(line: &str) -> Result<SockLine, String> {
                 .ok_or("call without a tool")?
                 .to_owned(),
             arguments: map.get("arguments").cloned().unwrap_or_else(|| json!({})),
+        }),
+        Some("stats") => Ok(SockLine::Stats {
+            erase: map.get("erase").and_then(Value::as_bool).unwrap_or(false),
         }),
         Some(_) => Err("unknown kind".to_owned()),
     }

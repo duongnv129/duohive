@@ -1217,7 +1217,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 ```
 
 - **Scrolling:** the list scrolls with `↑↓` and `PgUp/PgDn`, with `↓ more` at the foot when it doesn't fit.
-- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
+- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), Show chat (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
   Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `alt+enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
 - **One key per action:** an action that appears in two panes (`space` Give work and `z` Zoom, in the org and agent panes) has one binding, and rebinding it changes both; the conflict check covers every context the action appears in.
 - **Capture:** `enter` shows `press the new key · esc cancels` on the row; the next key is taken (a modifier alone is not). `esc` cancels. A reserved key is refused with `<key> is reserved`.
@@ -1472,8 +1472,10 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 ### 4.14 Learn from your own use (v1.1)
 
 **The review card** is answered in the card dialog (§4.6), titled `◆ Review your org? · 1 of N`.
-It lists the headline figures, one row per role that has enough tasks, and the buttons `[ y Approve ]  [ n Reject ]`.
+It lists the headline figures, one row for each of the three roles with the most counted tasks, and the buttons `[ y Approve ]  [ e Edit ]  [ n Reject ]`.
 `e` is disabled and dimmed, as on a stop card.
+Each row gives the role's counted tasks since the last review, the tasks you stopped, and waits per task; a count of errored tasks follows on its own line only when it is above zero.
+A role name is `Team/Role` whenever two roles in the org share it.
 Approve starts Duo on the review (starting Duo if it is stopped); Reject asks again after 20 more tasks.
 The Needs you row is `◆ Duo  review  1m  20 tasks`.
 
@@ -1489,22 +1491,22 @@ The Needs you row is `◆ Duo  review  1m  20 tasks`.
           │  The figures go to Duo's model provider, as anything Duo       │
           │  reads does. DuoHive itself sends nothing anywhere.            │
           │                                                                │
-          │                        [ y Approve ]   ▌[ n Reject ]           │
+          │               [ y Approve ]  [ e Edit ]  ▌[ n Reject ]         │
           └────────────────────────────────────────────────────────────────┘
 ```
 
 **A proposal from a review** is an ordinary card (§4.6) with one more row under its first line, `Why  <reason>`, the figures Duo cites.
-It wraps inside the card and is cut at 200 characters.
+It wraps inside the card; a reason over 200 characters is refused at the tool (`invalid_change`), and the card cuts at 200 only as a backstop.
 
 **Settings** has a *Learn* section (§4.10): record usage, offer reviews, `Review now` (raises the review card at once, if there is at least one finished task) and `Erase recorded data…` (asks first, §4.8).
 
-**`duohive stats`** prints the same figures to the terminal, so you can read them without Duo:
+**`duohive stats`** prints the same figures to the terminal, so you can read them without Duo (`--json` prints them as JSON):
 
 ```
 Backend            12 tasks   7 finished   5 stopped by you   0 errored   median 6m   1.8 waits/task
   prompt a41c      8 tasks    3 finished   5 stopped by you                            2.1 waits/task
   prompt 9e07 *    4 tasks    4 finished   0 stopped by you                            1.2 waits/task
-Features (30 days)  give work 41 · enter on Duo 12 · chat shown 3 · chat sent 2 · zoom 9
+Features (30 days)  action stop 41 · card approved 12 · pane chat shown 3 · card from review 2 · action filter 9
 Recorded            raw 14 days · summaries 183 days · 1.2 MB
 ```
 

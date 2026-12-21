@@ -36,6 +36,8 @@ pub enum ActionId {
     Filter,
     /// Open this key map.
     KeyMap,
+    /// Show or hide the chat pane.
+    ToggleChat,
     /// Approve a card.
     CardApprove,
     /// Edit a card.
@@ -46,7 +48,7 @@ pub enum ActionId {
 
 impl ActionId {
     /// Every action, in the order the key map and the editor list them.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 18] = [
         Self::GiveWork,
         Self::StartStop,
         Self::Resume,
@@ -61,6 +63,7 @@ impl ActionId {
         Self::Worktrees,
         Self::Filter,
         Self::KeyMap,
+        Self::ToggleChat,
         Self::CardApprove,
         Self::CardEdit,
         Self::CardReject,
@@ -83,6 +86,7 @@ impl ActionId {
             Self::Worktrees => "worktrees",
             Self::Filter => "filter",
             Self::KeyMap => "key_map",
+            Self::ToggleChat => "toggle_chat",
             Self::CardApprove => "card_approve",
             Self::CardEdit => "card_edit",
             Self::CardReject => "card_reject",
@@ -111,6 +115,7 @@ impl ActionId {
             Self::Worktrees => "Worktrees",
             Self::Filter => "Filter",
             Self::KeyMap => "Key map",
+            Self::ToggleChat => "Show chat",
             Self::CardApprove => "Approve card",
             Self::CardEdit => "Edit card",
             Self::CardReject => "Reject card",
@@ -337,6 +342,7 @@ fn defaults() -> BTreeMap<ActionId, Binding> {
         (ActionId::Worktrees, "w"),
         (ActionId::Filter, "f"),
         (ActionId::KeyMap, "?"),
+        (ActionId::ToggleChat, "c"),
         (ActionId::CardApprove, "y"),
         (ActionId::CardEdit, "e"),
         (ActionId::CardReject, "n"),
@@ -354,7 +360,7 @@ const LEGACY_ORG_LAYOUT: &str = "org_layout";
 
 /// Actions whose default key arrived after some users saved their own bindings: Resume (v1.1)
 /// A saved binding on the same key wins over the default.
-const NEW_DEFAULTS: [ActionId; 1] = [ActionId::Resume];
+const NEW_DEFAULTS: [ActionId; 2] = [ActionId::Resume, ActionId::ToggleChat];
 
 impl Keymap {
     /// The default bindings with `saved`'s overrides applied; a notice for each entry
@@ -500,9 +506,11 @@ pub fn contexts(action: ActionId) -> &'static [Context] {
         | ActionId::Delete
         | ActionId::LastReply
         | ActionId::OpenOrg => &[Context::OrgPane],
-        ActionId::Settings | ActionId::Worktrees | ActionId::Filter | ActionId::KeyMap => {
-            &[Context::Everywhere]
-        }
+        ActionId::Settings
+        | ActionId::Worktrees
+        | ActionId::Filter
+        | ActionId::KeyMap
+        | ActionId::ToggleChat => &[Context::Everywhere],
         ActionId::CardApprove | ActionId::CardEdit | ActionId::CardReject => &[Context::CardDialog],
     }
 }

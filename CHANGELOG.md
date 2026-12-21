@@ -6,12 +6,17 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8] - 2026-12-21
+
 ### Added
 
+- **Learn from your own use.** Task outcomes (finished, stopped by you, errored) and feature counts are recorded in `state.db` on your machine: raw rows for 14 days, daily summaries for about six months, nothing sent anywhere. After 20 finished tasks a review card asks to start Duo on a review; Duo reads the figures with a new `read_stats` tool and proposes at most three changes as ordinary cards with a `Why` row. `duohive stats` prints the figures (`--json`, `--erase`), and Settings has a *Learn* section (record usage, offer reviews, `Review now`, `Erase recorded data…`).
+- **`c` shows and hides the Duo chat**, rebindable as `toggle_chat`.
 - **Eight team colours.** `rose`, `moss`, `ice` and `clay` join `teal`, `violet`, `slate` and `orchid`, so a fifth sibling team no longer repeats a colour (the ninth does). The Colour row of the team and role forms shows all eight, four to a line. Existing orgs keep their colours. No two hues look alike: the eight are spread round the colour wheel, with a test on the distance between every pair, and under the default `auto` theme the four new hues are fixed 256-colour shades. An older build refuses an `org.toml` that names a new hue.
 
 ### Changed
 
+- **The Duo chat starts hidden.** The agent pane takes its rows; `tab` skips it and `ctrl+↑`/`ctrl+↓` do nothing while it is hidden. `show_chat` in `settings.toml` is saved when you press `c`. Duo's `→` action lines show in the footer for four seconds while it is hidden.
 - **The Start picker no longer fills the terminal.** It shows `＋ New session`, pinned at the top, and at most 5 sessions under it (24 rows with the border), however tall the terminal is. The sessions scroll under the pinned row, and a search keeps the height instead of shrinking the box.
 
 ## [0.1.0-alpha.7] - 2026-12-04

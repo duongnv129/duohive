@@ -73,6 +73,18 @@ pub enum Command {
     },
     /// Apply new settings.
     UpdateSettings(Settings),
+    /// A screen, pane or action was used: counted for the usage counters (TD §5.8).
+    Count(crate::usage::Feature),
+    /// Raise the review card now, if a task has finished since the last review.
+    ReviewNow,
+    /// Erase every recorded usage row and the engine's unflushed figures (TD §5.8).
+    EraseUsage,
+    /// `EraseUsage` asked by `duohive stats --erase` over the socket: the same erase, answered
+    /// by `Event::ToolResult` with this id once the store has committed or failed.
+    EraseUsageFor {
+        /// The endpoint's id for the request.
+        call_id: crate::tool::CallId,
+    },
     /// Stop everything and exit.
     Shutdown,
     /// An agent's tool call, from the MCP endpoint (TD §6.1). Answered by

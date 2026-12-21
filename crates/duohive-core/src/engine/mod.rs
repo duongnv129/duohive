@@ -17,10 +17,14 @@ mod reconnect;
 mod replace;
 mod restore;
 mod resume;
+mod review;
+mod review_rows;
 mod rights;
 mod signals;
+mod stats;
 mod timers;
 mod tools;
+mod usage_record;
 mod worktrees;
 
 pub use driver::run_core;
@@ -39,7 +43,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::adapter::{Adapters, CliPresence, ModelList};
-use crate::card::Card;
+use crate::card::{Card, CardId};
 use crate::chat::ChatEntry;
 use crate::cli_kind::CliKind;
 use crate::command::Command;
@@ -59,6 +63,7 @@ use crate::settings::Settings;
 use crate::status::{AgentState, Status, Trigger, WaitingOn, transition};
 use crate::time::Millis;
 use crate::tool::ToolCall;
+use crate::usage::{Feature, TaskRow};
 use crate::validate::{DirProbe, DirStatus, agent_problem};
 use crate::worktree::{TaskId, WorktreeRow};
 
@@ -211,6 +216,12 @@ struct AgentRt {
     creating: Option<Creating>,
     /// Your message the next launch carries as its task (P3-D18).
     launch_message: Option<MessageId>,
+    /// The recorded task this agent is working on (TD §5.8).
+    open_task: Option<TaskRow>,
+    /// The task that closed last, kept for the follow-up window.
+    closed_task: Option<TaskRow>,
+    /// The hash of the stacked prompt the current launch used.
+    prompt_version: Option<String>,
 }
 
 impl AgentRt {
@@ -253,11 +264,18 @@ impl AgentRt {
             delivery: None,
             creating: None,
             launch_message: None,
+            open_task: None,
+            closed_task: None,
+            prompt_version: None,
         }
     }
 }
 
 /// The engine. See the module docs.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent engine-wide flags, each read in its own place"
+)]
 pub struct Engine {
     org: Org,
     org_error: Option<OrgFileError>,
@@ -330,6 +348,28 @@ pub struct Engine {
     waits: Vec<Wait>,
     /// Duo's `read_agent` calls waiting for a screen, oldest first (P3-D23).
     reads: Vec<Read>,
+    /// The last usage write failed, so the footer note was said and is not repeated (TD §5.8).
+    usage_failing: bool,
+    /// The task a change ends was lost, not stopped: its window went with no stop.
+    task_lost: bool,
+    /// Uses counted since the last flush (TD §5.8).
+    counts: BTreeMap<Feature, u32>,
+    /// When `counts` is written: set by the first count after a flush.
+    counts_due: Option<Millis>,
+    /// The UTC day usage was last rotated, once start-up has rotated.
+    rotated_day: Option<i64>,
+    /// The last rotation failed: the next tick tries again.
+    rotation_failed: bool,
+    /// Raw task rows in the store, as far as this process knows.
+    raw_rows: usize,
+    /// When each review's card was answered, oldest first (TD §5.8, `read_stats`).
+    review_answers: Vec<Millis>,
+    /// Finished tasks since the last review was answered.
+    finished_since: u32,
+    /// The task of an approved review, until it is delivered.
+    review_task: Option<(MessageId, CardId)>,
+    /// The review being run: its task was delivered and Duo's turn has not ended.
+    open_review: Option<review::OpenReview>,
     cfg: EngineConfig,
     ports: Ports,
     adapters: Arc<Adapters>,
@@ -383,6 +423,17 @@ impl Engine {
             parked: Vec::new(),
             waits: Vec::new(),
             reads: Vec::new(),
+            usage_failing: false,
+            task_lost: false,
+            counts: BTreeMap::new(),
+            counts_due: None,
+            rotated_day: None,
+            rotation_failed: false,
+            raw_rows: 0,
+            review_answers: Vec::new(),
+            finished_since: 0,
+            review_task: None,
+            open_review: None,
             cfg,
             ports,
             adapters,
@@ -503,6 +554,13 @@ impl Engine {
             Command::UpdateSettings(s) => self.update_settings(s),
             // Shutdown ends the driver loop before it gets here.
             Command::Shutdown => Vec::new(),
+            Command::EraseUsage => self.erase_usage(),
+            Command::EraseUsageFor { call_id } => self.erase_usage_for(call_id),
+            Command::ReviewNow => self.review_now(),
+            Command::Count(feature) => {
+                self.count_feature(feature);
+                Vec::new()
+            }
             Command::Tool {
                 call_id,
                 token,
@@ -679,6 +737,8 @@ impl Engine {
             self.refresh_notice(agent, out);
         }
         self.alert_after(agent, &before, out);
+        self.usage_changed(agent, before.state, to, out);
+        self.review_status_changed(agent, before.state, to);
         // P2-D11: leaving rest ends a delivery's wait; a stopped agent runs in no worktree.
         let mut ended = None;
         self.update_run(agent, out, |rt| {

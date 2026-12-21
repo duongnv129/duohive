@@ -1,9 +1,10 @@
 //! Keys for the main screen's panes: focus, folding and Needs you (UI §4.11, P2-D9).
 
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use duohive_core::command::Command;
 use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, RoleKey};
+use duohive_core::usage::Feature;
 
 use super::{Action, UiEffect, bind_action};
 use crate::focus::{AgentMode, Pane};
@@ -20,7 +21,12 @@ pub(super) fn pane_key(km: &Keymap, pane: Pane, k: &KeyEvent) -> Option<Action> 
         Pane::Agent => Context::AgentPane,
         Pane::Chat => return None,
     };
+    // Fixed navigation is the plain keys; `alt+up` is a binding or nothing.
+    let plain = !k
+        .modifiers
+        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
     let fixed = match (pane, k.code) {
+        _ if !plain => None,
         (Pane::Org, KeyCode::Left) => Some(Action::Left),
         (Pane::Org, KeyCode::Right) => Some(Action::Right),
         (Pane::Org | Pane::NeedsYou | Pane::Agent, KeyCode::Up) => Some(Action::Up),
@@ -37,9 +43,9 @@ pub(super) fn pane_key(km: &Keymap, pane: Pane, k: &KeyEvent) -> Option<Action> 
 /// `tab` and `shift+tab` between panes; the agent pane always starts in Selected mode.
 pub(super) fn move_focus(m: &mut UiModel, forward: bool) {
     m.focus.pane = if forward {
-        m.focus.next()
+        m.focus.next(m.settings.show_chat)
     } else {
-        m.focus.prev()
+        m.focus.prev(m.settings.show_chat)
     };
     m.focus.agent_mode = AgentMode::Selected;
 }
@@ -71,6 +77,24 @@ pub(super) fn restore_zoom(m: &mut UiModel) {
 pub(super) fn back_to_org(m: &mut UiModel) {
     m.focus.pane = Pane::Org;
     m.focus.agent_mode = AgentMode::Selected;
+}
+
+/// `c`: shows or hides the chat and saves the choice. Hiding it from the chat moves focus
+/// to the org pane; showing it again brings back its history and draft (UI §3).
+pub(super) fn toggle_chat(m: &mut UiModel) -> Vec<UiEffect> {
+    m.settings.show_chat = !m.settings.show_chat;
+    let feature = if m.settings.show_chat {
+        Feature::PaneChatShown
+    } else {
+        Feature::PaneChatHidden
+    };
+    if !m.settings.show_chat && m.focus.pane == Pane::Chat {
+        back_to_org(m);
+    }
+    vec![
+        UiEffect::Send(Command::UpdateSettings(m.settings.clone())),
+        UiEffect::Send(Command::Count(feature)),
+    ]
 }
 
 /// `ctrl+↑` / `ctrl+↓`: between UI §3's size and the size that leaves the agent pane 6

@@ -60,6 +60,7 @@ fn required_fields() -> HashMap<&'static str, Vec<&'static str>> {
         ("stop_agent", vec!["agent"]),
         ("assign_to_role", vec!["role", "task"]),
         ("propose_org_change", vec!["change"]),
+        ("read_stats", vec![]),
     ])
 }
 
@@ -94,7 +95,7 @@ fn specs_match_rights() {
         ["list_agents", "send_message", "message_status"]
     );
     let duo = specs(Rights::Duo);
-    assert_eq!(duo.len(), 9);
+    assert_eq!(duo.len(), 10);
     let want = required_fields();
     for spec in &duo {
         assert_eq!(spec.input_schema["type"], "object", "{}", spec.name);
@@ -351,4 +352,82 @@ fn replay_id_never_issued() {
     }
     calls.resolve(CallId::REPLAY, Ok(ToolOk::Rights(Rights::Duo)));
     assert!(!calls.is_open(CallId::REPLAY));
+}
+
+#[test]
+fn tools_list_shows_it_to_duo_not_to_agents() {
+    assert!(specs(Rights::Duo).iter().any(|s| s.name == "read_stats"));
+    assert!(!specs(Rights::Agent).iter().any(|s| s.name == "read_stats"));
+    let stats = specs(Rights::Duo)
+        .into_iter()
+        .find(|s| s.name == "read_stats")
+        .unwrap();
+    assert_eq!(
+        stats.input_schema["properties"]["since_review"]["default"],
+        true
+    );
+}
+
+#[test]
+fn stats_render_as_the_digest_json_and_recording_off_as_an_error() {
+    let ok = ok_json(&Ok(ToolOk::Stats {
+        digest: r#"{"roles":[],"truncated":false}"#.to_owned(),
+    }));
+    assert_eq!(ok["truncated"], false);
+    let SockAnswer::Error { code, .. } = render(&Err(duohive_core::tool::ToolError::new(
+        ErrorCode::RecordingOff,
+        "off",
+    ))) else {
+        panic!("not an error");
+    };
+    assert_eq!(code, "recording_off");
+    let SockAnswer::Error { code, .. } = render(&Err(duohive_core::tool::ToolError::new(
+        ErrorCode::NoReview,
+        "no review",
+    ))) else {
+        panic!("not an error");
+    };
+    assert_eq!(code, "no_review");
+}
+
+/// A core that answers each `EraseUsageFor` with `result`.
+fn erasing_core(calls: Calls, result: ToolResult) -> mpsc::Sender<Input> {
+    let (tx, mut rx) = mpsc::channel::<Input>(8);
+    tokio::spawn(async move {
+        while let Some(input) = rx.recv().await {
+            if let Input::Command(Command::EraseUsageFor { call_id }) = input {
+                calls.resolve(call_id, result.clone());
+            }
+        }
+    });
+    tx
+}
+
+#[tokio::test]
+async fn a_stats_erase_line_is_answered_with_the_cores_result() {
+    let calls = Calls::new();
+    let to_core = erasing_core(calls.clone(), Ok(ToolOk::Erased));
+    let v = ask(r#"{"kind":"stats","erase":true}"#, to_core, calls.clone()).await;
+    assert_eq!(v["ok"]["erased"], true);
+    // A failed erase is an error, not "erased".
+    let to_core = erasing_core(
+        calls.clone(),
+        Err(ToolError::new(
+            ErrorCode::Refused,
+            "couldn't erase usage: disk full",
+        )),
+    );
+    let v = ask(r#"{"kind":"stats","erase":true}"#, to_core, calls).await;
+    assert_eq!(v["error"]["code"], "refused");
+    assert!(
+        v["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("disk full")
+    );
+    // Without `erase` nothing is sent.
+    let (to_core, mut rx) = mpsc::channel::<Input>(8);
+    let v = ask(r#"{"kind":"stats"}"#, to_core, Calls::new()).await;
+    assert_eq!(v["ok"]["erased"], false);
+    assert!(rx.try_recv().is_err());
 }

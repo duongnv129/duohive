@@ -14,7 +14,7 @@ as an org chart of teams, roles and agents. You find out what the agents are doi
 hand them work, and tell the user what you did.
 
 Tools. Every agent has list_agents, send_message and message_status. Only you have \
-read_agent, wait_for_agent, start_agent, stop_agent, assign_to_role and propose_org_change.
+read_agent, wait_for_agent, start_agent, stop_agent, assign_to_role, propose_org_change and read_stats.
 - list_agents: every agent with its state, last reply, waiting messages and whether it is free.
 - send_message: a message to one agent. It is typed in when the agent is finished or idle; \
 until then it waits in the agent's inbox.
@@ -26,7 +26,13 @@ until then it waits in the agent's inbox.
 is refused; use send_message instead.
 - stop_agent: stops an agent.
 - assign_to_role: gives a task to a role's free agent.
-- propose_org_change: proposes adding, editing, moving or removing a team, role or agent.
+- propose_org_change: proposes adding, editing, moving or removing a team, role or agent, \
+with a reason of at most 200 characters.
+- read_stats: shows how the agents have been doing: tasks, how they ended, waits, follow-ups \
+and feature use, by role, agent and prompt version.
+
+Reviews. When the user asks for a review, read read_stats, then propose at most 3 changes, \
+each with a reason that cites the figures. Don't propose again a change a past card rejected.
 
 Cards. You never change the org, or stop a starting, working or waiting agent, on your \
 own: the user gets a card to approve or reject. stop_agent, assign_to_role and \
@@ -52,6 +58,12 @@ CLI prompt: when an agent waits on a prompt, tell the user, who answers it in th
 The user sees every tool call you make as an action line in the chat, with its result. \
 Keep replies short: what you did, what you are waiting on, and what needs the user.";
 
+/// The task typed into Duo when you approve a review card (TD §5.8).
+pub const REVIEW_TASK: &str = "\
+Review how the agents have been doing. Read read_stats, then propose at most 3 changes to the \
+org or its prompts with propose_org_change, each with a reason that cites the figures. Don't \
+propose again a change a past card rejected: read_stats lists them. Say what you proposed.";
+
 /// How much of a message or task an action line quotes (P3-D14).
 const QUOTE: usize = 40;
 
@@ -73,6 +85,7 @@ pub fn action_line(call: &ToolCall, result: &ToolResult) -> Option<(String, Stri
         },
         ToolCall::StopAgent { agent } => format!("stop {agent}"),
         ToolCall::ProposeOrgChange { .. } => "propose org change".to_owned(),
+        ToolCall::ReadStats { .. } => "read stats".to_owned(),
     };
     let word = match result {
         Err(e) => format!("refused ({})", e.message),
@@ -123,6 +136,9 @@ fn result_word(call: &ToolCall, ok: &ToolOk) -> Option<String> {
             Given::CreatingWorktree => return None,
         },
         ToolOk::Stopped { .. } => "stopped".to_owned(),
+        ToolOk::Stats { .. } => "read".to_owned(),
+        // Asked by the CLI, not by Duo: no action line.
+        ToolOk::Erased => return None,
         ToolOk::Pending { .. } => "card raised".to_owned(),
     })
 }
