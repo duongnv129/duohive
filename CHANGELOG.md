@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.8] - 2026-12-21
+
 ### Added
 
 - **Learn from your own use.** Task outcomes (finished, stopped by you, errored) and feature counts are recorded in `state.db` on your machine: raw rows for 14 days, daily summaries for about six months, nothing sent anywhere. After 20 finished tasks a review card asks to start Duo on a review; Duo reads the figures with a new `read_stats` tool and proposes at most three changes as ordinary cards with a `Why` row. `duohive stats` prints the figures (`--json`, `--erase`), and Settings has a *Learn* section (record usage, offer reviews, `Review now`, `Erase recorded data…`).

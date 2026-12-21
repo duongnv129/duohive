@@ -1,6 +1,6 @@
 # Resume picker height — Implementation Plan
 
-**State:** Built, not yet shipped · the hand check (Task 2 step 3) is open
+**State:** Shipped in 0.1.0-alpha.8 (#90) · the hand check (Task 2 step 3) is open
 
 **History:** Plan, 2026-12-04. Approved by the author 2026-12-04 (UI edit approved first): the Start picker stops filling the terminal; `＋ New session` plus 5 sessions at most, New pinned on top, a steady height while searching.
 
