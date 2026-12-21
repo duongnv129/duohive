@@ -1496,11 +1496,11 @@ The Needs you row is `◆ Duo  review  1m  20 tasks`.
 ```
 
 **A proposal from a review** is an ordinary card (§4.6) with one more row under its first line, `Why  <reason>`, the figures Duo cites.
-It wraps inside the card and is cut at 200 characters.
+It wraps inside the card; a reason over 200 characters is refused at the tool (`invalid_change`), and the card cuts at 200 only as a backstop.
 
 **Settings** has a *Learn* section (§4.10): record usage, offer reviews, `Review now` (raises the review card at once, if there is at least one finished task) and `Erase recorded data…` (asks first, §4.8).
 
-**`duohive stats`** prints the same figures to the terminal, so you can read them without Duo:
+**`duohive stats`** prints the same figures to the terminal, so you can read them without Duo (`--json` prints them as JSON):
 
 ```
 Backend            12 tasks   7 finished   5 stopped by you   0 errored   median 6m   1.8 waits/task
