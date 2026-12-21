@@ -1506,7 +1506,7 @@ It wraps inside the card; a reason over 200 characters is refused at the tool (`
 Backend            12 tasks   7 finished   5 stopped by you   0 errored   median 6m   1.8 waits/task
   prompt a41c      8 tasks    3 finished   5 stopped by you                            2.1 waits/task
   prompt 9e07 *    4 tasks    4 finished   0 stopped by you                            1.2 waits/task
-Features (30 days)  give work 41 · enter on Duo 12 · chat shown 3 · chat sent 2 · zoom 9
+Features (30 days)  action stop 41 · card approved 12 · pane chat shown 3 · card from review 2 · action filter 9
 Recorded            raw 14 days · summaries 183 days · 1.2 MB
 ```
 
