@@ -5,7 +5,7 @@ use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
 
 use super::form::{centred, panel};
-use super::prompt_editor::draw_text;
+use super::prompt_editor::{draw_question, draw_text};
 use super::{fg, put};
 use crate::format::{format_age, width, wrap_words};
 use crate::forms::{GiveFocus, GiveWork, Variant};
@@ -73,9 +73,10 @@ pub(crate) fn task_area(screen: Rect, g: &GiveWork) -> Rect {
     layout(screen, g, g.since).text
 }
 
-/// The busy variant ends on its buttons, as UI §4.5's mock; the footer has its keys.
+/// The busy variant ends on its buttons, as UI §4.5's mock; the footer has its keys. Every
+/// variant has room for the question.
 fn has_hint_row(g: &GiveWork) -> bool {
-    g.variant != Variant::Busy
+    g.asking || g.variant != Variant::Busy
 }
 
 /// Draws the dialog and its `hint` centred over `area`; returns where the terminal cursor goes.
@@ -121,9 +122,14 @@ pub(super) fn draw(
     if has_hint_row(g) {
         let hx = right.saturating_sub(HINT_RIGHT + cells(hint)).max(x0);
         let y = frame.bottom().saturating_sub(2);
-        at(hx, y, hint, fg(p.fg_muted), buf);
+        if g.asking {
+            let room = usize::from(right.saturating_sub(hx));
+            draw_question(buf, Position::new(hx, y), room, p);
+        } else {
+            at(hx, y, hint, fg(p.fg_muted), buf);
+        }
     }
-    (task_focus && area.contains(cursor)).then_some(cursor)
+    (task_focus && !g.asking && area.contains(cursor)).then_some(cursor)
 }
 
 /// The label column: `Task  `, or a role's wider `Goes to  ` (UI §4.5's mocks).

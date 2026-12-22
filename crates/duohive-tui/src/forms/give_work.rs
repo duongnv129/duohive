@@ -17,6 +17,7 @@ use duohive_core::worktree::{RunIn, TaskId};
 
 use ratatui::layout::{Position, Rect};
 
+use super::DISCARD_QUESTION;
 use crate::input::Action;
 use crate::render::task_area;
 use crate::text_editor::TextEditor;
@@ -177,6 +178,8 @@ pub struct GiveWork {
     pub note: Option<String>,
     /// A role's task is with the engine; `enter` waits for its answer.
     pub sent: bool,
+    /// Asking whether to drop the task; only the answer does anything then.
+    pub asking: bool,
     /// A role's path, `Payments › Backend` or `Generalist`.
     path: String,
     /// A role's free agents, in `Variant::Role`'s order.
@@ -253,6 +256,7 @@ impl GiveWork {
             worktree_blocked: t.worktree_blocked.clone(),
             note: None,
             sent: false,
+            asking: false,
             path,
             targets,
         }
@@ -310,6 +314,7 @@ impl GiveWork {
         fresh.screen = self.screen;
         fresh.note = self.note.take();
         fresh.sent = self.sent;
+        fresh.asking = self.asking;
         fresh.focus = self.focus;
         fresh.keep_focus_valid();
         *self = fresh;
@@ -357,6 +362,9 @@ impl GiveWork {
 
     /// The keys the dialog offers now; `new_line` is the key that adds a line.
     pub fn hint(&self, new_line: &str) -> String {
+        if self.asking {
+            return DISCARD_QUESTION.to_owned();
+        }
         if !self.can_give() {
             return HINT_CLOSE.to_owned();
         }
@@ -371,8 +379,20 @@ impl GiveWork {
 
     /// Applies a key.
     pub fn handle(&mut self, a: Action) -> GiveOutcome {
+        if self.asking {
+            match a {
+                Action::Char('y') => return GiveOutcome::Close,
+                Action::Char('n') | Action::Esc => self.asking = false,
+                _ => {}
+            }
+            return GiveOutcome::Continue;
+        }
         match a {
-            Action::Esc => return GiveOutcome::Close,
+            // A task already with the engine isn't lost.
+            Action::Esc if self.sent || self.task.text().trim().is_empty() => {
+                return GiveOutcome::Close;
+            }
+            Action::Esc => self.asking = true,
             Action::DialogEnter => return self.give(),
             Action::Tab => self.step_focus(true),
             Action::BackTab => self.step_focus(false),
@@ -390,7 +410,7 @@ impl GiveWork {
 
     /// Pastes into the task box.
     pub fn paste(&mut self, text: &str) {
-        if self.focus == GiveFocus::Task {
+        if self.focus == GiveFocus::Task && !self.asking {
             self.task.paste(text, task_area(self.screen, self));
         }
     }
@@ -398,7 +418,7 @@ impl GiveWork {
     /// A press in the task focuses it and moves the cursor there; `false` anywhere else.
     pub fn click(&mut self, at: Position) -> bool {
         let area = task_area(self.screen, self);
-        if !area.contains(at) {
+        if self.asking || !area.contains(at) {
             return false;
         }
         self.focus = GiveFocus::Task;
@@ -408,8 +428,10 @@ impl GiveWork {
 
     /// Scrolls the task.
     pub fn wheel(&mut self, up: bool, lines: usize) {
-        let area = task_area(self.screen, self);
-        self.task.wheel(up, lines, area);
+        if !self.asking {
+            let area = task_area(self.screen, self);
+            self.task.wheel(up, lines, area);
+        }
     }
 
     fn give(&mut self) -> GiveOutcome {

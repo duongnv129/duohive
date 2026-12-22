@@ -144,10 +144,11 @@ fn enter_disabled_when_empty() {
     type_text(&mut m, "  ");
     assert_eq!(key(&mut m, plain(KeyCode::Enter)), []);
     assert!(m.dialog.is_some());
-    // Global letters type into the box; esc closes, never quits.
+    // Global letters type into the box; esc then `y` closes, never quits.
     type_text(&mut m, "qsz");
     assert_eq!(dialog(&m).task.text(), "  qsz");
     assert_eq!(key(&mut m, plain(KeyCode::Esc)), []);
+    assert_eq!(key(&mut m, plain(KeyCode::Char('y'))), []);
     assert_eq!(m.dialog, None);
 }
 

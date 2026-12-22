@@ -6,19 +6,21 @@ use ratatui::layout::{Position, Rect};
 use super::form::{Line, draw_stacked, panel};
 use super::{fg, hits, put};
 use crate::format::width;
-use crate::forms::{PromptEditor, editor_layout};
+use crate::forms::{DISCARD_QUESTION, PromptEditor, editor_layout};
 use crate::input::Action;
 use crate::text_editor::TextEditor;
 use crate::theme::Palette;
 
 /// The editor's keys.
 const EDITOR_HINT: &str = "enter new line · ctrl+s done · esc cancel";
-/// Asked before changes are dropped.
-const QUESTION: &str = "Discard your changes?  y discard · n keep editing";
 
 /// What the keys do now, in the editor and in the footer.
 pub(super) fn hint(e: &PromptEditor) -> &'static str {
-    if e.asking() { QUESTION } else { EDITOR_HINT }
+    if e.asking() {
+        DISCARD_QUESTION
+    } else {
+        EDITOR_HINT
+    }
 }
 
 /// Draws a text editor's rows in `area`; returns the cursor's cell.
@@ -75,24 +77,30 @@ pub(super) fn draw(
     (!e.asking()).then_some(at)
 }
 
-/// The keys, or the question; a click on a key's name presses it.
+/// The keys, or the question.
 fn draw_hint(buf: &mut Buffer, at: Position, room: usize, e: &PromptEditor, p: &Palette) {
     let hint = hint(e);
-    let (color, keys) = if e.asking() {
-        (
-            p.attention,
-            [
-                ("y discard", Action::Char('y')),
-                ("n keep editing", Action::Char('n')),
-            ],
-        )
-    } else {
-        (
-            p.fg_muted,
-            [("ctrl+s done", Action::Save), ("esc cancel", Action::Esc)],
-        )
-    };
-    put(buf, at.x, at.y, hint, room, fg(color));
+    if e.asking() {
+        draw_question(buf, at, room, p);
+        return;
+    }
+    put(buf, at.x, at.y, hint, room, fg(p.fg_muted));
+    let keys = [("ctrl+s done", Action::Save), ("esc cancel", Action::Esc)];
+    record_keys(at, room, hint, keys);
+}
+
+/// Asks before written text is dropped; a click on an answer gives it.
+pub(super) fn draw_question(buf: &mut Buffer, at: Position, room: usize, p: &Palette) {
+    put(buf, at.x, at.y, DISCARD_QUESTION, room, fg(p.attention));
+    let keys = [
+        ("y discard", Action::Char('y')),
+        ("n keep editing", Action::Char('n')),
+    ];
+    record_keys(at, room, DISCARD_QUESTION, keys);
+}
+
+/// Makes each key named in `hint`, drawn at `at`, clickable.
+fn record_keys(at: Position, room: usize, hint: &str, keys: [(&str, Action); 2]) {
     for (label, key) in keys {
         let Some(from) = hint.find(label).map(|i| width(&hint[..i])) else {
             continue;

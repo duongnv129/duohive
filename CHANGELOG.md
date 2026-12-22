@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Changed
 
 - **Prompts open in a full-height editor.** `enter` or a click on a prompt in a form, or on the Role prompt of first-run setup, opens it over the form: the text wraps to the window (at most 80 columns), scrolls, and moves by line, word and screen. `ctrl+s` takes the text back to the form and `esc` cancels, asking first when there are changes. The form shows the prompt's first four rows.
-- **The Give work box grows with the task** until the dialog fills the screen, then scrolls. `↑` `↓` in it move between lines, so a role's agent is picked from *Goes to* (`tab` moves there).
+- **The Give work box grows with the task** until the dialog fills the screen, then scrolls. `↑` `↓` in it move between lines, so a role's agent is picked from *Goes to* (`tab` moves there). `esc` asks before it drops a task you wrote.
 
 ## [0.1.0-alpha.8] - 2026-12-21
 

@@ -10,6 +10,8 @@ use crate::text_editor::{Shown, TextEditor};
 
 /// The widest the text wraps, on any screen.
 pub const EDITOR_MAX_COLS: u16 = 80;
+/// Asked before written text is dropped, here and in Give work.
+pub(crate) const DISCARD_QUESTION: &str = "Discard your changes?  y discard · n keep editing";
 /// Free cells around the frame.
 const MARGIN: u16 = 1;
 /// The border and one cell of padding, on each side of the text.

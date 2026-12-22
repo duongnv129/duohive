@@ -227,3 +227,76 @@ fn give_work_at_every_size() {
         }
     }
 }
+
+const QUESTION: &str = "Discard your changes?  y discard · n keep editing";
+
+#[test]
+fn esc_asks_before_dropping_a_task() {
+    // A busy agent's dialog has no hint row of its own, and still shows the question.
+    for start in [stopped_model(), two_free(), model_in(AgentState::Working)] {
+        let mut m = open_with(start, &numbered(30), 80, 24);
+        let before = dialog(&m).task.clone();
+        key(&mut m, plain(KeyCode::Esc));
+        let text = drawn(&m);
+        assert!(text.contains(QUESTION), "{text}");
+        // Nothing but an answer does anything, and a second `esc` keeps the task.
+        for k in [KeyCode::Enter, KeyCode::Tab, KeyCode::Char('x')] {
+            assert_eq!(key(&mut m, plain(k)), []);
+        }
+        paste(&mut m, "pasted");
+        let at = area(&m);
+        mouse(&mut m, MouseEventKind::Down(MouseButton::Left), at.x, at.y);
+        mouse(&mut m, MouseEventKind::ScrollUp, at.x, at.y);
+        assert_eq!(dialog(&m).task, before);
+        key(&mut m, plain(KeyCode::Esc));
+        assert!(!drawn(&m).contains(QUESTION));
+        key(&mut m, plain(KeyCode::Esc));
+        key(&mut m, plain(KeyCode::Char('n')));
+        assert_eq!(dialog(&m).task, before);
+        key(&mut m, plain(KeyCode::Esc));
+        key(&mut m, plain(KeyCode::Char('y')));
+        assert_eq!(m.dialog, None);
+    }
+}
+
+#[test]
+fn a_click_answers_the_question() {
+    for (label, closes) in [("n keep editing", false), ("y discard", true)] {
+        let mut m = open_with(stopped_model(), "x", 80, 24);
+        key(&mut m, plain(KeyCode::Esc));
+        let text = drawn(&m);
+        let found = text.lines().enumerate().find_map(|(y, l)| {
+            let x = l[..l.find(label)?].chars().count();
+            Some((u16::try_from(x).unwrap(), u16::try_from(y).unwrap()))
+        });
+        let (x, y) = found.expect("the question");
+        mouse(&mut m, MouseEventKind::Down(MouseButton::Left), x, y);
+        assert_eq!(m.dialog.is_none(), closes, "{label}");
+        assert!(!drawn(&m).contains(QUESTION));
+    }
+}
+
+#[test]
+fn esc_closes_at_once_with_nothing_to_lose() {
+    for task in ["", "  \n"] {
+        let mut m = open_with(stopped_model(), task, 80, 24);
+        key(&mut m, plain(KeyCode::Esc));
+        assert_eq!(m.dialog, None, "{task:?}");
+    }
+    // A role's task that is already with the engine.
+    let mut m = open_with(two_free(), "go", 80, 24);
+    assert_eq!(key(&mut m, plain(KeyCode::Enter)).len(), 1);
+    key(&mut m, plain(KeyCode::Esc));
+    assert_eq!(m.dialog, None);
+}
+
+#[test]
+fn the_question_survives_a_change_in_the_roles_agents() {
+    let mut m = open_with(two_free(), "go", 80, 24);
+    key(&mut m, plain(KeyCode::Esc));
+    m.apply(Event::AgentStatusChanged {
+        agent: n("squad-1"),
+        status: status(AgentState::Finished, mins(0)),
+    });
+    assert!(drawn(&m).contains(QUESTION));
+}

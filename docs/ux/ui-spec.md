@@ -978,6 +978,7 @@ The new-line key (`shift+enter`, §4.10) adds a line and `enter` gives the work.
 The box grows with its text until the dialog fills the screen's height, then scrolls; the rows under it always show.
 `↑` `↓` move between the task's lines while it has focus, and stop at the first and last.
 `enter` is disabled while the task is empty.
+`esc` closes the dialog at once when the task is empty or already sent; otherwise it asks before dropping it, as the prompt editor does (§4.4.3).
 `space` on a team or on Duo does nothing, and the footer says "space gives work to an agent or a role".
 
 What happens depends on the agent's state:

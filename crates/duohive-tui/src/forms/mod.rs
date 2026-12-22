@@ -41,6 +41,7 @@ pub use field::{
 pub use give_work::{GiveFocus, GiveOutcome, GiveWork, Variant};
 pub use line_edit::LineEdit;
 pub use move_to::{InheritedChange, MoveOption, MoveTo, node_name, valid_targets};
+pub(crate) use prompt_editor::DISCARD_QUESTION;
 pub use prompt_editor::{
     EDITOR_MAX_COLS, EditorLayout, EditorOutcome, PromptEditor, editor_layout,
 };
