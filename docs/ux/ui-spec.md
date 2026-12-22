@@ -1292,7 +1292,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 - **New line** is `shift+enter` by default and works in every multi-line text: the prompt editor, the Give work task, the chat, and an agent's own input box while you type to it (§4.1.2).
   It must be a key that types nothing: `enter` with a modifier, a function key, or a character with `ctrl` or `alt`; a key the text editor uses (§4.4.3) is reserved.
   `alt+enter` always adds a line too, whatever the binding.
-  Some terminals send `shift+enter` and `ctrl+enter` as a plain `enter`. There, the hints show `alt+enter` instead, and the Key bindings row says `this terminal sends <key> as enter · alt+enter works`.
+  Some terminals send `shift+enter` and `ctrl+enter` as a plain `enter`. There, the hints show `alt+enter` instead, and with New line selected the Keys screen says `this terminal sends <key> as enter · alt+enter works` on a line above its footer.
 - **One key per action:** an action that appears in two panes (`space` Give work and `z` Zoom, in the org and agent panes) has one binding, and rebinding it changes both; the conflict check covers every context the action appears in.
 - **Capture:** `enter` shows `press the new key · esc cancels` on the row; the next key is taken (a modifier alone is not). `esc` cancels. A reserved key is refused with `<key> is reserved`.
 - **Conflicts:** a key is unique within its context (the card dialog's keys apply only while it is open, so `e` there doesn't clash with `e` in the org pane).

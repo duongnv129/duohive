@@ -1,12 +1,19 @@
 //! The `?` key map and the bindings editor (UI §4.10, §4.11).
 
+use duohive_core::org::NodeKey;
+use duohive_core::testkit::n;
+
 use crate::fixtures::{ctx, render_lines, spec_model};
+use crate::focus::Pane;
+use crate::input::{Action, update};
 use crate::keymap::{ActionId, KeyMapState, KeysState, parse_binding};
 use crate::model::Dialog;
 
 fn help_model() -> crate::model::UiModel {
     let mut m = spec_model();
     m.dialog = Some(Dialog::KeyMap(KeyMapState::default()));
+    // A terminal that tells shift+enter from enter, as in the spec's mock-up.
+    m.keys_reported = true;
     m
 }
 
@@ -105,7 +112,7 @@ fn key_map_lists_r_in_the_org_column() {
     );
     insta::assert_snapshot!("key_map_resume_160x48", wide);
     // The narrow layout scrolls: scroll to the Org pane group.
-    let mut m = spec_model();
+    let mut m = help_model();
     m.dialog = Some(Dialog::KeyMap(KeyMapState { scroll: 12 }));
     let narrow = render_lines(&m, &ctx(), 80, 24).join("\n");
     assert!(narrow.contains("resume"), "{narrow}");
@@ -146,4 +153,60 @@ fn keys_screen_lists_resume_and_conflict_check_counts_it() {
     );
     assert_eq!(ActionId::from_id("resume"), Some(ActionId::Resume));
     assert_eq!(ActionId::Resume.label(), "Resume");
+}
+
+#[test]
+fn hints_follow_the_terminal() {
+    let screens = |reported: bool| {
+        let mut chat = spec_model();
+        chat.keys_reported = reported;
+        chat.focus.pane = Pane::Chat;
+        for c in "/help".chars() {
+            update(&mut chat, Action::Char(c));
+        }
+        update(&mut chat, Action::Esc);
+        update(&mut chat, Action::Enter);
+        let mut give = spec_model();
+        give.keys_reported = reported;
+        give.selected = NodeKey::Agent(n("pay-qa"));
+        update(&mut give, Action::GiveWork);
+        update(&mut give, Action::Char('x'));
+        let mut help = help_model();
+        help.keys_reported = reported;
+        [("chat", chat), ("give work", give), ("key map", help)]
+            .map(|(name, m)| (name, render_lines(&m, &ctx(), 160, 48).join("\n")))
+    };
+    for (reported, shown, hidden) in [
+        (false, "alt+enter", "shift+enter"),
+        (true, "shift+enter", "alt+enter"),
+    ] {
+        for (name, text) in screens(reported) {
+            assert!(text.contains(shown), "{name} {reported}\n{text}");
+            assert!(!text.contains(hidden), "{name} {reported}\n{text}");
+        }
+        let [(_, chat), ..] = screens(reported);
+        // The footer, and the line `/help` printed.
+        assert_eq!(chat.matches(shown).count(), 2, "{chat}");
+    }
+}
+
+#[test]
+fn the_keys_screen_says_when_the_terminal_cannot() {
+    let note = "this terminal sends shift+enter as enter · alt+enter works";
+    let mut m = editor_model();
+    let screen = |m: &crate::model::UiModel| render_lines(m, &ctx(), 80, 24).join("\n");
+    assert!(!screen(&m).contains(note), "only with New line selected");
+    m.dialog = Some(Dialog::Keys(KeysState {
+        cursor: ActionId::ALL.len() - 1,
+        ..KeysState::default()
+    }));
+    let text = screen(&m);
+    assert!(text.contains(note), "{text}");
+    assert!(text.contains("▌ New line"), "{text}");
+    m.keys_reported = true;
+    assert!(!screen(&m).contains(note));
+    m.keys_reported = false;
+    let f2 = parse_binding("f2").expect("f2 is a key");
+    assert_eq!(m.keymap.rebind(ActionId::NewLine, f2), Ok(()));
+    assert!(!screen(&m).contains(note));
 }

@@ -100,3 +100,15 @@ fn a_saved_new_line_that_types_falls_back_with_a_notice() {
         );
     }
 }
+
+#[test]
+fn new_line_label_names_a_key_that_works() {
+    let mut k = Keymap::default();
+    assert_eq!(k.new_line_label(false), "alt+enter");
+    assert_eq!(k.new_line_label(true), "shift+enter");
+    k.rebind(ActionId::NewLine, bind("ctrl+enter")).unwrap();
+    assert_eq!(k.new_line_label(false), "alt+enter");
+    k.rebind(ActionId::NewLine, bind("f2")).unwrap();
+    assert_eq!(k.new_line_label(false), "f2");
+    assert_eq!(k.new_line_label(true), "f2");
+}

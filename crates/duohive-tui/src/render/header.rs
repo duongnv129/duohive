@@ -21,14 +21,11 @@ use crate::theme::Palette;
 const BANNER_INDENT: &str = "   ";
 const MAX_BANNER_LINES: usize = 3;
 
-/// Added to a form's keys while a prompt field has focus.
-const NEWLINE_KEY: &str = " · alt+enter new line";
 const AGENT_KEYS: &str = " enter type · z zoom · PgUp/PgDn scroll · space give work";
 /// A stopped or errored agent has no terminal to type in or scroll; `enter` brings it up.
 const AGENT_KEYS_STOPPED: &str = " enter start · z zoom · space give work";
 /// A team or role's summary: no agent keys apply there.
 const SUMMARY_KEYS: &str = " tab pane · esc back";
-const CHAT_KEYS: &str = " enter send · alt+enter new line · tab pane";
 const SETTINGS_KEYS: &str = " ↑↓ move · space change · esc back";
 const SETTINGS_STEP_KEYS: &str = " ↑↓ move · space change · ←→ step · esc back";
 /// While a Settings text box is open.
@@ -190,7 +187,12 @@ pub(super) fn draw_footer(
                 .fields
                 .get(f.focus)
                 .is_some_and(|x| x.kind == FieldKind::Prompt);
-            let newline = if prompt { NEWLINE_KEY } else { "" };
+            // Added while a prompt field has focus.
+            let newline = if prompt {
+                format!(" · {} new line", m.new_line_label())
+            } else {
+                String::new()
+            };
             format!(" {HINT}{newline}")
         }
         (None, Some(Dialog::Chooser(_))) => format!(" {CHOOSER_HINT}"),
@@ -201,7 +203,7 @@ pub(super) fn draw_footer(
         {
             String::new()
         }
-        (None, Some(Dialog::GiveWork(g))) => format!(" {}", g.hint()),
+        (None, Some(Dialog::GiveWork(g))) => format!(" {}", g.hint(&m.new_line_label())),
         (None, Some(Dialog::Confirm(c))) => confirm_keys(&c.yes_label),
         (None, Some(Dialog::Card(d))) => card_dialog_keys(m, d),
         (None, Some(Dialog::Settings(s))) => settings_keys(s).to_owned(),
@@ -227,7 +229,7 @@ fn pane_keys(m: &UiModel, compact: bool) -> Option<String> {
         Pane::NeedsYou => needs_you_keys(&m.keymap),
         Pane::Agent if m.typing() => return None,
         Pane::Agent => agent_keys(m),
-        Pane::Chat => CHAT_KEYS.to_owned(),
+        Pane::Chat => format!(" enter send · {} new line · tab pane", m.new_line_label()),
     })
 }
 

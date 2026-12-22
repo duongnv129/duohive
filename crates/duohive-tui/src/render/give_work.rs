@@ -121,11 +121,11 @@ fn wrap_line(gs: &[&str], start: usize, end: usize, cells: usize) -> Vec<(usize,
     out
 }
 
-/// Draws the dialog centred over `area`; returns where the terminal cursor goes.
+/// Draws the dialog and its `hint` centred over `area`; returns where the terminal cursor goes.
 pub(super) fn draw(
     buf: &mut Buffer,
     area: Rect,
-    g: &GiveWork,
+    (g, hint): (&GiveWork, &str),
     now: Millis,
     p: &Palette,
 ) -> Option<Position> {
@@ -177,7 +177,6 @@ pub(super) fn draw(
         y += 1;
     }
     if hint_row == 1 {
-        let hint = g.hint();
         let hx = right.saturating_sub(HINT_RIGHT + cells(hint));
         at(
             hx.max(x0),

@@ -36,7 +36,10 @@ pub(super) fn draw(
         Dialog::Form(f) => return super::form::draw_form(buf, area, f, p),
         Dialog::Card(d) => super::card_dialog::draw(buf, area, d, m, now, p),
         Dialog::Chooser(c) => super::form::draw_chooser(buf, area, c, p),
-        Dialog::GiveWork(g) => return super::give_work::draw(buf, area, g, now, p),
+        Dialog::GiveWork(g) => {
+            let hint = g.hint(&m.new_line_label());
+            return super::give_work::draw(buf, area, (g, &hint), now, p);
+        }
         Dialog::Settings(s) => return super::settings::draw(buf, area, s, m, p),
         Dialog::MoveTo(s) => super::move_to::draw(buf, area, s, p),
         Dialog::Resume(s) => return Some(super::resume::draw(buf, area, s, m.now.0, p)),

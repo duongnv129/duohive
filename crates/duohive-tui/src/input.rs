@@ -82,7 +82,7 @@ pub enum Action {
     DeleteForward,
     /// `ctrl+s`: save the form.
     Save,
-    /// `alt+enter`: a newline in a prompt field or the chat input.
+    /// The new-line key: a newline in a prompt field or the chat input.
     NewLine,
     /// `enter` in a pane: act on the selection, or send the chat.
     Enter,

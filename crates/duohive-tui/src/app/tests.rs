@@ -420,6 +420,12 @@ async fn keys_send_commands_and_redraw() {
         h.input.send(InputEvent::Resize(120, 40)).await.unwrap();
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(count(&h), after_keys + 1);
+        // The terminal's answer about its keys changes the hints, once.
+        for _ in 0..2 {
+            h.input.send(InputEvent::KeysReported(true)).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        assert_eq!(count(&h), after_keys + 2);
         h.input.send(key('q')).await.unwrap();
     };
     let (result, ()) = tokio::join!(app, driver);

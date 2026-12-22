@@ -695,7 +695,7 @@ fn no_free_proposes_clone_card() {
         "{text}"
     );
     type_text(&mut m, "Add a key");
-    assert_eq!(dialog(&m).hint(), "enter propose one · esc");
+    assert_eq!(dialog(&m).hint("alt+enter"), "enter propose one · esc");
     assert!(screen_text(&m).contains("enter propose one · esc"));
     assert_eq!(
         key(&mut m, plain(KeyCode::Enter)),

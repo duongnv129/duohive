@@ -18,11 +18,6 @@ use duohive_core::worktree::{RunIn, TaskId};
 use super::LineEdit;
 use crate::input::Action;
 
-/// The keys the dialog offers while Give work is possible.
-const HINT_GIVE: &str = "enter give · alt+enter new line · esc";
-const HINT_GIVE_RUN: &str = "enter give · alt+enter new line · tab run · esc";
-/// A busy agent's: the task goes as a message.
-const HINT_MESSAGE: &str = "enter send as message · alt+enter new line · esc";
 /// A role with no free agent's (UI §4.5).
 const HINT_PROPOSE: &str = "enter propose one · esc";
 /// The keys while `enter` does nothing.
@@ -353,16 +348,17 @@ impl GiveWork {
         allowed && !self.task.text().trim().is_empty()
     }
 
-    /// The keys the dialog offers now.
-    pub fn hint(&self) -> &'static str {
+    /// The keys the dialog offers now; `new_line` is the key that adds a line.
+    pub fn hint(&self, new_line: &str) -> String {
         if !self.can_give() {
-            return HINT_CLOSE;
+            return HINT_CLOSE.to_owned();
         }
         match self.variant {
-            Variant::Fresh => HINT_GIVE_RUN,
-            Variant::Busy => HINT_MESSAGE,
-            Variant::RoleNoneFree { .. } => HINT_PROPOSE,
-            _ => HINT_GIVE,
+            Variant::Fresh => format!("enter give · {new_line} new line · tab run · esc"),
+            // The task goes as a message.
+            Variant::Busy => format!("enter send as message · {new_line} new line · esc"),
+            Variant::RoleNoneFree { .. } => HINT_PROPOSE.to_owned(),
+            _ => format!("enter give · {new_line} new line · esc"),
         }
     }
 

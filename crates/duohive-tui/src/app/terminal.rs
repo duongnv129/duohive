@@ -13,11 +13,13 @@ use std::time::Duration;
 use crossterm::cursor::{Hide, Show};
 use crossterm::event::{
     self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
-    Event as TermEvent, KeyEventKind, MouseEventKind,
+    Event as TermEvent, KeyEventKind, KeyModifiers, KeyboardEnhancementFlags, MouseEventKind,
+    PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
 };
 use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
+    supports_keyboard_enhancement,
 };
 use duohive_core::command::Command;
 use duohive_core::event::Event;
@@ -170,12 +172,26 @@ fn restore_paste_on_panic(halted: Arc<AtomicBool>) {
     }));
 }
 
+/// Keys held with these are the terminal's or the system's (`cmd+k`), never typed text.
+const SYSTEM_MODS: KeyModifiers = KeyModifiers::SUPER
+    .union(KeyModifiers::HYPER)
+    .union(KeyModifiers::META);
+
 /// Forwards key presses and resizes until stopped, the app is gone or the terminal fails.
 fn read_input(
     tx: &mpsc::Sender<InputEvent>,
     gate: &std_mpsc::Receiver<Gate>,
     parked: &std_mpsc::Sender<()>,
 ) {
+    // Asked here because only this thread reads events, so the answer can't be taken by
+    // another reader; the first frame doesn't wait for it. No answer means no.
+    let reported = supports_keyboard_enhancement().unwrap_or(false);
+    if tx
+        .blocking_send(InputEvent::KeysReported(reported))
+        .is_err()
+    {
+        return;
+    }
     loop {
         match gate.try_recv() {
             Ok(Gate::Pause) => {
@@ -210,6 +226,7 @@ fn read_input(
 /// moving pointer can't fill the input queue (crossterm reports every motion).
 fn to_input(ev: TermEvent) -> Option<InputEvent> {
     match ev {
+        TermEvent::Key(k) if k.modifiers.intersects(SYSTEM_MODS) => None,
         TermEvent::Key(k) if k.kind != KeyEventKind::Release => Some(InputEvent::Key(k)),
         TermEvent::Resize(w, h) => Some(InputEvent::Resize(w, h)),
         TermEvent::Paste(text) => Some(InputEvent::Paste(text)),
@@ -223,9 +240,16 @@ fn to_input(ev: TermEvent) -> Option<InputEvent> {
     }
 }
 
-/// Turns on bracketed paste and mouse reporting.
+/// Turns on bracketed paste, mouse reporting and, where the terminal can, telling
+/// `shift+enter` from `enter` (others ignore it). The terminal keeps the last one per
+/// screen, so this runs on the alternate screen and [`input_modes_off`] before leaving it.
 fn input_modes_on(w: &mut impl Write) -> io::Result<()> {
-    execute!(w, EnableBracketedPaste, EnableMouseCapture)
+    execute!(
+        w,
+        EnableBracketedPaste,
+        EnableMouseCapture,
+        PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
+    )
 }
 
 /// Turns paste and the mouse off, drops the input the terminal already sent (mouse
@@ -251,9 +275,14 @@ fn drain_input() {
     }
 }
 
-/// Turns off bracketed paste and mouse reporting.
+/// Turns off what [`input_modes_on`] turned on.
 fn input_modes_off(w: &mut impl Write) -> io::Result<()> {
-    execute!(w, DisableBracketedPaste, DisableMouseCapture)
+    execute!(
+        w,
+        PopKeyboardEnhancementFlags,
+        DisableBracketedPaste,
+        DisableMouseCapture
+    )
 }
 
 /// Says it is parked, then waits for `Resume`; `false` when it should stop instead.
@@ -375,7 +404,7 @@ fn resume() -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 
     use super::*;
 
@@ -409,6 +438,27 @@ mod tests {
             to_input(TermEvent::Mouse(down)),
             Some(InputEvent::Mouse(down))
         );
+    }
+
+    #[test]
+    fn input_modes_push_and_pop_the_keyboard_flags() {
+        let mut on = Vec::new();
+        input_modes_on(&mut on).unwrap();
+        assert!(String::from_utf8(on).unwrap().contains("\x1b[>1u"));
+        let mut off = Vec::new();
+        input_modes_off(&mut off).unwrap();
+        assert!(String::from_utf8(off).unwrap().contains("\x1b[<1u"));
+    }
+
+    #[test]
+    fn keys_held_with_the_command_key_are_dropped() {
+        let key = |mods| TermEvent::Key(KeyEvent::new(KeyCode::Char('k'), mods));
+        assert_eq!(to_input(key(KeyModifiers::SUPER)), None);
+        assert_eq!(
+            to_input(key(KeyModifiers::SUPER | KeyModifiers::SHIFT)),
+            None
+        );
+        assert!(to_input(key(KeyModifiers::CONTROL)).is_some());
     }
 
     #[test]

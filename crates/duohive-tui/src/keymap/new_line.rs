@@ -45,6 +45,26 @@ impl Keymap {
     pub fn is_new_line(&self, k: &KeyEvent) -> bool {
         self.key(ActionId::NewLine).matches(k) || ALWAYS.matches(k)
     }
+
+    /// Whether the bound key reaches us as itself. A terminal that doesn't report its keys
+    /// sends `shift+enter` and `ctrl+enter` as a plain `enter`.
+    pub fn new_line_works(&self, keys_reported: bool) -> bool {
+        let key = self.key(ActionId::NewLine);
+        keys_reported
+            || key.code != KeyCode::Enter
+            || !key
+                .mods
+                .intersects(KeyModifiers::SHIFT | KeyModifiers::CONTROL)
+    }
+
+    /// The new-line key the hints name: the bound one, or `alt+enter` where that can't work.
+    pub fn new_line_label(&self, keys_reported: bool) -> String {
+        if self.new_line_works(keys_reported) {
+            self.key(ActionId::NewLine).label()
+        } else {
+            ALWAYS.label()
+        }
+    }
 }
 
 #[cfg(test)]

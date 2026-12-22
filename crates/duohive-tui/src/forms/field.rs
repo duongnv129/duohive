@@ -47,7 +47,7 @@ pub enum FieldKind {
     Text,
     /// One of these, cycled with ←→; the first is `inherit: <value>` where the field inherits.
     Choice(Vec<String>),
-    /// Text that keeps newlines (alt+enter).
+    /// Text that keeps newlines (the new-line key).
     Prompt,
     /// Digits only.
     Count,

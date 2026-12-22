@@ -100,6 +100,8 @@ pub enum InputEvent {
     Resize(u16, u16),
     /// The wheel, or a button press or release (P2-D25); movement is dropped earlier.
     Mouse(MouseEvent),
+    /// Whether the terminal tells `shift+enter` from `enter` (UI §4.10); sent once.
+    KeysReported(bool),
     /// Quit now, as `q` does: the bench's reopen procedure ends the first app
     /// this way, leaving the agents in tmux (no terminal to type into).
     Quit,
@@ -444,6 +446,10 @@ pub(crate) async fn run_loop<B: Backend>(
                     }
                     clock.dirty |= m != before;
                     save_view_state(&commands, &before, &m, clock.ready).await?;
+                }
+                InputEvent::KeysReported(yes) => {
+                    clock.dirty |= m.keys_reported != yes;
+                    m.keys_reported = yes;
                 }
                 InputEvent::Paste(text) => {
                     let before = m.clone();
