@@ -159,27 +159,91 @@ impl LineEdit {
                 None => return false,
             }
         };
-        let Some(row) = rows.get(target) else {
+        if target >= rows.len() {
             return false;
-        };
+        }
         let want = self
             .want_col
             .unwrap_or_else(|| columns(&g[rows[here].start..self.cursor]));
-        // The cursor can't rest after a row's last grapheme unless it is the text's end:
-        // that spot is the next row's start.
-        let last = if target + 1 == rows.len() {
-            row.end
-        } else {
-            row.end - 1
-        };
-        let (mut at, mut used) = (row.start, 0);
-        while at < last && used + columns(&g[at..=at]) <= want {
-            used += columns(&g[at..=at]);
-            at += 1;
-        }
-        self.cursor = at;
+        self.cursor = at_column(&g, &rows, target, want);
         self.want_col = Some(want);
         true
+    }
+
+    /// To the start of the cursor's row in a box `cells` wide.
+    pub fn row_start(&mut self, cells: usize) {
+        self.want_col = None;
+        let rows = self.wrap(cells);
+        self.cursor = rows[row_of(&rows, self.cursor)].start;
+    }
+
+    /// To the end of the cursor's row in a box `cells` wide.
+    pub fn row_end(&mut self, cells: usize) {
+        self.want_col = None;
+        let rows = self.wrap(cells);
+        self.cursor = last_rest(&rows, row_of(&rows, self.cursor));
+    }
+
+    /// To the start of the word at or before the cursor.
+    pub fn word_left(&mut self) {
+        self.want_col = None;
+        let g: Vec<&str> = self.text.graphemes(true).collect();
+        let before = &g[..self.cursor];
+        let word_end = before.iter().rposition(|c| is_word(c)).map_or(0, |i| i + 1);
+        self.cursor = before[..word_end]
+            .iter()
+            .rposition(|c| !is_word(c))
+            .map_or(0, |i| i + 1);
+    }
+
+    /// To the end of the word at or after the cursor.
+    pub fn word_right(&mut self) {
+        self.want_col = None;
+        let g: Vec<&str> = self.text.graphemes(true).collect();
+        let from = |at: usize, word: bool| {
+            g[at..]
+                .iter()
+                .position(|c| is_word(c) == word)
+                .map_or(g.len(), |i| at + i)
+        };
+        self.cursor = from(from(self.cursor, true), false);
+    }
+
+    /// Puts the cursor on row `row` of [`Self::wrap`] at display column `col`, each clamped
+    /// to the text; a column inside a wide grapheme lands before it.
+    pub fn place(&mut self, cells: usize, row: usize, col: usize) {
+        self.want_col = None;
+        let g: Vec<&str> = self.text.graphemes(true).collect();
+        let rows = self.wrap(cells);
+        self.cursor = if row < rows.len() {
+            at_column(&g, &rows, row, col)
+        } else {
+            g.len()
+        };
+    }
+
+    /// The cursor's row in [`Self::wrap`] and its display column there.
+    pub fn cursor_at(&self, cells: usize) -> (usize, usize) {
+        let g: Vec<&str> = self.text.graphemes(true).collect();
+        let rows = self.wrap(cells);
+        let here = row_of(&rows, self.cursor);
+        (here, columns(&g[rows[here].start..self.cursor]))
+    }
+
+    /// Up to `n` rows of the wrapped text from row `top`, without newline marks.
+    pub fn rows_from(&self, cells: usize, top: usize, n: usize) -> Vec<String> {
+        let g: Vec<&str> = self.text.graphemes(true).collect();
+        let rows = self.wrap(cells);
+        let shown = rows.iter().skip(top).take(n);
+        shown
+            .map(|r| {
+                g[r.clone()]
+                    .iter()
+                    .copied()
+                    .filter(|c| *c != "\n")
+                    .collect()
+            })
+            .collect()
     }
 
     /// At most `rows` rows of the wrapped text, scrolled to keep the cursor's row in view,
@@ -245,6 +309,35 @@ impl LineEdit {
             })
             .collect()
     }
+}
+
+/// Whether a grapheme belongs to a word: letters, digits and `_`.
+fn is_word(grapheme: &str) -> bool {
+    grapheme
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// The last place the cursor can rest on row `i`: its end for the text's last row, else
+/// before the row's last grapheme, since after it is the next row's start.
+fn last_rest(rows: &[Range<usize>], i: usize) -> usize {
+    if i + 1 == rows.len() {
+        rows[i].end
+    } else {
+        rows[i].end - 1
+    }
+}
+
+/// The cursor place on row `i` nearest to display column `col`, at or before it.
+fn at_column(g: &[&str], rows: &[Range<usize>], i: usize, col: usize) -> usize {
+    let last = last_rest(rows, i);
+    let (mut at, mut used) = (rows[i].start, 0);
+    while at < last && used + columns(&g[at..=at]) <= col {
+        used += columns(&g[at..=at]);
+        at += 1;
+    }
+    at
 }
 
 /// Display columns of `graphemes`; a newline takes none.
