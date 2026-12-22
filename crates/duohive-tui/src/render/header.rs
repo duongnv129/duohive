@@ -182,6 +182,10 @@ pub(super) fn draw_footer(
         }
         (Some(note), _) => format!(" {note}"),
         // A form is typing: its keys, never the tree's (`q` types there).
+        (None, Some(Dialog::Form(f))) if f.editor.is_some() => {
+            let hint = f.editor.as_ref().map_or("", super::prompt_editor::hint);
+            format!(" {hint}")
+        }
         (None, Some(Dialog::Form(f))) => {
             let prompt = f
                 .fields

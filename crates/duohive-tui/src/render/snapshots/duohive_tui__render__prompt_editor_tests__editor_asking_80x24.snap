@@ -1,0 +1,28 @@
+---
+source: crates/duohive-tui/src/render/prompt_editor_tests.rs
+expression: text
+---
+ DuoHive  ● 0 · ◆ 0                                                             
+┏┌─ Own prompt · billing-api ─────────────────────────────────────────────────┐┐
+┃│ ┊ Org       Ask before you delete anything.                                ││
+┃│ ┊ Payments  (none)                                                         ││
+┃│ ┊ Backend   API URLs use hyphens. Run make test before done.               ││
+┃│ ────────────────────────────────────────────────────────────────────────── ││
+┃│ You own the billing service: invoices and retries.                         ││
+┃│                                                                            ││
+┃│ Before you say you are done:                                               ││
+┃│ - run make test.                                                           ││
+┃│                                                                            ││
+┃│                                                                            ││
+┃│                                                                            ││
+┃│                                                                            ││
+┃│                                                                            ││
+┃│                                                                            ││
+┃│                                                                            ││
+┣│                                                                            ││
+┗│                                                                            │┘
+┌│                                                                            │┐
+││                                                                line 4 of 4 ││
+││ Discard your changes?  y discard · n keep editing                          ││
+└└────────────────────────────────────────────────────────────────────────────┘┘
+ Discard your changes?  y discard · n keep editing

@@ -17,6 +17,7 @@ pub(crate) mod menu;
 mod move_to;
 mod needs_you;
 mod org_pane;
+mod prompt_editor;
 pub(crate) use org_pane::OrgHit;
 mod resume;
 mod screens;
@@ -518,6 +519,8 @@ mod pane_tests;
 mod popup_tests;
 #[cfg(test)]
 mod prelaunch_tests;
+#[cfg(test)]
+mod prompt_editor_tests;
 #[cfg(test)]
 mod resume_tests;
 #[cfg(test)]

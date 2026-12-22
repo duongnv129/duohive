@@ -1,0 +1,52 @@
+---
+source: crates/duohive-tui/src/render/prompt_editor_tests.rs
+expression: "screen(editor(), 160, 48)"
+---
+ DuoHive   6 agents · ● 0 working · ◆ 0 need you                                                                                                                
+┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┌─ Own prompt · billing-api ───────────────────────────────────────────────────────┐─────────────────────────────────────┐
+┃▌⬢ Duo  ◦ idle                nothing│ ┊ Org       Ask before you delete anything.                                      │                                     │
+┃ ▾ Payments ─────────────────────────│ ┊ Payments  (none)                                                               │                                     │
+┃   ▾ Backend                         │ ┊ Backend   API URLs use hyphens. Run make test before done.                     │                                     │
+┃    ○ auth-service   1d              │ ──────────────────────────────────────────────────────────────────────────────── │                                     │
+┃    ○ billing-api    1d              │ You own the billing service: invoices and retries.                               │                                     │
+┃   ▾ QA                              │                                                                                  │                                     │
+┃    ○ pay-qa         1d              │ Before you say you are done:                                                     │                                     │
+┃ ▾ Generalist ───────────────────────│ - run make test                                                                  │                                     │
+┃  ○ squad-1          1d              │                                                                                  │                                     │
+┃  ○ squad-2          1d              │                                                                                  │                                     │
+┃  ○ squad-3          1d              │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┃                                     │                                                                                  │                                     │
+┣━ Needs you (0) ━━━━━━━━━━━━━━━━━━━━━│                                                                                  │                                     │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━│                                                                                  │─────────────────────────────────────┘
+┌─ ⬢ Duo · ◦ idle ────────────────────│                                                                                  │──────────────────────────── c hide ─┐
+│                                     │                                                                                  │                                     │
+│                                     │                                                                                  │                                     │
+│                                     │                                                                      line 4 of 4 │                                     │
+│ ❯                                   │ enter new line · ctrl+s done · esc cancel                                        │                                     │
+└─────────────────────────────────────└──────────────────────────────────────────────────────────────────────────────────┘─────────────────────────────────────┘
+ enter new line · ctrl+s done · esc cancel

@@ -203,6 +203,8 @@ pub struct Form {
     pub width: u16,
     /// Why it is open.
     pub purpose: FormPurpose,
+    /// The prompt being edited full height (UI §4.4.3); it covers the form.
+    pub editor: Option<PromptEditor>,
     pub(crate) target: Target,
     /// The directory the form inherits, when it has a Directory field.
     pub(crate) inherited_dir: Option<String>,
@@ -229,6 +231,7 @@ impl Form {
             save_label: save_label.to_owned(),
             width,
             purpose: FormPurpose::Edit,
+            editor: None,
             target,
             inherited_dir: None,
             probed: None,

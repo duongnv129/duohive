@@ -62,23 +62,25 @@ pub(super) fn frame_box(
         width: w,
         height: h,
     };
+    panel(buf, r, title, p);
+    r
+}
+
+/// A dialog's empty frame at `r`, over whatever was there.
+pub(super) fn panel(buf: &mut Buffer, r: Rect, title: &str, p: &Palette) {
     let inside = Style::default().fg(p.fg).bg(p.bg_panel);
+    let w = usize::from(r.width);
     for y in r.y..r.bottom() {
-        put(
-            buf,
-            r.x,
-            y,
-            &" ".repeat(usize::from(w)),
-            usize::from(w),
-            inside,
-        );
+        put(buf, r.x, y, &" ".repeat(w), w, inside);
     }
     draw_box(buf, r, title, &LIGHT, fg(p.border_focus), inside);
-    r
 }
 
 /// Draws a form; returns where the terminal cursor goes (the focused text field).
 pub(super) fn draw_form(buf: &mut Buffer, area: Rect, f: &Form, p: &Palette) -> Option<Position> {
+    if let Some(e) = &f.editor {
+        return super::prompt_editor::draw(buf, area, &f.stacked, e, p);
+    }
     let rows = rows(f, p);
     let r = frame_box(buf, area, f.width, rows.len(), &f.title, p);
     let x0 = r.x + 1;
@@ -126,10 +128,10 @@ pub(super) fn draw_form(buf: &mut Buffer, area: Rect, f: &Form, p: &Palette) -> 
 
 /// Where a row goes: its first inner cell, its line and the border's column.
 #[derive(Clone, Copy)]
-struct Line {
-    x0: u16,
-    y: u16,
-    right: u16,
+pub(super) struct Line {
+    pub(super) x0: u16,
+    pub(super) y: u16,
+    pub(super) right: u16,
 }
 
 impl Line {
@@ -209,7 +211,7 @@ fn groups(f: &Form) -> Vec<Vec<usize>> {
 }
 
 /// `┊ Payments  (none)`: one level the agent's prompt stacks under, read-only.
-fn draw_stacked(
+pub(super) fn draw_stacked(
     buf: &mut Buffer,
     line: Line,
     level: &str,
