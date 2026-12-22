@@ -14,7 +14,7 @@ use super::{UiEffect, agent, agent_of, drag, menu, panes, select};
 use crate::chat;
 use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
-use crate::model::{ClickIntent, UiModel};
+use crate::model::{ClickIntent, Dialog, UiModel};
 use crate::render::{
     PaneAreas, chat_extra_limit, chat_hide_at, chat_hint_at, header_count_at, needs_you_item_at,
     needs_you_wheel, org_hit, org_wheel, pane_areas,
@@ -129,7 +129,7 @@ fn on_menu(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
 /// A left press in a dialog or the wizard: the keys the clicked button or row stands for.
 fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
     // The wheel moves the resume picker's highlight, as `↑↓` do.
-    if matches!(m.dialog, Some(crate::model::Dialog::Resume(_))) {
+    if matches!(m.dialog, Some(Dialog::Resume(_))) {
         let wheel = match ev.kind {
             MouseEventKind::ScrollUp => Some(super::Action::Up),
             MouseEventKind::ScrollDown => Some(super::Action::Down),
@@ -139,6 +139,9 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
             return super::update(m, a);
         }
     }
+    if on_editor(m, ev.kind, at) {
+        return Vec::new();
+    }
     if ev.kind != MouseEventKind::Down(MouseButton::Left) {
         return Vec::new();
     }
@@ -146,6 +149,27 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
         return Vec::new();
     };
     keys.into_iter().flat_map(|k| super::update(m, k)).collect()
+}
+
+/// The mouse in a form's prompt editor: a press in its text moves the cursor, and the wheel
+/// scrolls it wherever the pointer is. `false` leaves the event to the dialog.
+fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
+    let Some(Dialog::Form(f)) = &mut m.dialog else {
+        return false;
+    };
+    f.screen = m.screen;
+    let area = f.editor_text_area();
+    let (Some(e), Some(text)) = (f.editor.as_mut(), area) else {
+        return false;
+    };
+    let lines = usize::from(WHEEL_LINES);
+    match kind {
+        MouseEventKind::ScrollUp => e.wheel(true, lines, text),
+        MouseEventKind::ScrollDown => e.wheel(false, lines, text),
+        MouseEventKind::Down(MouseButton::Left) if text.contains(at) => e.click(at, text),
+        _ => return false,
+    }
+    true
 }
 
 /// A left press on the main screen: a header count sets the filter, the chat's top edge

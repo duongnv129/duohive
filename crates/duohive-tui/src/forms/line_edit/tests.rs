@@ -108,29 +108,6 @@ fn typing_clears_remembered_column() {
 }
 
 #[test]
-fn window_rows_scrolls_to_cursor_row() {
-    let e = LineEdit::new("a\nb\nc\nd\ne");
-    assert_eq!(
-        e.window_rows(10, 3),
-        (vec!["c".into(), "d".into(), "e".into()], (2, 1))
-    );
-    let e = edit_at("a\nb\nc\nd\ne", 0);
-    assert_eq!(
-        e.window_rows(10, 3),
-        (vec!["a".into(), "b".into(), "c".into()], (0, 0))
-    );
-}
-
-#[test]
-fn window_rows_shows_no_newline_glyph_and_fewer_rows_when_short() {
-    let e = edit_at("ab\ncd", 1);
-    assert_eq!(
-        e.window_rows(10, 4),
-        (vec!["ab".into(), "cd".into()], (0, 1))
-    );
-}
-
-#[test]
 fn row_start_and_end_stay_on_the_line() {
     let mut e = LineEdit::new("one\ntwo\nthree");
     e.place(80, 1, 1);

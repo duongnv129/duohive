@@ -190,19 +190,8 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     if matches!(m.dialog, Some(Dialog::Card(_))) {
         return crate::card_dialog::map_key(m, k);
     }
-    if matches!(m.dialog, Some(Dialog::GiveWork(_))) && k.modifiers.is_empty() {
-        // `↑↓` pick a role's agent (UI §4.5).
-        match k.code {
-            KeyCode::Up => return Some(Action::Up),
-            KeyCode::Down => return Some(Action::Down),
-            _ => {}
-        }
-    }
-    if matches!(m.dialog, Some(Dialog::Form(_) | Dialog::GiveWork(_))) {
-        if m.keymap.is_new_line(&k) {
-            return Some(Action::NewLine);
-        }
-        return form_key(k);
+    if let Some(d @ (Dialog::Form(_) | Dialog::GiveWork(_))) = &m.dialog {
+        return writing_key(m, d, k);
     }
     if matches!(&m.dialog, Some(Dialog::Settings(s)) if s.editing.is_some()) {
         return form_key(k);
@@ -253,6 +242,20 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     match &m.dialog {
         Some(d) => dialog_key(d, k),
         None => panes::pane_key(&m.keymap, m.focus.pane, &k),
+    }
+}
+
+/// Keys in a form or in Give work, whose fields take typed text.
+fn writing_key(m: &UiModel, d: &Dialog, k: KeyEvent) -> Option<Action> {
+    if m.keymap.is_new_line(&k) {
+        return Some(Action::NewLine);
+    }
+    match (d, k.code) {
+        // `↑↓` pick a role's agent (UI §4.5).
+        (Dialog::GiveWork(_), KeyCode::Up) if k.modifiers.is_empty() => Some(Action::Up),
+        (Dialog::GiveWork(_), KeyCode::Down) if k.modifiers.is_empty() => Some(Action::Down),
+        (Dialog::Form(f), _) if f.editor.is_some() => editor_key(k),
+        _ => form_key(k),
     }
 }
 
@@ -345,6 +348,22 @@ fn mapped(id: ActionId) -> Action {
         ActionId::CardEdit => Action::CardEdit,
         ActionId::CardReject => Action::CardReject,
         ActionId::NewLine => Action::NewLine,
+    }
+}
+
+/// Keys in the prompt editor: a form's, and moves by word and by screen; `tab` does nothing.
+pub(super) fn editor_key(k: KeyEvent) -> Option<Action> {
+    let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+    let alt = k.modifiers.contains(KeyModifiers::ALT);
+    match k.code {
+        KeyCode::Left if ctrl || alt => Some(Action::WordLeft),
+        KeyCode::Right if ctrl || alt => Some(Action::WordRight),
+        KeyCode::Char('b') if alt => Some(Action::WordLeft),
+        KeyCode::Char('f') if alt => Some(Action::WordRight),
+        KeyCode::PageUp => Some(Action::PageUp),
+        KeyCode::PageDown => Some(Action::PageDown),
+        KeyCode::Tab | KeyCode::BackTab => None,
+        _ => form_key(k),
     }
 }
 
@@ -654,6 +673,7 @@ pub fn paste(m: &mut UiModel, text: &str) -> Vec<UiEffect> {
     }
     match &mut m.dialog {
         Some(Dialog::Form(f)) => {
+            f.screen = m.screen;
             f.paste(text, &m.org);
             f.probe_dir(&m.org, m.dirs.probe(), &m.home);
             f.refresh_suggest(m.dirs.probe(), &m.home);
@@ -712,6 +732,7 @@ fn confirm_action(m: &mut UiModel, mut c: Box<Confirm>, a: Action) -> Vec<UiEffe
 /// A key in a form: a save sends the edit and leaves the form waiting for the engine.
 fn form_action(m: &mut UiModel, mut f: Box<Form>, a: Action) -> Vec<UiEffect> {
     f.sync_duo_state(m.view(&m.org.duo.name).status.state);
+    f.screen = m.screen;
     let out = f.handle(a, &m.org);
     match out {
         FormOutcome::Continue => {

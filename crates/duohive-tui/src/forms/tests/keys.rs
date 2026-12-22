@@ -77,11 +77,12 @@ fn tab_enter_and_alt_enter_move_and_edit() {
         f.on_cancel(),
         "shift+tab from the first field wraps to Cancel"
     );
-    // enter moves to the next field; on the last field it moves to Save.
-    f.focus_field(FieldId::Prompt);
-    press(&mut f, &org, Action::NewLine);
-    assert_eq!(text(&f, FieldId::Prompt), format!("{OWN_PROMPT}\n"));
+    // enter moves to the next field; from a prompt, which it opens, tab goes on to Save.
+    f.focus_field(FieldId::Flags);
     press(&mut f, &org, Action::DialogEnter);
+    assert!(f.focused_is(FieldId::Worktrees));
+    f.focus_field(FieldId::Prompt);
+    press(&mut f, &org, Action::Tab);
     assert!(f.on_save());
     // enter on Save saves; on Cancel cancels.
     assert!(matches!(
@@ -93,7 +94,7 @@ fn tab_enter_and_alt_enter_move_and_edit() {
         press(&mut f, &org, Action::DialogEnter),
         FormOutcome::Cancel
     );
-    // NewLine only types into prompt fields.
+    // NewLine does nothing in a one-line field.
     f.focus_field(FieldId::Flags);
     press(&mut f, &org, Action::NewLine);
     assert_eq!(text(&f, FieldId::Flags), "");
@@ -111,7 +112,9 @@ fn paste_keeps_newlines_only_in_prompts() {
     paste(&mut m, "--a\r\n--b\n");
     assert_eq!(text(form(&m), FieldId::Flags), "--a --b ");
     form_mut(&mut m).focus_field(FieldId::Prompt);
+    update(&mut m, Action::DialogEnter);
     paste(&mut m, "\r\nline 2\r\nline\t3");
+    update(&mut m, Action::Save);
     assert_eq!(
         text(form(&m), FieldId::Prompt),
         format!("{OWN_PROMPT}\nline 2\nline 3")
@@ -194,18 +197,19 @@ fn insert_that_merges_graphemes_keeps_a_valid_cursor() {
 #[test]
 fn prompt_field_merge_then_newline() {
     let mut m = model();
+    m.screen = ratatui::layout::Rect::new(0, 0, 100, 30);
     m.agents.insert(n("billing-api"), stopped());
     update(&mut m, Action::Edit);
     form_mut(&mut m).focus_field(FieldId::Prompt);
     let f = form_mut(&mut m);
     f.fields[f.focus].edit = LineEdit::default();
+    update(&mut m, Action::DialogEnter);
     paste(&mut m, "\u{200D}👩");
     update(&mut m, Action::Home);
     update(&mut m, Action::Char('👩'));
     update(&mut m, Action::NewLine);
-    let p = &form(&m).fields[form(&m).focus];
-    assert_eq!(p.edit.text(), "👩\u{200D}👩\n");
-    assert_eq!(p.edit.cursor(), 2);
+    let e = form(&m).editor.as_ref().unwrap();
+    assert_eq!(e.text_editor().text(), "👩\u{200D}👩\n");
 }
 
 #[test]
@@ -217,7 +221,7 @@ fn footer_shows_the_open_dialog_keys() {
     form_mut(&mut m).focus_field(FieldId::Prompt);
     assert_eq!(
         footer(&m),
-        " tab next field · ctrl+s save · esc cancel · alt+enter new line"
+        " enter edit prompt · tab next field · ctrl+s save · esc cancel"
     );
     update(&mut m, Action::Esc);
     update(&mut m, Action::New);

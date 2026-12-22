@@ -1,8 +1,10 @@
 //! The prompt editor (UI §4.4.3): the shared text editor as tall as the screen, with Done,
 //! Cancel and the question before changes are dropped.
 
+use duohive_core::org::Org;
 use ratatui::layout::{Position, Rect};
 
+use super::{FieldId, FieldKind, Form, FormOutcome, LineEdit, Target};
 use crate::input::Action;
 use crate::text_editor::{Shown, TextEditor};
 
@@ -142,5 +144,69 @@ impl PromptEditor {
     /// What to draw in `text`.
     pub fn shown(&self, text: Rect) -> Shown {
         self.editor.shown(text)
+    }
+}
+
+impl Form {
+    /// Keys for the prompt editor while it is open, and `enter` on the focused prompt, which
+    /// opens it; `None` leaves the key to the form.
+    pub(super) fn editor_key(&mut self, a: Action, org: &Org) -> Option<FormOutcome> {
+        let Some(text) = self.editor_text_area() else {
+            return self.open_editor(a);
+        };
+        match self.editor.as_mut()?.handle(a, text) {
+            EditorOutcome::Continue => {}
+            EditorOutcome::Cancel => self.editor = None,
+            EditorOutcome::Done(text) => {
+                self.editor = None;
+                if let Some(f) = self.field_mut(FieldId::Prompt) {
+                    f.touched |= f.edit.text() != text;
+                    f.edit = LineEdit::new(&text);
+                }
+                self.revalidate(org);
+            }
+        }
+        Some(FormOutcome::Continue)
+    }
+
+    /// Pastes into the open editor; `false` when none is open.
+    pub(super) fn editor_paste(&mut self, s: &str) -> bool {
+        let area = self.editor_text_area();
+        match (&mut self.editor, area) {
+            (Some(e), Some(text)) => {
+                e.paste(s, text);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Where the open editor's text is drawn; `None` when none is open.
+    pub fn editor_text_area(&self) -> Option<Rect> {
+        self.editor.as_ref()?;
+        Some(editor_layout(self.screen, self.stacked.len()).text)
+    }
+
+    fn open_editor(&mut self, a: Action) -> Option<FormOutcome> {
+        let f = self.fields.get(self.focus)?;
+        if a != Action::DialogEnter || f.kind != FieldKind::Prompt {
+            return None;
+        }
+        self.editor = Some(PromptEditor::new(self.editor_title(), f.edit.text()));
+        Some(FormOutcome::Continue)
+    }
+
+    /// `Own prompt · billing-api`; the field's name alone while the node has none.
+    fn editor_title(&self) -> String {
+        let what = match self.target {
+            Target::NewAgent(_) | Target::EditAgent(_) => "Own prompt",
+            Target::NewRole(_) | Target::EditRole(_) => "Role prompt",
+            Target::NewTeam | Target::EditTeam(_) => "Team prompt",
+            Target::Org { .. } => return "Org prompt".to_owned(),
+        };
+        match self.field(FieldId::Name).map(|f| f.edit.text().trim()) {
+            Some(name) if !name.is_empty() => format!("{what} · {name}"),
+            _ => what.to_owned(),
+        }
     }
 }

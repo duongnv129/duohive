@@ -4,7 +4,7 @@ use crate::format::width;
 use crate::forms::line_edit::LineEdit;
 use crate::input::Action;
 
-/// Most rows an Own prompt shows; past it the box scrolls (UI §4.4.1).
+/// Rows of a prompt its preview shows; past them it counts the rest (UI §4.4.1).
 pub const PROMPT_MAX_ROWS: usize = 4;
 
 /// Lines of the Colour row: eight names, [`COLOUR_NAMES_PER_ROW`] to a line (UI §4.4.1).
@@ -47,7 +47,7 @@ pub enum FieldKind {
     Text,
     /// One of these, cycled with ←→; the first is `inherit: <value>` where the field inherits.
     Choice(Vec<String>),
-    /// Text that keeps newlines (the new-line key).
+    /// A prompt: a read-only preview that opens the prompt editor (UI §4.4.3).
     Prompt,
     /// Digits only.
     Count,
@@ -231,8 +231,8 @@ impl Field {
     }
 
     /// Rows the field takes: one, except the Colour row, which takes [`COLOUR_ROWS`] for its
-    /// eight names, and a prompt, which grows with its text up to [`PROMPT_MAX_ROWS`]
-    /// (UI §4.4.1).
+    /// eight names, and a prompt, which shows up to [`PROMPT_MAX_ROWS`] and then a line
+    /// counting the rest (UI §4.4.1).
     pub fn height(&self) -> u16 {
         if self.id == FieldId::Colour {
             return COLOUR_ROWS;
@@ -240,8 +240,15 @@ impl Field {
         if self.kind != FieldKind::Prompt {
             return 1;
         }
+        let shown = PROMPT_MAX_ROWS + usize::from(self.prompt_rows_hidden() > 0);
         let rows = self.edit.wrap(self.prompt_cells()).len();
-        u16::try_from(rows.clamp(1, PROMPT_MAX_ROWS)).unwrap_or(1)
+        u16::try_from(rows.clamp(1, shown)).unwrap_or(1)
+    }
+
+    /// Rows of the prompt its preview leaves out.
+    pub fn prompt_rows_hidden(&self) -> usize {
+        let rows = self.edit.wrap(self.prompt_cells()).len();
+        rows.saturating_sub(PROMPT_MAX_ROWS)
     }
 
     /// Whether tab stops here.
@@ -249,11 +256,11 @@ impl Field {
         self.kind != FieldKind::ReadOnly && !self.locked
     }
 
-    /// Whether it holds editable text.
+    /// Whether it holds text typed in place (a prompt is written in its editor).
     fn is_text(&self) -> bool {
         matches!(
             self.kind,
-            FieldKind::Text | FieldKind::Prompt | FieldKind::Count | FieldKind::Dropdown
+            FieldKind::Text | FieldKind::Count | FieldKind::Dropdown
         )
     }
 
@@ -276,7 +283,6 @@ impl Field {
         let before = self.edit.text().to_owned();
         match a {
             Action::Char(c) => self.type_char(c),
-            Action::NewLine if self.kind == FieldKind::Prompt => self.edit.insert('\n'),
             Action::Backspace => self.edit.backspace(),
             Action::DeleteForward => self.edit.delete(),
             Action::Left => self.edit.left(),
@@ -288,8 +294,8 @@ impl Field {
         self.changed(&before)
     }
 
-    /// Pastes `text`: one-line fields turn line breaks and tabs into spaces, prompts keep
-    /// newlines, counts keep digits; `true` when the value changed.
+    /// Pastes `text`: one-line fields turn line breaks and tabs into spaces, counts keep
+    /// digits; `true` when the value changed.
     pub fn paste(&mut self, text: &str) -> bool {
         let unified = unify_breaks(text);
         let clean: String = match self.kind {
@@ -298,9 +304,8 @@ impl Field {
                 .map(|c| if c == '\n' || c == '\t' { ' ' } else { c })
                 .filter(|c| !c.is_control())
                 .collect(),
-            FieldKind::Prompt => clean_prompt(text),
             FieldKind::Count => unified.chars().filter(char::is_ascii_digit).collect(),
-            FieldKind::Choice(_) | FieldKind::ReadOnly => return false,
+            FieldKind::Choice(_) | FieldKind::Prompt | FieldKind::ReadOnly => return false,
         };
         let before = self.edit.text().to_owned();
         self.edit.insert_str(&clean);

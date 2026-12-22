@@ -13,7 +13,7 @@ expression: screen
 ┃    ○ pay│  Name        [ billing-api_________ ]                                        │         │
 ┃ ▾ Genera│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
 ┃  ○ squad│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃  ○ squad│  Model       [ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃  ○ squad│  Model       [ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
 ┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
 ┃         │  Worktrees   [ inherit: off ▾ ]                                              │         │
 ┃         │                                                                              │         │
@@ -31,4 +31,4 @@ expression: screen
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- tab next field · ctrl+s save · esc cancel · alt+enter new line
+ enter edit prompt · tab next field · ctrl+s save · esc cancel

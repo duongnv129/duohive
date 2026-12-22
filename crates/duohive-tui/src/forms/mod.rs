@@ -14,7 +14,6 @@ mod line_edit;
 mod move_to;
 mod org;
 mod prompt_editor;
-mod prompt_keys;
 mod resume_picker;
 mod role;
 mod settings;
@@ -31,6 +30,7 @@ use duohive_core::names::{AgentName, NameError, NodeName};
 use duohive_core::org::{Fields, Org, RoleKey};
 use duohive_core::status::AgentState;
 use duohive_core::validate::{DirProbe, DirStatus};
+use ratatui::layout::Rect;
 
 pub use chooser::{Chooser, ChooserItem, NewKind};
 pub use dropdown::{DropRow, Dropdown, EFFORT_NEEDS_MODEL, Models, VISIBLE_ROWS};
@@ -205,6 +205,8 @@ pub struct Form {
     pub purpose: FormPurpose,
     /// The prompt being edited full height (UI §4.4.3); it covers the form.
     pub editor: Option<PromptEditor>,
+    /// The screen it is drawn on, which sizes the editor; set before each event.
+    pub screen: Rect,
     pub(crate) target: Target,
     /// The directory the form inherits, when it has a Directory field.
     pub(crate) inherited_dir: Option<String>,
@@ -232,6 +234,7 @@ impl Form {
             width,
             purpose: FormPurpose::Edit,
             editor: None,
+            screen: Rect::default(),
             target,
             inherited_dir: None,
             probed: None,
@@ -323,13 +326,13 @@ impl Form {
 
     /// Applies a key. Tab order skips read-only fields and ends on Save, then Cancel.
     pub fn handle(&mut self, a: Action, org: &Org) -> FormOutcome {
+        if let Some(out) = self.editor_key(a, org) {
+            return out;
+        }
         if let Some(out) = self.dropdown_key(a, org) {
             return out;
         }
         if let Some(out) = self.dir_key(a, org) {
-            return out;
-        }
-        if let Some(out) = self.prompt_key(a) {
             return out;
         }
         match a {
@@ -442,8 +445,11 @@ impl Form {
         Some(FormOutcome::Continue)
     }
 
-    /// Pastes into the focused field.
+    /// Pastes into the prompt editor when it is open, else into the focused field.
     pub fn paste(&mut self, text: &str, org: &Org) {
+        if self.editor_paste(text) {
+            return;
+        }
         let changed = self
             .fields
             .get_mut(self.focus)

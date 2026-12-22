@@ -9,12 +9,7 @@ fn new_role_and_edit_org_follow_spec_4_4_1() {
     typed(&mut f, &org, "Frontend");
     f.focus_field(FieldId::Directory);
     typed(&mut f, &org, "~/code/web");
-    f.focus_field(FieldId::Prompt);
-    typed(
-        &mut f,
-        &org,
-        "You build React UI. Follow the design system.",
-    );
+    set_prompt(&mut f, "You build React UI. Follow the design system.");
     f.focus_field(FieldId::Name);
     let mut m = model();
     m.dialog = Some(Dialog::Form(Box::new(f)));

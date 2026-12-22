@@ -244,29 +244,6 @@ impl LineEdit {
             .collect()
     }
 
-    /// At most `rows` rows of the wrapped text, scrolled to keep the cursor's row in view,
-    /// without newline marks, and the cursor's `(row, column)` in them.
-    pub fn window_rows(&self, cells: usize, rows: usize) -> (Vec<String>, (usize, usize)) {
-        let g: Vec<&str> = self.text.graphemes(true).collect();
-        let all = self.wrap(cells);
-        let here = row_of(&all, self.cursor);
-        let top = (here + 1).saturating_sub(rows.max(1));
-        let shown = all
-            .iter()
-            .skip(top)
-            .take(rows)
-            .map(|r| {
-                g[r.clone()]
-                    .iter()
-                    .copied()
-                    .filter(|c| *c != "\n")
-                    .collect()
-            })
-            .collect();
-        let col = columns(&g[all[here].start..self.cursor]);
-        (shown, (here - top, col))
-    }
-
     /// What fits in `cells`, scrolled so the cursor's cell is in view, and the cursor's
     /// column in it. Newlines show as `↵`.
     pub fn window(&self, cells: usize) -> (String, usize) {

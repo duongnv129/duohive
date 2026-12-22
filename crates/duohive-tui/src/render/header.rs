@@ -191,13 +191,8 @@ pub(super) fn draw_footer(
                 .fields
                 .get(f.focus)
                 .is_some_and(|x| x.kind == FieldKind::Prompt);
-            // Added while a prompt field has focus.
-            let newline = if prompt {
-                format!(" · {} new line", m.new_line_label())
-            } else {
-                String::new()
-            };
-            format!(" {HINT}{newline}")
+            let open = if prompt { "enter edit prompt · " } else { "" };
+            format!(" {open}{HINT}")
         }
         (None, Some(Dialog::Chooser(_))) => format!(" {CHOOSER_HINT}"),
         // The picker draws its own hint.

@@ -103,6 +103,12 @@ fn clear(f: &mut Form, org: &Org) {
     }
 }
 
+/// Focuses the form's prompt and gives it `text`, as Done in its editor does.
+fn set_prompt(f: &mut Form, text: &str) {
+    f.focus_field(FieldId::Prompt);
+    f.fields[f.focus].edit = LineEdit::new(text);
+}
+
 fn text(f: &Form, id: FieldId) -> String {
     f.field(id).unwrap().edit.text().to_owned()
 }
