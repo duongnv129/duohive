@@ -80,6 +80,7 @@ Ask Duo ("add a frontend agent to Payments") or use `n` new, `e` edit, `m` move.
 | `enter` | type into the selected agent; start or resume it when it is stopped |
 | `s` · `z` | stop · zoom |
 | `n` · `e` · `m` | new · edit · move |
+| `shift+enter` | add a line in a prompt, a task, the chat or an agent's input (`alt+enter` in a terminal that can't tell it from `enter`) |
 | `c` | show or hide the Duo chat |
 | `w` · `,` · `o` | worktrees · settings · open `org.toml` |
 | `?` · `q` | all keys · quit (agents keep running) |

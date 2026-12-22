@@ -1,6 +1,6 @@
 # Text editor for prompts and tasks — Implementation Plan
 
-**State:** In progress
+**State:** Built
 
 **History:** Plan, 2026-12-22. Designed with the author, who chose a full editor view for prompts over a growing field and over `$EDITOR`, text that follows the window's width up to 80 columns, one editor shared with Give work (where `enter` still gives the work), and `shift+enter` as a rebindable new-line key.
 
