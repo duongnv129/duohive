@@ -509,7 +509,11 @@ fn every_action_has_a_click_path() {
         ActionId::CardEdit,
         ActionId::CardReject,
     ];
-    for a in ActionId::ALL {
+    // New line is a key of the text being typed, not something to click.
+    for a in ActionId::ALL
+        .into_iter()
+        .filter(|a| *a != ActionId::NewLine)
+    {
         assert!(
             in_menu.contains(&a) || elsewhere.contains(&a),
             "{a:?} has no click path"

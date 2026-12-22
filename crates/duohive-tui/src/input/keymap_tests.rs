@@ -2,6 +2,7 @@
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use duohive_core::command::Command;
+use duohive_core::view::{PaneInput, PaneKey};
 
 use super::{Action, UiEffect, map_key, update};
 use crate::fixtures::spec_model;
@@ -148,4 +149,62 @@ fn question_mark_ignored_in_dialogs() {
     let mut m = spec_model();
     m.dialog = Some(Dialog::Worktrees(WorktreeList::default()));
     assert_eq!(map_key(&m, key('?')), None);
+}
+
+fn enter(mods: KeyModifiers) -> KeyEvent {
+    KeyEvent::new(KeyCode::Enter, mods)
+}
+
+fn new_line_on_f2(m: &mut UiModel) {
+    let f2 = parse_binding("f2").expect("f2 is a key");
+    assert_eq!(m.keymap.rebind(ActionId::NewLine, f2), Ok(()));
+}
+
+#[test]
+fn new_line_key_maps_in_the_chat_and_give_work() {
+    let mut chat = spec_model();
+    chat.focus.pane = Pane::Chat;
+    let mut give = spec_model();
+    give.focus.pane = Pane::Org;
+    give.selected = duohive_core::org::NodeKey::Agent(duohive_core::testkit::n("pay-qa"));
+    press(&mut give, key(' '));
+    assert!(matches!(give.dialog, Some(Dialog::GiveWork(_))));
+    let f2 = KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE);
+    for (m, plain) in [(&mut chat, Action::Enter), (&mut give, Action::DialogEnter)] {
+        assert_eq!(
+            map_key(m, enter(KeyModifiers::SHIFT)),
+            Some(Action::NewLine)
+        );
+        assert_eq!(map_key(m, enter(KeyModifiers::ALT)), Some(Action::NewLine));
+        assert_eq!(map_key(m, enter(KeyModifiers::NONE)), Some(plain));
+        new_line_on_f2(m);
+        assert_eq!(map_key(m, f2), Some(Action::NewLine));
+        assert_eq!(map_key(m, enter(KeyModifiers::ALT)), Some(Action::NewLine));
+        assert_eq!(map_key(m, enter(KeyModifiers::SHIFT)), Some(plain));
+    }
+}
+
+#[test]
+fn typing_mode_sends_the_new_line_key_as_ctrl_j() {
+    let mut m = spec_model();
+    m.focus.pane = Pane::Agent;
+    m.focus.agent_mode = AgentMode::Typing;
+    let sent = |k| vec![UiEffect::Pane(PaneInput::Key(k))];
+    let ctrl_j = KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL);
+    let f2 = KeyEvent::new(KeyCode::F(2), KeyModifiers::NONE);
+    for k in [enter(KeyModifiers::SHIFT), enter(KeyModifiers::ALT), ctrl_j] {
+        assert_eq!(press(&mut m, k), sent(PaneKey::Ctrl('j')), "{k:?}");
+    }
+    assert_eq!(
+        press(&mut m, enter(KeyModifiers::NONE)),
+        sent(PaneKey::Enter)
+    );
+    new_line_on_f2(&mut m);
+    for k in [f2, ctrl_j] {
+        assert_eq!(press(&mut m, k), sent(PaneKey::Ctrl('j')), "{k:?}");
+    }
+    assert_eq!(
+        press(&mut m, enter(KeyModifiers::SHIFT)),
+        sent(PaneKey::Enter)
+    );
 }

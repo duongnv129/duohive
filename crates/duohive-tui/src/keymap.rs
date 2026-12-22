@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+mod new_line;
+
 /// The actions a key can be bound to (TD §7's `[keys]` ids).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ActionId {
@@ -44,11 +46,13 @@ pub enum ActionId {
     CardEdit,
     /// Reject a card.
     CardReject,
+    /// Add a line where text is typed.
+    NewLine,
 }
 
 impl ActionId {
     /// Every action, in the order the key map and the editor list them.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::GiveWork,
         Self::StartStop,
         Self::Resume,
@@ -67,6 +71,7 @@ impl ActionId {
         Self::CardApprove,
         Self::CardEdit,
         Self::CardReject,
+        Self::NewLine,
     ];
 
     /// The action's `settings.toml` id.
@@ -90,6 +95,7 @@ impl ActionId {
             Self::CardApprove => "card_approve",
             Self::CardEdit => "card_edit",
             Self::CardReject => "card_reject",
+            Self::NewLine => "new_line",
         }
     }
 
@@ -119,6 +125,7 @@ impl ActionId {
             Self::CardApprove => "Approve card",
             Self::CardEdit => "Edit card",
             Self::CardReject => "Reject card",
+            Self::NewLine => "New line",
         }
     }
 }
@@ -138,6 +145,8 @@ pub enum Context {
     Chat,
     /// The approval card dialog while it is open (UI §4.6).
     CardDialog,
+    /// Where text is typed: forms, Give work, the chat and an agent being typed to.
+    Text,
 }
 
 /// One key and its modifiers.
@@ -231,6 +240,9 @@ impl Binding {
                 } else {
                     a == b && !k.modifiers.contains(KeyModifiers::SHIFT)
                 }
+            }
+            (KeyCode::Enter, KeyCode::Enter) => {
+                self.mods.contains(KeyModifiers::SHIFT) == k.modifiers.contains(KeyModifiers::SHIFT)
             }
             (a, b) => a == b,
         }
@@ -346,6 +358,7 @@ fn defaults() -> BTreeMap<ActionId, Binding> {
         (ActionId::CardApprove, "y"),
         (ActionId::CardEdit, "e"),
         (ActionId::CardReject, "n"),
+        (ActionId::NewLine, "shift+enter"),
     ] {
         if let Some(b) = parse_binding(text) {
             out.insert(action, b);
@@ -379,7 +392,8 @@ impl Keymap {
                 ));
                 continue;
             };
-            let Some(binding) = parse_binding(text) else {
+            let usable = parse_binding(text).filter(|b| !b.reserved_for(action));
+            let Some(binding) = usable else {
                 notices.push(format!(
                     "ignored in settings.toml: {id} · using the default"
                 ));
@@ -449,7 +463,7 @@ impl Keymap {
 
     /// Binds `action` to `binding` unless it is reserved or already taken.
     pub fn rebind(&mut self, action: ActionId, binding: Binding) -> Result<(), RebindError> {
-        if binding.is_reserved() {
+        if binding.reserved_for(action) {
             return Err(RebindError::Reserved(binding.label()));
         }
         if let Some(other) = ActionId::ALL.into_iter().find(|other| {
@@ -512,15 +526,19 @@ pub fn contexts(action: ActionId) -> &'static [Context] {
         | ActionId::KeyMap
         | ActionId::ToggleChat => &[Context::Everywhere],
         ActionId::CardApprove | ActionId::CardEdit | ActionId::CardReject => &[Context::CardDialog],
+        ActionId::NewLine => &[Context::Text],
     }
 }
 
-/// Whether two actions can clash: same context, or either is everywhere.
+/// Whether two actions can clash: same context, or either is everywhere. Where text is typed
+/// no other action's key is read, so Text clashes only with itself.
 fn share_contexts(a: ActionId, b: ActionId) -> bool {
     contexts(a).iter().any(|x| {
-        contexts(b)
-            .iter()
-            .any(|y| x == y || *x == Context::Everywhere || *y == Context::Everywhere)
+        contexts(b).iter().any(|y| {
+            let everywhere = *x == Context::Everywhere || *y == Context::Everywhere;
+            let text = *x == Context::Text || *y == Context::Text;
+            x == y || (everywhere && !text)
+        })
     })
 }
 

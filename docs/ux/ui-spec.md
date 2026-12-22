@@ -1314,22 +1314,22 @@ the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 ```
 ┌─ Keys · ? to close ──────────────────────────────────────────────────────────────────────────────┐
 │Everywhere                       Org pane                         Agent pane                      │
-│  tab       next pane/field        ↑↓    move                       enter      start typing       │
-│  shift+tab previous pane          ←→    fold / unfold              ctrl+q     stop typing        │
-│  ?         this help              enter type to agent              z          zoom / restore     │
-│  ,         settings               space give work                  space      give work          │
-│  w         worktrees              s     start / stop               PgUp/Dn    scroll back        │
+│  tab       next pane/field        ↑↓    move                       enter       start typing      │
+│  shift+tab previous pane          ←→    fold / unfold              ctrl+q      stop typing       │
+│  ?         this help              enter type to agent              z           zoom / restore    │
+│  ,         settings               space give work                  space       give work         │
+│  w         worktrees              s     start / stop               PgUp/Dn     scroll back       │
 │  f         filter tree by stat                                                                   │
 │  esc       back one level         n     new here…                Chat (Duo)                      │
-│  q         quit (agents run on    e     edit (Duo: Edit org)       enter      send               │
+│  q         quit (agents run on    e     edit (Duo: Edit org)       enter       send              │
 │  ctrl+c    quit if not typing     m     move to…                   shift+enter new line          │
-│  ctrl+↑↓   resize chat            d     delete (stopped)           @ /        agents / commands  │
-│                                   z     zoom agent                 PgUp/Dn    scroll history     │
+│  ctrl+↑↓   resize chat            d     delete (stopped)           @ /         agents / commands │
+│                                   z     zoom agent                 PgUp/Dn     scroll history    │
 │Mouse                              v     last reply on/off                                        │
 │  click     select                 o     open org.toml            Card dialog                     │
-│  right     node menu                                               y e n      approve/edit/rejec │
-│  wheel     scroll               Needs you                          ←→↑↓ enter choose a button, p │
-│  drag      move node              ↑↓    move                       esc        close; the card st │
+│  right     node menu                                               y e n       approve/edit/reje │
+│  wheel     scroll               Needs you                          ←→↑↓ enter  choose a button,  │
+│  drag      move node              ↑↓    move                       esc         close; the card s │
 │                                   enter go to agent or card                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

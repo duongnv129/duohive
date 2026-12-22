@@ -174,6 +174,12 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
         return crate::first_run::map_key(k);
     }
     if m.typing() {
+        // Both CLIs read `ctrl+j` as a new line, whatever the terminal makes of `shift+enter`.
+        let k = if m.keymap.is_new_line(&k) {
+            KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL)
+        } else {
+            k
+        };
         return Some(agent::typing_key(k));
     }
     // The card dialog reads its own bindings first, modified ones (`ctrl+y`) included.
@@ -189,6 +195,9 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
         }
     }
     if matches!(m.dialog, Some(Dialog::Form(_) | Dialog::GiveWork(_))) {
+        if m.keymap.is_new_line(&k) {
+            return Some(Action::NewLine);
+        }
         return form_key(k);
     }
     if matches!(&m.dialog, Some(Dialog::Settings(s)) if s.editing.is_some()) {
@@ -206,6 +215,9 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
         }
         // The chat input always takes typed text (UI §5).
         if m.focus.pane == Pane::Chat {
+            if m.keymap.is_new_line(&k) {
+                return Some(Action::NewLine);
+            }
             return chat_key(k);
         }
     }
@@ -328,10 +340,11 @@ fn mapped(id: ActionId) -> Action {
         ActionId::CardApprove => Action::CardApprove,
         ActionId::CardEdit => Action::CardEdit,
         ActionId::CardReject => Action::CardReject,
+        ActionId::NewLine => Action::NewLine,
     }
 }
 
-/// Keys in a form: editing keys, `ctrl+s` saves, `alt+enter` is a newline.
+/// Keys in a form: editing keys, and `ctrl+s` saves. The new-line key is read before these.
 fn form_key(k: KeyEvent) -> Option<Action> {
     if k.modifiers.contains(KeyModifiers::CONTROL) {
         return (k.code == KeyCode::Char('s')).then_some(Action::Save);

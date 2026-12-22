@@ -101,7 +101,7 @@ fn groups(km: &Keymap) -> Vec<Group> {
             title: "Chat (Duo)",
             rows: vec![
                 pair("enter", "send"),
-                pair("alt+enter", "new line"),
+                pair(&key(km, ActionId::NewLine), "new line"),
                 pair("@ /", "agents / commands"),
                 pair("PgUp/Dn", "scroll history"),
             ],
