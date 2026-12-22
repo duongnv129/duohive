@@ -11,9 +11,12 @@ use duohive_core::validate::{DirProbe, DirStatus};
 
 use super::forms::TeamRow;
 use super::{Button, FirstRun, Step, TemplateChoice, trimmed};
-use crate::forms::LineEdit;
+use crate::forms::{EditorOutcome, LineEdit, PromptEditor};
 use crate::input::Action;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+/// Agent Squad's Role prompt, by control index.
+pub(crate) const ROLE_PROMPT: usize = 4;
 
 /// What a key did.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,11 +71,31 @@ pub fn key(w: &mut FirstRun, a: Action, dirs: &dyn DirProbe, home: &Path) -> Out
     if w.ask_quit {
         return quit_answer(w, a);
     }
+    if editor_key(w, a) {
+        return Outcome::Continue;
+    }
     match w.step {
         Step::You => you_key(w, a, dirs, home),
         Step::Template => template_key(w, a, dirs, home),
         Step::Form => form_key(w, a, dirs, home),
     }
+}
+
+/// Keys of the Role prompt's editor while it is open; `false` when it isn't.
+fn editor_key(w: &mut FirstRun, a: Action) -> bool {
+    let area = w.editor_text_area();
+    let Some(e) = w.editor.as_mut() else {
+        return false;
+    };
+    match e.handle(a, area) {
+        EditorOutcome::Continue => {}
+        EditorOutcome::Cancel => w.editor = None,
+        EditorOutcome::Done(text) => {
+            w.squad.prompt = LineEdit::new(&text);
+            w.editor = None;
+        }
+    }
+    true
 }
 
 fn quit_answer(w: &mut FirstRun, a: Action) -> Outcome {
@@ -272,10 +295,15 @@ fn create(w: &FirstRun, dirs: &dyn DirProbe, home: &Path) -> Outcome {
         .map_or(Outcome::Continue, |c| Outcome::Create(Box::new(c)))
 }
 
-/// Enter on a field: toggles a choice, adds a row, else moves on (the last field to Create).
+/// Enter on a field: toggles a choice, adds a row, opens the Role prompt's editor, else moves on (the last field to Create).
 fn enter_control(w: &mut FirstRun, _dirs: &dyn DirProbe, _home: &Path) {
     if is_toggle(w) {
         toggle(w);
+        return;
+    }
+    if w.template() == TemplateChoice::AgentSquad && w.focus == ROLE_PROMPT {
+        let title = "Role prompt · Generalist".to_owned();
+        w.editor = Some(PromptEditor::new(title, w.squad.prompt.text()));
         return;
     }
     let controls = w.controls();
@@ -335,7 +363,6 @@ fn edit_control(w: &mut FirstRun, a: Action) {
             0 => edit(&mut w.squad.size, a),
             1 => edit(&mut w.squad.directory, a),
             2 => cycle_on_arrows(w, a),
-            4 => edit(&mut w.squad.prompt, a),
             _ => {}
         },
         TemplateChoice::ProductTeam => match w.focus {
@@ -605,8 +632,13 @@ pub fn build_input(w: &FirstRun) -> Option<TemplateInput> {
     }
 }
 
-/// Pastes `text` into the focused text field.
+/// Pastes `text` into the open editor, else into the focused text field.
 pub fn paste(w: &mut FirstRun, text: &str) {
+    let area = w.editor_text_area();
+    if let Some(e) = w.editor.as_mut() {
+        e.paste(text, area);
+        return;
+    }
     let one_line: String = text
         .chars()
         .map(|c| if c == '\n' || c == '\t' { ' ' } else { c })
@@ -616,7 +648,6 @@ pub fn paste(w: &mut FirstRun, text: &str) {
         TemplateChoice::AgentSquad => match w.focus {
             0 => w.squad.size.insert_str(&one_line),
             1 => w.squad.directory.insert_str(&one_line),
-            4 => w.squad.prompt.insert_str(&one_line),
             _ => {}
         },
         TemplateChoice::ProductTeam => match w.focus {

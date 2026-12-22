@@ -11,7 +11,7 @@ use ratatui::style::{Color, Style};
 
 use super::form::{draw_rows_popup, suggest_popup};
 use super::{LIGHT, RenderCtx, draw_box, fg, put};
-use crate::first_run::{FirstRun, Step, TemplateChoice, errors, form_error, trimmed};
+use crate::first_run::{FirstRun, ROLE_PROMPT, Step, TemplateChoice, errors, form_error, trimmed};
 use crate::format::width;
 use crate::forms::LineEdit;
 use crate::input::Action;
@@ -23,6 +23,9 @@ const MARGIN: u16 = 4;
 const FOCUS: &str = "▌";
 const LABEL_W: u16 = 14;
 const INNER: usize = 28;
+const INNER_CELLS: u16 = 28;
+/// Where a labelled field's box starts.
+const BOX_DX: u16 = 2 + LABEL_W;
 /// Engineering Org rows: the name box, the repo box and the status after them.
 const ENG_NAME: usize = 18;
 const ENG_REPO: usize = 24;
@@ -38,6 +41,9 @@ pub(super) fn draw(buf: &mut Buffer, area: Rect, m: &UiModel, ctx: &RenderCtx) -
     if w.blocked() {
         blocked(buf, area, p);
         return None;
+    }
+    if let Some(e) = &w.editor {
+        return super::prompt_editor::draw(buf, area, &[], e, p);
     }
     let rows = row_count(w);
     let r = frame(buf, area, rows, &title(w), p);
@@ -366,14 +372,26 @@ fn squad(
         errs.get(&3),
     );
     line.down();
-    cursor.or(field(
-        line,
-        "Role prompt",
-        &w.squad.prompt,
-        w.focus == 4,
-        p,
-        None,
-    ))
+    role_prompt(line, w, p);
+    cursor
+}
+
+/// The Role prompt's row: its start, read-only; a click on it opens the editor, as `enter`
+/// does.
+fn role_prompt(line: &mut Line, w: &FirstRun, p: &Palette) {
+    field(line, "Role prompt", &w.squad.prompt, false, p, None);
+    if w.focus == ROLE_PROMPT {
+        let border = fg(p.border_focus);
+        line.put(0, FOCUS, border);
+        line.put(BOX_DX, "[", border);
+        line.put(BOX_DX + 1 + INNER_CELLS, "]", border);
+    }
+    let stops = w.controls() + w.buttons().len();
+    let tabs = (ROLE_PROMPT + stops - w.focus % stops) % stops;
+    let mut keys = vec![Action::Tab; tabs];
+    keys.push(Action::DialogEnter);
+    let row = " ".repeat(usize::from(LABEL_W) + INNER + 2);
+    line.record(2, &row, keys);
 }
 
 fn product(

@@ -14,6 +14,7 @@ use super::{UiEffect, agent, agent_of, drag, menu, panes, select};
 use crate::chat;
 use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
+use crate::forms::PromptEditor;
 use crate::model::{ClickIntent, Dialog, UiModel};
 use crate::render::{
     PaneAreas, chat_extra_limit, chat_hide_at, chat_hint_at, header_count_at, needs_you_item_at,
@@ -24,7 +25,8 @@ use crate::render::{
 pub(crate) const WHEEL_LINES: u16 = 3;
 
 /// What a mouse event does. Nothing outside the screen or on one too small for the panes;
-/// in a dialog or the first-run wizard only a left press, which does what its key does.
+/// in a dialog or the first-run wizard a left press, which does what its key does, and in a
+/// text editor the wheel too.
 pub(crate) fn on_mouse(m: &mut UiModel, ev: MouseEvent) -> Vec<UiEffect> {
     let at = Position::new(ev.column, ev.row);
     if !m.screen.contains(at) {
@@ -151,9 +153,8 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
     keys.into_iter().flat_map(|k| super::update(m, k)).collect()
 }
 
-/// The mouse in a form's prompt editor or Give work's task: a press in the text moves the
-/// cursor, and the wheel scrolls it wherever the pointer is. `false` leaves the event to the
-/// dialog.
+/// The mouse in a prompt editor or Give work's task: a press in the text moves the cursor,
+/// and the wheel scrolls it wherever the pointer is. `false` leaves the event to the dialog.
 fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
     let lines = usize::from(WHEEL_LINES);
     let wheel = match kind {
@@ -162,29 +163,42 @@ fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
         MouseEventKind::Down(MouseButton::Left) => None,
         _ => return false,
     };
-    match &mut m.dialog {
-        Some(Dialog::GiveWork(g)) => {
-            g.screen = m.screen;
-            match wheel {
-                Some(up) => g.wheel(up, lines),
-                None => return g.click(at),
+    if let Some(Dialog::GiveWork(g)) = &mut m.dialog {
+        g.screen = m.screen;
+        return match wheel {
+            Some(up) => {
+                g.wheel(up, lines);
+                true
             }
-        }
-        Some(Dialog::Form(f)) => {
-            f.screen = m.screen;
-            let area = f.editor_text_area();
-            let (Some(e), Some(text)) = (f.editor.as_mut(), area) else {
-                return false;
-            };
-            match wheel {
-                Some(up) => e.wheel(up, lines, text),
-                None if text.contains(at) => e.click(at, text),
-                None => return false,
-            }
-        }
-        _ => return false,
+            None => g.click(at),
+        };
+    }
+    let Some((e, text)) = open_editor(m) else {
+        return false;
+    };
+    match wheel {
+        Some(up) => e.wheel(up, lines, text),
+        None if text.contains(at) => e.click(at, text),
+        None => return false,
     }
     true
+}
+
+/// The open prompt editor, a form's or the first-run wizard's, and where its text is drawn.
+fn open_editor(m: &mut UiModel) -> Option<(&mut PromptEditor, Rect)> {
+    match (&mut m.dialog, &mut m.wizard) {
+        (Some(Dialog::Form(f)), _) => {
+            f.screen = m.screen;
+            let text = f.editor_text_area()?;
+            Some((f.editor.as_mut()?, text))
+        }
+        (None, Some(w)) => {
+            w.screen = m.screen;
+            let text = w.editor_text_area();
+            Some((w.editor.as_mut()?, text))
+        }
+        _ => None,
+    }
 }
 
 /// A left press on the main screen: a header count sets the filter, the chat's top edge

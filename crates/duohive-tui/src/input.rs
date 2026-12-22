@@ -17,6 +17,7 @@ pub use select::TextSel;
 pub(crate) use select::{paint as paint_selection, text as selected_text};
 
 use crate::chat::{chat_action, chat_key};
+use crate::first_run::FirstRun;
 use crate::focus::Pane;
 use crate::format::{age_of, format_age, status_word};
 use crate::forms::{Chooser, Form, FormOutcome, FormPurpose};
@@ -174,8 +175,10 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     }
     // The wizard owns every key while it is up, so its fields can type `q` (UI §4.3);
     // a confirmation over it takes its own keys first.
-    if m.wizard.is_some() && !matches!(m.dialog, Some(Dialog::Confirm(_))) {
-        return crate::first_run::map_key(k);
+    if let Some(w) = &m.wizard
+        && !matches!(m.dialog, Some(Dialog::Confirm(_)))
+    {
+        return wizard_key(m, w, k);
     }
     if m.typing() {
         // Both CLIs read `ctrl+j` as a new line, whatever the terminal makes of `shift+enter`.
@@ -243,6 +246,17 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
         Some(d) => dialog_key(d, k),
         None => panes::pane_key(&m.keymap, m.focus.pane, &k),
     }
+}
+
+/// Keys in the first-run wizard, or in its Role prompt's editor.
+fn wizard_key(m: &UiModel, w: &FirstRun, k: KeyEvent) -> Option<Action> {
+    if w.editor.is_none() {
+        return crate::first_run::map_key(k);
+    }
+    if m.keymap.is_new_line(&k) {
+        return Some(Action::NewLine);
+    }
+    editor_key(k)
 }
 
 /// Keys in a form or in Give work, whose fields take typed text.
@@ -488,6 +502,7 @@ fn counted(m: &UiModel, a: &Action) -> Option<Feature> {
 /// in replace mode a confirmation asks first (UI §4.8).
 fn wizard_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
     let Some(outcome) = m.wizard.as_mut().map(|w| {
+        w.screen = m.screen;
         let outcome = crate::first_run::key(w, a, m.dirs.probe(), &m.home);
         (outcome, w.replace, w.template().name())
     }) else {
@@ -662,6 +677,7 @@ fn org_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
 /// focused field, or to the focused chat input; elsewhere it is dropped.
 pub fn paste(m: &mut UiModel, text: &str) -> Vec<UiEffect> {
     if let Some(w) = m.wizard.as_mut() {
+        w.screen = m.screen;
         crate::first_run::paste(w, text);
         crate::first_run::refresh_suggest(w, m.dirs.probe(), &m.home);
         return Vec::new();

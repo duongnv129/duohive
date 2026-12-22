@@ -4,6 +4,8 @@ pub mod forms;
 mod steps;
 
 #[cfg(test)]
+mod prompt_tests;
+#[cfg(test)]
 mod tests;
 
 use duohive_core::adapter::CliPresence;
@@ -11,9 +13,11 @@ use duohive_core::cli_kind::CliKind;
 use duohive_core::command::Command;
 
 use crate::dir_suggest::DirSuggest;
-use crate::forms::LineEdit;
+use crate::forms::{LineEdit, PromptEditor, editor_layout};
+use ratatui::layout::Rect;
 
 pub use forms::{EngineeringForm, ProductForm, SquadForm, TeamRow};
+pub(crate) use steps::ROLE_PROMPT;
 pub use steps::{Outcome, build_input, errors, form_error, key, map_key, paste, refresh_suggest};
 
 /// Which step the wizard shows.
@@ -116,6 +120,10 @@ pub struct FirstRun {
     pub replace: bool,
     /// The folder popup of the focused directory box (UI §4.4.1).
     pub suggest: DirSuggest,
+    /// The Role prompt's editor, while it is open (UI §4.4.3).
+    pub editor: Option<PromptEditor>,
+    /// The screen the wizard is drawn on; set before each event.
+    pub screen: Rect,
 }
 
 impl FirstRun {
@@ -137,6 +145,8 @@ impl FirstRun {
             inventory,
             replace: false,
             suggest: DirSuggest::default(),
+            editor: None,
+            screen: Rect::default(),
         }
     }
 
@@ -146,6 +156,11 @@ impl FirstRun {
         w.replace = true;
         w.step = Step::Template;
         w
+    }
+
+    /// Where the open editor's text is drawn.
+    pub fn editor_text_area(&self) -> Rect {
+        editor_layout(self.screen, 0).text
     }
 
     /// The highlighted template.
