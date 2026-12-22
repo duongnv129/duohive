@@ -35,6 +35,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
+pub(crate) use give_work::task_area;
 pub(crate) use hits::keys_at;
 pub use screens::{BlockingScreen, render_blocking};
 pub(crate) use worktrees::files_changed;

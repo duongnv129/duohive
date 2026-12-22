@@ -51,19 +51,24 @@ pub(super) fn frame_box(
     title: &str,
     p: &Palette,
 ) -> Rect {
+    let r = centred(area, w, rows);
+    panel(buf, r, title, p);
+    r
+}
+
+/// Where a box this wide with `rows` rows inside goes on `area`.
+pub(super) fn centred(area: Rect, w: u16, rows: usize) -> Rect {
     let w = w.min(area.width.saturating_sub(MARGIN));
     let h = u16::try_from(rows)
         .unwrap_or(u16::MAX)
         .saturating_add(2)
         .min(area.height);
-    let r = Rect {
+    Rect {
         x: area.x + (area.width - w) / 2,
         y: area.y + (area.height - h) / 2,
         width: w,
         height: h,
-    };
-    panel(buf, r, title, p);
-    r
+    }
 }
 
 /// A dialog's empty frame at `r`, over whatever was there.

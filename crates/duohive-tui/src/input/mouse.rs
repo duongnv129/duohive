@@ -151,22 +151,37 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
     keys.into_iter().flat_map(|k| super::update(m, k)).collect()
 }
 
-/// The mouse in a form's prompt editor: a press in its text moves the cursor, and the wheel
-/// scrolls it wherever the pointer is. `false` leaves the event to the dialog.
+/// The mouse in a form's prompt editor or Give work's task: a press in the text moves the
+/// cursor, and the wheel scrolls it wherever the pointer is. `false` leaves the event to the
+/// dialog.
 fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
-    let Some(Dialog::Form(f)) = &mut m.dialog else {
-        return false;
-    };
-    f.screen = m.screen;
-    let area = f.editor_text_area();
-    let (Some(e), Some(text)) = (f.editor.as_mut(), area) else {
-        return false;
-    };
     let lines = usize::from(WHEEL_LINES);
-    match kind {
-        MouseEventKind::ScrollUp => e.wheel(true, lines, text),
-        MouseEventKind::ScrollDown => e.wheel(false, lines, text),
-        MouseEventKind::Down(MouseButton::Left) if text.contains(at) => e.click(at, text),
+    let wheel = match kind {
+        MouseEventKind::ScrollUp => Some(true),
+        MouseEventKind::ScrollDown => Some(false),
+        MouseEventKind::Down(MouseButton::Left) => None,
+        _ => return false,
+    };
+    match &mut m.dialog {
+        Some(Dialog::GiveWork(g)) => {
+            g.screen = m.screen;
+            match wheel {
+                Some(up) => g.wheel(up, lines),
+                None => return g.click(at),
+            }
+        }
+        Some(Dialog::Form(f)) => {
+            f.screen = m.screen;
+            let area = f.editor_text_area();
+            let (Some(e), Some(text)) = (f.editor.as_mut(), area) else {
+                return false;
+            };
+            match wheel {
+                Some(up) => e.wheel(up, lines, text),
+                None if text.contains(at) => e.click(at, text),
+                None => return false,
+            }
+        }
         _ => return false,
     }
     true

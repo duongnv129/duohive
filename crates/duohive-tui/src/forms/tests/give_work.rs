@@ -11,6 +11,8 @@ use duohive_core::event::{Event, RoleOutcome};
 use duohive_core::tool::Given;
 use duohive_core::worktree::{RunIn, TaskId};
 
+mod task_editor;
+
 fn key(m: &mut UiModel, k: KeyEvent) -> Vec<UiEffect> {
     match map_key(m, k) {
         Some(a) => update(m, a),
@@ -591,14 +593,16 @@ fn role_pick_cycles_free_agents() {
         "{text}"
     );
     assert!(text.contains("Goes to   squad-3 (finished 10m)"), "{text}");
-    assert!(text.contains("↑↓ pick another"), "{text}");
+    assert!(text.contains("tab to pick another"), "{text}");
+    key(&mut m, plain(KeyCode::Tab));
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(picked(&m), n("squad-2"));
-    assert!(screen_text(&m).contains("Goes to   squad-2 (idle 5m)"));
+    assert!(screen_text(&m).contains("Goes to  ▌squad-2 (idle 5m)"));
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(picked(&m), n("squad-3"));
     key(&mut m, plain(KeyCode::Up));
     assert_eq!(picked(&m), n("squad-2"));
+    key(&mut m, plain(KeyCode::BackTab));
     type_text(&mut m, "Fix it");
     assert_eq!(
         key(&mut m, plain(KeyCode::Enter)),
@@ -637,7 +641,9 @@ fn role_run_row_follows_pick() {
         "{text}"
     );
     assert!(!text.contains("new worktree"), "{text}");
-    // A stopped pick: the radios, preset from its own default.
+    // A stopped pick in Goes to: the radios, preset from its own default.
+    key(&mut m, plain(KeyCode::Tab));
+    assert_eq!(dialog(&m).focus, GiveFocus::Pick);
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(picked(&m), n("squad-2"));
     assert_eq!(dialog(&m).run, RunIn::NewWorktree);
@@ -645,17 +651,20 @@ fn role_run_row_follows_pick() {
     assert!(text.contains("(•) new worktree"), "{text}");
     assert!(text.contains("agent default: worktree"), "{text}");
     assert!(!text.contains("next turn"), "{text}");
-    // tab reaches Goes to, then Run; space picks the directory.
-    key(&mut m, plain(KeyCode::Tab));
-    assert_eq!(dialog(&m).focus, GiveFocus::Pick);
+    // tab reaches Run; space picks the directory.
     key(&mut m, plain(KeyCode::Tab));
     assert_eq!(dialog(&m).focus, GiveFocus::Run);
     space(&mut m);
     assert_eq!(dialog(&m).run, RunIn::Directory);
     // Back to the finished pick: Run is no longer a stop.
     key(&mut m, plain(KeyCode::Up));
+    assert_eq!(picked(&m), n("squad-2"), "arrows do nothing in Run");
+    key(&mut m, plain(KeyCode::BackTab));
+    key(&mut m, plain(KeyCode::Up));
     assert_eq!(picked(&m), n("squad-1"));
-    assert_ne!(dialog(&m).focus, GiveFocus::Run);
+    key(&mut m, plain(KeyCode::Tab));
+    assert_eq!(dialog(&m).focus, GiveFocus::Task);
+    key(&mut m, plain(KeyCode::Tab));
     // And to the stopped one again: preset afresh.
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(dialog(&m).run, RunIn::NewWorktree);

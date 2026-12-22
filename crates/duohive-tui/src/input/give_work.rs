@@ -19,7 +19,8 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
         NodeKey::Agent(a) if m.org.is_duo(a) => AGENT_OR_ROLE,
         NodeKey::Team(_) => AGENT_OR_ROLE,
         NodeKey::Role(r) => {
-            if let Some(g) = role_dialog(m, r, "") {
+            if let Some(mut g) = role_dialog(m, r, "") {
+                g.screen = m.screen;
                 m.dialog = Some(Dialog::GiveWork(Box::new(g)));
             }
             return Vec::new();
@@ -35,6 +36,7 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
             let (task, run) = later.unwrap_or_default();
             let mut g = GiveWork::new(&m.org, a, m.view(a), &task, m.dirs.probe(), &m.home);
             g.set_run(run);
+            g.screen = m.screen;
             m.dialog = Some(Dialog::GiveWork(Box::new(g)));
             return Vec::new();
         }
@@ -45,6 +47,7 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
 
 /// A key in the open dialog: `enter` sends, `esc` closes.
 pub(super) fn action(m: &mut UiModel, mut g: Box<GiveWork>, a: Action) -> Vec<UiEffect> {
+    g.screen = m.screen;
     match g.handle(a) {
         GiveOutcome::Continue => {
             m.dialog = Some(Dialog::GiveWork(g));

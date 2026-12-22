@@ -251,9 +251,9 @@ fn writing_key(m: &UiModel, d: &Dialog, k: KeyEvent) -> Option<Action> {
         return Some(Action::NewLine);
     }
     match (d, k.code) {
-        // `↑↓` pick a role's agent (UI §4.5).
-        (Dialog::GiveWork(_), KeyCode::Up) if k.modifiers.is_empty() => Some(Action::Up),
-        (Dialog::GiveWork(_), KeyCode::Down) if k.modifiers.is_empty() => Some(Action::Down),
+        // `tab` moves between the rows of Give work; the rest is the task's (UI §4.5).
+        (Dialog::GiveWork(_), KeyCode::Tab | KeyCode::BackTab) => form_key(k),
+        (Dialog::GiveWork(_), _) => editor_key(k),
         (Dialog::Form(f), _) if f.editor.is_some() => editor_key(k),
         _ => form_key(k),
     }
@@ -678,7 +678,10 @@ pub fn paste(m: &mut UiModel, text: &str) -> Vec<UiEffect> {
             f.probe_dir(&m.org, m.dirs.probe(), &m.home);
             f.refresh_suggest(m.dirs.probe(), &m.home);
         }
-        Some(Dialog::GiveWork(g)) => g.paste(text),
+        Some(Dialog::GiveWork(g)) => {
+            g.screen = m.screen;
+            g.paste(text);
+        }
         None if m.focus.pane == Pane::Chat => {
             m.chat_input.insert_str(text);
             crate::chat::refresh_suggest(m);

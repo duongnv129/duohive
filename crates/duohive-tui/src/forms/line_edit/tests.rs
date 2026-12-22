@@ -162,3 +162,35 @@ fn rows_from_gives_the_window_asked_for() {
     assert_eq!(e.rows_from(80, 1, 2), ["b", "c"]);
     assert!(e.rows_from(80, 9, 2).is_empty());
 }
+
+#[test]
+fn wrap_breaks_a_long_word_after_a_short_one() {
+    assert_eq!(
+        LineEdit::new("ab cdefghijk").rows_from(4, 0, 9),
+        ["ab ", "cdef", "ghij", "k"]
+    );
+}
+
+#[test]
+fn cursor_at_follows_a_wrapped_word() {
+    // The first letter of the wrapped word, the second, and the space it broke at.
+    assert_eq!(edit_at("aaa bbbb", 4).cursor_at(6), (1, 0));
+    assert_eq!(edit_at("aaa bbbb", 5).cursor_at(6), (1, 1));
+    assert_eq!(edit_at("aaa bbbb", 3).cursor_at(6), (0, 3));
+}
+
+#[test]
+fn cursor_at_on_a_newline_ends_its_row() {
+    assert_eq!(edit_at("ab\ncd", 2).cursor_at(8), (0, 2));
+    assert_eq!(edit_at("ab\ncd", 3).cursor_at(8), (1, 0));
+}
+
+#[test]
+fn cursor_never_leaves_the_box() {
+    // After a full row, and on spaces past the edge.
+    for (text, at) in [("abcd", 4), ("abcd  e", 5), ("abcd   ", 7)] {
+        let e = edit_at(text, at);
+        let (row, col) = e.cursor_at(4);
+        assert!(col <= 4 && row < e.wrap(4).len(), "{text:?} {row} {col}");
+    }
+}

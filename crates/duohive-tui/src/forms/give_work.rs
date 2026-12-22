@@ -15,8 +15,11 @@ use duohive_core::time::Millis;
 use duohive_core::validate::{DirProbe, DirStatus};
 use duohive_core::worktree::{RunIn, TaskId};
 
-use super::LineEdit;
+use ratatui::layout::{Position, Rect};
+
 use crate::input::Action;
+use crate::render::task_area;
+use crate::text_editor::TextEditor;
 
 /// A role with no free agent's (UI §4.5).
 const HINT_PROPOSE: &str = "enter propose one · esc";
@@ -157,7 +160,9 @@ pub struct GiveWork {
     /// What the state allows.
     pub variant: Variant,
     /// The task.
-    pub task: LineEdit,
+    pub task: TextEditor,
+    /// The screen the dialog is drawn on; set before each event.
+    pub screen: Rect,
     /// Where a fresh session runs.
     pub run: RunIn,
     /// What has the keys.
@@ -239,7 +244,8 @@ impl GiveWork {
             state: t.state,
             since: t.since,
             variant,
-            task: LineEdit::new(task),
+            task: TextEditor::new(task),
+            screen: Rect::default(),
             run: t.preset(),
             focus: GiveFocus::Task,
             dir: t.dir.clone(),
@@ -301,6 +307,7 @@ impl GiveWork {
             fresh.set_run(Some(self.run));
         }
         fresh.task = std::mem::take(&mut self.task);
+        fresh.screen = self.screen;
         fresh.note = self.note.take();
         fresh.sent = self.sent;
         fresh.focus = self.focus;
@@ -369,11 +376,12 @@ impl GiveWork {
             Action::DialogEnter => return self.give(),
             Action::Tab => self.step_focus(true),
             Action::BackTab => self.step_focus(false),
-            // `↑↓` pick another free agent, wherever the focus is (UI §4.5).
-            Action::Up | Action::Down => self.step_pick(a == Action::Down),
             _ => match self.focus {
                 GiveFocus::Task => self.task_key(a),
                 GiveFocus::Run => self.run_key(a),
+                GiveFocus::Pick if matches!(a, Action::Up | Action::Down) => {
+                    self.step_pick(a == Action::Down);
+                }
                 GiveFocus::Pick | GiveFocus::SendAsMessage => {}
             },
         }
@@ -383,8 +391,25 @@ impl GiveWork {
     /// Pastes into the task box.
     pub fn paste(&mut self, text: &str) {
         if self.focus == GiveFocus::Task {
-            self.task.insert_str(text);
+            self.task.paste(text, task_area(self.screen, self));
         }
+    }
+
+    /// A press in the task focuses it and moves the cursor there; `false` anywhere else.
+    pub fn click(&mut self, at: Position) -> bool {
+        let area = task_area(self.screen, self);
+        if !area.contains(at) {
+            return false;
+        }
+        self.focus = GiveFocus::Task;
+        self.task.click(at, area);
+        true
+    }
+
+    /// Scrolls the task.
+    pub fn wheel(&mut self, up: bool, lines: usize) {
+        let area = task_area(self.screen, self);
+        self.task.wheel(up, lines, area);
     }
 
     fn give(&mut self) -> GiveOutcome {
@@ -503,20 +528,14 @@ impl GiveWork {
         self.worktree_blocked = t.worktree_blocked;
     }
 
+    /// A key in the task; changing it drops the note about the last try.
     fn task_key(&mut self, a: Action) {
-        let t = &mut self.task;
-        match a {
-            Action::Char(c) => t.insert(c),
-            Action::NewLine => t.insert('\n'),
-            Action::Left => t.left(),
-            Action::Right => t.right(),
-            Action::Home => t.home(),
-            Action::End => t.end(),
-            Action::Backspace => t.backspace(),
-            Action::DeleteForward => t.delete(),
-            _ => return,
+        let area = task_area(self.screen, self);
+        let was = self.task.text().to_owned();
+        self.task.handle(a, area);
+        if self.task.text() != was {
+            self.note = None;
         }
-        self.note = None;
     }
 
     /// `space`, `←` and `→` switch the choice; `new worktree` only where there is a repo.

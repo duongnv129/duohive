@@ -3,9 +3,9 @@
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
-use unicode_segmentation::UnicodeSegmentation;
 
-use super::form::frame_box;
+use super::form::{centred, panel};
+use super::prompt_editor::draw_text;
 use super::{fg, put};
 use crate::format::{format_age, width, wrap_words};
 use crate::forms::{GiveFocus, GiveWork, Variant};
@@ -21,104 +21,61 @@ const PAD: u16 = 1;
 const LABEL: u16 = 6;
 /// A role's label column: `Goes to  ` (UI §4.5).
 const ROLE_LABEL: u16 = 9;
+/// `[ ` and ` ]` around the task.
+const BRACKETS: u16 = 4;
 const GOES_TO: &str = "Goes to";
+/// In `Goes to`, and outside it.
 const PICK_HINT: &str = "↑↓ pick another";
-/// Cells after `↑↓ pick another`, as in the role mock-up.
-const PICK_RIGHT: u16 = 17;
+const PICK_TAB_HINT: &str = "tab to pick another";
+/// Cells from where either starts to the border, as in the role mock-up.
+const PICK_RIGHT: u16 = 32;
 const NO_FREE: &str = "No free agent · enter proposes one";
 const CARD_HOLDS: &str = "(the approval card holds the task)";
 const GIVE_DISABLED: &str = "[ Give work ] (disabled)";
 const SEND_AS_MESSAGE: &str = "[ Send as message instead ]";
 const GAP: &str = "   ";
-/// The task box shows this many rows and scrolls past them.
-const MAX_TASK_ROWS: usize = 4;
 const FOCUS: &str = "▌";
 /// Cells after the hint, as in the mock-ups.
 const HINT_RIGHT: u16 = 6;
 
-/// The task wrapped at word boundaries to `cells` columns, and the cursor's `(row, column)`
-/// in it. A word longer than a row is broken only as a last resort; spaces past the edge
-/// hang there and are not drawn.
-pub(super) fn wrap_task(text: &str, cursor: usize, cells: usize) -> (Vec<String>, (usize, usize)) {
-    let gs: Vec<&str> = text.graphemes(true).collect();
-    // `(start, end)` grapheme ranges, one per row; newlines belong to no row.
-    let mut ranges = Vec::new();
-    let mut line_start = 0;
-    for (i, g) in gs.iter().enumerate() {
-        if is_newline(g) {
-            ranges.extend(wrap_line(&gs, line_start, i, cells));
-            line_start = i + 1;
-        }
-    }
-    ranges.extend(wrap_line(&gs, line_start, gs.len(), cells));
-    let cols = |start: usize, end: usize| gs[start..end].iter().map(|g| width(g)).sum::<usize>();
-    // The row holding the cursor: the next row at a soft break, the row a newline ends.
-    let row = ranges
-        .iter()
-        .position(|&(s, e)| (s..e).contains(&cursor))
-        .or_else(|| ranges.iter().position(|&(_, e)| e == cursor))
-        .unwrap_or(ranges.len() - 1);
-    let (start, _) = ranges[row];
-    let mut at = (row, cols(start, cursor.min(gs.len())).min(cells));
-    let mut rows: Vec<String> = ranges
-        .iter()
-        .map(|&(s, e)| {
-            let mut used = 0;
-            gs[s..e]
-                .iter()
-                .take_while(|g| {
-                    used += width(g);
-                    used <= cells
-                })
-                .copied()
-                .collect()
-        })
-        .collect();
-    if cursor >= gs.len() && at.1 >= cells {
-        rows.push(String::new());
-        at = (rows.len() - 1, 0);
-    }
-    (rows, at)
+/// Where the dialog goes on a screen, and what is under its task box.
+struct Layout {
+    frame: Rect,
+    /// The task's cells.
+    text: Rect,
+    body: Vec<Body>,
 }
 
-fn is_newline(g: &str) -> bool {
-    g == "\n" || g == "\r\n"
+/// The dialog's place on `screen`: the task box is as tall as its text, up to what the rows
+/// under it leave of the screen (UI §4.5).
+fn layout(screen: Rect, g: &GiveWork, now: Millis) -> Layout {
+    let label = label_cells(g);
+    let inside = WIDTH
+        .min(screen.width.saturating_sub(4))
+        .saturating_sub(2 * (1 + PAD) + label);
+    let cells = inside.saturating_sub(BRACKETS);
+    let body = body_rows(g, usize::from(inside), now);
+    let under = body.len() + usize::from(g.note.is_some()) + usize::from(has_hint_row(g));
+    let room = usize::from(screen.height).saturating_sub(2 + under);
+    let rows = g.task.total_rows(usize::from(cells)).min(room).max(1);
+    let frame = centred(screen, WIDTH, rows + under);
+    let text = Rect {
+        x: frame.x + 1 + PAD + label + BRACKETS / 2,
+        y: frame.y + 1,
+        width: cells,
+        height: u16::try_from(rows).unwrap_or(u16::MAX),
+    };
+    Layout { frame, text, body }
 }
 
-/// The rows of the line `gs[start..end]` (no newlines in it), greedily by word.
-fn wrap_line(gs: &[&str], start: usize, end: usize, cells: usize) -> Vec<(usize, usize)> {
-    let is_space = |i: usize| gs[i].chars().all(char::is_whitespace);
-    let mut out = Vec::new();
-    let (mut row, mut col, mut i) = (start, 0, start);
-    while i < end {
-        let word_end = (i..end).find(|&j| is_space(j)).unwrap_or(end);
-        let spaces_end = (word_end..end).find(|&j| !is_space(j)).unwrap_or(end);
-        let word: usize = gs[i..word_end].iter().map(|g| width(g)).sum();
-        if col > 0 && col + word > cells {
-            out.push((row, i));
-            (row, col) = (i, 0);
-        }
-        if word > cells {
-            // The last resort: a word wider than a row is broken where the row ends.
-            for (j, g) in gs.iter().enumerate().take(word_end).skip(i) {
-                let w = width(g);
-                if col > 0 && col + w > cells {
-                    out.push((row, j));
-                    (row, col) = (j, 0);
-                }
-                col += w;
-            }
-        } else {
-            col += word;
-        }
-        col += gs[word_end..spaces_end]
-            .iter()
-            .map(|g| width(g))
-            .sum::<usize>();
-        i = spaces_end;
-    }
-    out.push((row, end));
-    out
+/// The cells the task is drawn in, for its keys and the mouse.
+pub(crate) fn task_area(screen: Rect, g: &GiveWork) -> Rect {
+    layout(screen, g, g.since).text
+}
+
+/// The busy variant ends on its buttons, as UI §4.5's mock; the footer has its keys.
+fn has_hint_row(g: &GiveWork) -> bool {
+    g.variant != Variant::Busy
 }
 
 /// Draws the dialog and its `hint` centred over `area`; returns where the terminal cursor goes.
@@ -129,45 +86,30 @@ pub(super) fn draw(
     now: Millis,
     p: &Palette,
 ) -> Option<Position> {
-    let label = label_cells(g);
-    let w = WIDTH.min(area.width.saturating_sub(4));
-    let text_w = usize::from(w.saturating_sub(2 * (1 + PAD) + label + 4));
-    if text_w == 0 {
+    let Layout { frame, text, body } = layout(area, g, now);
+    if text.width == 0 {
         return None;
     }
-    let (rows, (crow, ccol)) = wrap_task(g.task.text(), g.task.cursor(), text_w);
-    let first = (crow + 1).saturating_sub(MAX_TASK_ROWS);
-    let shown: Vec<&String> = rows.iter().skip(first).take(MAX_TASK_ROWS).collect();
-    let body = body_rows(g, usize::from(w.saturating_sub(2 * (1 + PAD) + label)), now);
-    let note = usize::from(g.note.is_some());
-    // The busy variant ends on its buttons, as UI §4.5's mock; the footer has its keys.
-    let hint_row = usize::from(g.variant != Variant::Busy);
-    let inner = shown.len() + note + body.len() + hint_row;
-    let r = frame_box(buf, area, w, inner, &g.title(), p);
-    let x0 = r.x + 1 + PAD;
-    let right = r.right().saturating_sub(1);
+    panel(buf, frame, &g.title(), p);
+    let x0 = frame.x + 1 + PAD;
+    let right = frame.right().saturating_sub(1);
     let at = |x: u16, y: u16, s: &str, st: Style, buf: &mut Buffer| {
         put(buf, x, y, s, usize::from(right.saturating_sub(x)), st)
     };
     let task_focus = g.focus == GiveFocus::Task;
-    let task_label = format!("{:<1$}", "Task", usize::from(label - 1));
-    let mut y = r.y + 1;
-    for (i, row) in shown.iter().enumerate() {
-        let lead = if i == 0 {
-            task_label.clone()
-        } else {
-            " ".repeat(task_label.len())
-        };
-        let mut x = at(x0, y, &lead, fg(p.fg), buf);
-        let mark = if task_focus && i == 0 { FOCUS } else { " " };
-        x = at(x, y, mark, fg(p.border_focus), buf);
-        x = at(x, y, "[ ", fg(p.fg), buf);
-        x = at(x, y, row, fg(p.fg), buf);
-        let fill = "_".repeat(text_w.saturating_sub(width(row)));
-        x = at(x, y, &fill, fg(p.fg_muted), buf);
-        at(x, y, " ]", fg(p.fg), buf);
-        y += 1;
+    at(x0, text.y, "Task", fg(p.fg), buf);
+    if task_focus {
+        let mark = x0 + label_cells(g) - 1;
+        at(mark, text.y, FOCUS, fg(p.border_focus), buf);
     }
+    let fill = "_".repeat(usize::from(text.width));
+    for y in text.y..text.bottom() {
+        at(text.x - BRACKETS / 2, y, "[ ", fg(p.fg), buf);
+        at(text.x, y, &fill, fg(p.fg_muted), buf);
+        at(text.right(), y, " ]", fg(p.fg), buf);
+    }
+    let cursor = draw_text(buf, text, &g.task, p);
+    let mut y = text.bottom();
     if let Some(n) = &g.note {
         at(x0, y, n, fg(p.attention), buf);
         y += 1;
@@ -176,21 +118,12 @@ pub(super) fn draw(
         draw_body(buf, row, (x0, y, right), g, p);
         y += 1;
     }
-    if hint_row == 1 {
-        let hx = right.saturating_sub(HINT_RIGHT + cells(hint));
-        at(
-            hx.max(x0),
-            r.bottom().saturating_sub(2),
-            hint,
-            fg(p.fg_muted),
-            buf,
-        );
+    if has_hint_row(g) {
+        let hx = right.saturating_sub(HINT_RIGHT + cells(hint)).max(x0);
+        let y = frame.bottom().saturating_sub(2);
+        at(hx, y, hint, fg(p.fg_muted), buf);
     }
-    let row = crow.checked_sub(first)?;
-    task_focus.then(|| Position {
-        x: x0 + label + 2 + u16::try_from(ccol).unwrap_or(0),
-        y: r.y + 1 + u16::try_from(row).unwrap_or(0),
-    })
+    (task_focus && area.contains(cursor)).then_some(cursor)
 }
 
 /// The label column: `Task  `, or a role's wider `Goes to  ` (UI §4.5's mocks).
@@ -316,15 +249,15 @@ fn draw_body(buf: &mut Buffer, row: &Body, pos: (u16, u16, u16), g: &GiveWork, p
         }
         Body::GoesTo(t) => {
             at(x0, GOES_TO, fg(p.fg), buf);
-            let mark = if g.focus == GiveFocus::Pick {
-                FOCUS
+            let (mark, hint) = if g.focus == GiveFocus::Pick {
+                (FOCUS, PICK_HINT)
             } else {
-                " "
+                (" ", PICK_TAB_HINT)
             };
             let x = at(x0 + label, mark, fg(p.border_focus), buf);
             let x = at(x, t, fg(p.fg), buf);
-            let hx = right.saturating_sub(PICK_RIGHT + cells(PICK_HINT));
-            at(hx.max(x + 3), PICK_HINT, fg(p.fg_muted), buf);
+            let hx = right.saturating_sub(PICK_RIGHT);
+            at(hx.max(x + 3), hint, fg(p.fg_muted), buf);
         }
         Body::Run => draw_run(buf, (x0, y, right), g, p),
         Body::Buttons => draw_buttons(buf, (x0, y, right), g, p),

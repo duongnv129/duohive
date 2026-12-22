@@ -1,0 +1,229 @@
+//! The Give work task in the shared text editor (UI §4.5, §4.4.3).
+
+use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Rect;
+
+use super::*;
+use crate::input::mouse::on_mouse;
+use crate::render::task_area;
+use crate::text_editor::Shown;
+
+fn numbered(lines: usize) -> String {
+    let all: Vec<String> = (1..=lines).map(|i| format!("line {i:02}")).collect();
+    all.join("\n")
+}
+
+/// The dialog open on `m`'s selection at this size, `task` pasted in.
+fn open_with(mut m: UiModel, task: &str, w: u16, h: u16) -> UiModel {
+    m.screen = Rect::new(0, 0, w, h);
+    space(&mut m);
+    paste(&mut m, task);
+    m
+}
+
+fn two_free() -> UiModel {
+    role_model([
+        (AgentState::Working, 1),
+        (AgentState::Idle, 5),
+        (AgentState::Finished, 10),
+    ])
+}
+
+fn drawn(m: &UiModel) -> String {
+    screen_text_at(m, m.screen.width, m.screen.height)
+}
+
+fn area(m: &UiModel) -> Rect {
+    task_area(m.screen, dialog(m))
+}
+
+fn shown(m: &UiModel) -> Shown {
+    dialog(m).task.shown(area(m))
+}
+
+fn mouse(m: &mut UiModel, kind: MouseEventKind, x: u16, y: u16) {
+    let ev = MouseEvent {
+        kind,
+        column: x,
+        row: y,
+        modifiers: KeyModifiers::NONE,
+    };
+    assert_eq!(on_mouse(m, ev), []);
+}
+
+#[test]
+fn the_box_grows_with_the_task_and_the_run_row_stays() {
+    let m = open_with(stopped_model(), &numbered(10), 100, 30);
+    let text = drawn(&m);
+    for i in 1..=10 {
+        assert!(text.contains(&format!("[ line {i:02}_")), "{i}\n{text}");
+    }
+    assert!(text.contains("( ) new worktree"), "{text}");
+    assert!(text.contains("enter give ·"), "{text}");
+
+    let m = open_with(stopped_model(), &numbered(60), 80, 24);
+    let text = drawn(&m);
+    assert!(text.contains("[ line 60_"), "{text}");
+    assert!(!text.contains("[ line 01_"), "{text}");
+    for part in [
+        "┌─ Give work · billing-api",
+        "( ) new worktree",
+        "Starts a fresh session.",
+        "enter give ·",
+    ] {
+        assert!(text.contains(part), "{part}\n{text}");
+    }
+    // Border, 19 rows of text, Run, what it does, the hint, border.
+    assert_eq!(area(&m).height, 19);
+    assert!(text.lines().last().unwrap().contains('└'), "{text}");
+}
+
+#[test]
+fn enter_gives_and_the_new_line_key_adds_a_line() {
+    let mut m = open_with(stopped_model(), "", 100, 30);
+    for a in [Action::Char('a'), Action::NewLine, Action::Char('b')] {
+        assert_eq!(update(&mut m, a), []);
+    }
+    assert_eq!(
+        update(&mut m, Action::DialogEnter),
+        given("a\nb", RunIn::Directory)
+    );
+}
+
+#[test]
+fn arrows_move_between_the_tasks_lines() {
+    let mut m = open_with(stopped_model(), "one\ntwo", 100, 30);
+    assert_eq!(shown(&m).cursor, (1, 3));
+    key(&mut m, plain(KeyCode::Up));
+    assert_eq!(shown(&m).cursor, (0, 3));
+    assert_eq!(dialog(&m).focus, GiveFocus::Task);
+    key(&mut m, plain(KeyCode::Up));
+    assert_eq!(shown(&m).cursor, (0, 3));
+    assert_eq!(dialog(&m).focus, GiveFocus::Task);
+}
+
+#[test]
+fn arrows_pick_an_agent_only_in_goes_to() {
+    let mut m = open_with(two_free(), "one\ntwo", 100, 30);
+    let first = picked(&m);
+    key(&mut m, plain(KeyCode::Up));
+    key(&mut m, plain(KeyCode::Down));
+    key(&mut m, plain(KeyCode::Down));
+    assert_eq!(picked(&m), first);
+    let text = drawn(&m);
+    assert!(text.contains("tab to pick another"), "{text}");
+    assert!(!text.contains("↑↓ pick another"), "{text}");
+    key(&mut m, plain(KeyCode::Tab));
+    let text = drawn(&m);
+    assert!(text.contains("↑↓ pick another"), "{text}");
+    assert!(!text.contains("tab to pick another"), "{text}");
+    key(&mut m, plain(KeyCode::Down));
+    assert_ne!(picked(&m), first);
+    key(&mut m, plain(KeyCode::Up));
+    assert_eq!(picked(&m), first);
+}
+
+#[test]
+fn words_and_screens_move_the_cursor() {
+    let mut m = open_with(stopped_model(), &numbered(40), 80, 24);
+    key(&mut m, KeyEvent::new(KeyCode::Left, KeyModifiers::ALT));
+    assert_eq!(shown(&m).cursor.1, 5);
+    key(&mut m, plain(KeyCode::PageUp));
+    assert_eq!(shown(&m).line, 40 - 19);
+    key(&mut m, plain(KeyCode::PageDown));
+    assert_eq!(shown(&m).line, 40);
+}
+
+#[test]
+fn the_task_survives_a_change_of_state() {
+    let up_to_line_3 = |m: &mut UiModel| {
+        for _ in 0..7 {
+            key(m, plain(KeyCode::Up));
+        }
+    };
+    let mut m = open_with(model_in(AgentState::Working), &numbered(10), 100, 30);
+    up_to_line_3(&mut m);
+    let before = shown(&m);
+    assert_eq!(before.line, 3);
+    m.apply(Event::AgentStatusChanged {
+        agent: n("billing-api"),
+        status: status(AgentState::Idle, mins(0)),
+    });
+    assert!(matches!(dialog(&m).variant, Variant::NextTurn { .. }));
+    assert_eq!(dialog(&m).task.text(), numbered(10));
+    assert_eq!(shown(&m), before);
+
+    let mut m = open_with(two_free(), &numbered(10), 100, 30);
+    up_to_line_3(&mut m);
+    m.apply(Event::AgentStatusChanged {
+        agent: n("squad-1"),
+        status: status(AgentState::Finished, mins(0)),
+    });
+    assert!(drawn(&m).contains("(3 of 3 free)"));
+    assert_eq!(dialog(&m).task.text(), numbered(10));
+    assert_eq!(shown(&m), before);
+}
+
+#[test]
+fn pasting_a_page_keeps_its_lines() {
+    let m = open_with(stopped_model(), "a\r\n\tb\r\nc", 100, 30);
+    assert_eq!(dialog(&m).task.text(), "a\n b\nc");
+}
+
+#[test]
+fn a_click_in_the_task_moves_the_cursor() {
+    let press = MouseEventKind::Down(MouseButton::Left);
+    let mut m = open_with(stopped_model(), "one\ntwo", 100, 30);
+    key(&mut m, plain(KeyCode::Tab));
+    assert_eq!(dialog(&m).focus, GiveFocus::Run);
+    let at = area(&m);
+    mouse(&mut m, press, at.x + 1, at.y);
+    assert_eq!(dialog(&m).focus, GiveFocus::Task);
+    assert_eq!(shown(&m).cursor, (0, 1));
+    // The first cell of the text is where the text is drawn.
+    let row = drawn(&m).lines().nth(usize::from(at.y)).unwrap().to_owned();
+    let from: String = row.chars().skip(usize::from(at.x)).take(3).collect();
+    assert_eq!(from, "one");
+    // Beside the text, nothing moves.
+    mouse(&mut m, press, 0, 0);
+    assert_eq!(shown(&m).cursor, (0, 1));
+}
+
+#[test]
+fn the_wheel_scrolls_a_long_task() {
+    let mut m = open_with(stopped_model(), &numbered(60), 80, 24);
+    assert_eq!(shown(&m).rows[0], "line 42");
+    mouse(&mut m, MouseEventKind::ScrollUp, 40, 10);
+    assert_eq!(shown(&m).rows[0], "line 39");
+    mouse(&mut m, MouseEventKind::ScrollDown, 40, 10);
+    assert_eq!(shown(&m).rows[0], "line 42");
+}
+
+#[test]
+fn a_task_that_did_not_go_keeps_its_note_until_it_changes() {
+    let mut m = open_with(stopped_model(), "x", 100, 30);
+    if let Some(Dialog::GiveWork(g)) = &mut m.dialog {
+        g.note = Some("not taken".into());
+    }
+    key(&mut m, plain(KeyCode::Up));
+    assert_eq!(dialog(&m).note.as_deref(), Some("not taken"));
+    type_text(&mut m, "y");
+    assert_eq!(dialog(&m).note, None);
+}
+
+#[test]
+fn give_work_at_every_size() {
+    let press = MouseEventKind::Down(MouseButton::Left);
+    for start in [stopped_model(), two_free(), model_in(AgentState::Working)] {
+        for w in 1..=100 {
+            for h in 1..=30 {
+                let mut m = open_with(start.clone(), "a long 漢字 word\n\n", w, h);
+                for k in [KeyCode::Up, KeyCode::PageDown] {
+                    key(&mut m, plain(k));
+                }
+                mouse(&mut m, press, w / 2, h / 2);
+                drawn(&m);
+            }
+        }
+    }
+}
