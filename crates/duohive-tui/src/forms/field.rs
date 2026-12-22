@@ -117,6 +117,21 @@ pub struct Field {
     pub suggest: crate::dir_suggest::DirSuggest,
 }
 
+/// Every kind of line break as `\n`.
+fn unify_breaks(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// Pasted text for a prompt or a task: line breaks stay, a tab becomes a space, and other
+/// control characters go.
+pub(crate) fn clean_prompt(text: &str) -> String {
+    unify_breaks(text)
+        .chars()
+        .map(|c| if c == '\t' { ' ' } else { c })
+        .filter(|c| *c == '\n' || !c.is_control())
+        .collect()
+}
+
 impl Field {
     fn new(id: FieldId, label: &str, kind: FieldKind, look: Look) -> Self {
         Self {
@@ -276,18 +291,14 @@ impl Field {
     /// Pastes `text`: one-line fields turn line breaks and tabs into spaces, prompts keep
     /// newlines, counts keep digits; `true` when the value changed.
     pub fn paste(&mut self, text: &str) -> bool {
-        let unified = text.replace("\r\n", "\n").replace('\r', "\n");
+        let unified = unify_breaks(text);
         let clean: String = match self.kind {
             FieldKind::Text | FieldKind::Dropdown => unified
                 .chars()
                 .map(|c| if c == '\n' || c == '\t' { ' ' } else { c })
                 .filter(|c| !c.is_control())
                 .collect(),
-            FieldKind::Prompt => unified
-                .chars()
-                .map(|c| if c == '\t' { ' ' } else { c })
-                .filter(|c| *c == '\n' || !c.is_control())
-                .collect(),
+            FieldKind::Prompt => clean_prompt(text),
             FieldKind::Count => unified.chars().filter(char::is_ascii_digit).collect(),
             FieldKind::Choice(_) | FieldKind::ReadOnly => return false,
         };

@@ -230,18 +230,16 @@ impl LineEdit {
         (here, columns(&g[rows[here].start..self.cursor]))
     }
 
-    /// Up to `n` rows of the wrapped text from row `top`, without newline marks.
+    /// Up to `n` rows of the wrapped text from row `top`, without newline marks and with a
+    /// tab drawn as the one space it counts as.
     pub fn rows_from(&self, cells: usize, top: usize, n: usize) -> Vec<String> {
         let g: Vec<&str> = self.text.graphemes(true).collect();
         let rows = self.wrap(cells);
         let shown = rows.iter().skip(top).take(n);
         shown
             .map(|r| {
-                g[r.clone()]
-                    .iter()
-                    .copied()
-                    .filter(|c| *c != "\n")
-                    .collect()
+                let row = g[r.clone()].iter().copied().filter(|c| *c != "\n");
+                row.map(|c| if c == "\t" { " " } else { c }).collect()
             })
             .collect()
     }
@@ -340,12 +338,17 @@ fn at_column(g: &[&str], rows: &[Range<usize>], i: usize, col: usize) -> usize {
     at
 }
 
+/// Display columns of one grapheme; a tab counts as one, as [`LineEdit::rows_from`] draws it.
+fn cells_of(grapheme: &str) -> usize {
+    if grapheme == "\t" { 1 } else { width(grapheme) }
+}
+
 /// Display columns of `graphemes`; a newline takes none.
 fn columns(graphemes: &[&str]) -> usize {
     graphemes
         .iter()
         .filter(|g| **g != "\n")
-        .map(|g| width(g))
+        .map(|g| cells_of(g))
         .sum()
 }
 
@@ -356,7 +359,7 @@ fn row_end(g: &[&str], start: usize, cells: usize) -> usize {
         if *c == "\n" {
             return i + 1;
         }
-        let w = width(c);
+        let w = cells_of(c);
         if used + w > cells && i > start {
             return last_space.map_or(i, |s| s + 1);
         }

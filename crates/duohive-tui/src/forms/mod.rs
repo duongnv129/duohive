@@ -13,6 +13,7 @@ mod give_work;
 mod line_edit;
 mod move_to;
 mod org;
+mod prompt_editor;
 mod prompt_keys;
 mod resume_picker;
 mod role;
@@ -33,12 +34,16 @@ use duohive_core::validate::{DirProbe, DirStatus};
 
 pub use chooser::{Chooser, ChooserItem, NewKind};
 pub use dropdown::{DropRow, Dropdown, EFFORT_NEEDS_MODEL, Models, VISIBLE_ROWS};
+pub(crate) use field::clean_prompt;
 pub use field::{
     COLOUR_NAMES_PER_ROW, COLOUR_ROWS, Field, FieldId, FieldKind, Look, PROMPT_MAX_ROWS,
 };
 pub use give_work::{GiveFocus, GiveOutcome, GiveWork, Variant};
 pub use line_edit::LineEdit;
 pub use move_to::{InheritedChange, MoveOption, MoveTo, node_name, valid_targets};
+pub use prompt_editor::{
+    EDITOR_MAX_COLS, EditorLayout, EditorOutcome, PromptEditor, editor_layout,
+};
 pub use resume_picker::{RECENT_MS, ResumePicker, age_text, clean, size_text};
 pub use settings::{
     SettingsRow, SettingsState, cycled, name_typed, quiet_stepped, quiet_typed, toggled,

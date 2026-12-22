@@ -25,6 +25,7 @@ mod give_work;
 mod groups;
 mod keys;
 mod prompt;
+mod prompt_editor;
 
 use super::{Chooser, FieldId, FieldKind, Form, FormOutcome, LineEdit, Models};
 use crate::fixtures::{ctx, mins, model_for, render_buffer, status, view};

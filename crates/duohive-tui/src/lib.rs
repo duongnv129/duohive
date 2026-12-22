@@ -17,6 +17,7 @@ pub mod model;
 pub mod render;
 pub mod suggest;
 pub mod term_view;
+pub mod text_editor;
 pub mod theme;
 pub mod tree;
 

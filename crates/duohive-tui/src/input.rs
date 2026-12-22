@@ -72,6 +72,10 @@ pub enum Action {
     Left,
     /// → in a form: cursor right, or the next choice.
     Right,
+    /// Cursor to the start of the word before it.
+    WordLeft,
+    /// Cursor to the end of the word after it.
+    WordRight,
     /// Cursor to the start.
     Home,
     /// Cursor to the end.
