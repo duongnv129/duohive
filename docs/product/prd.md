@@ -142,7 +142,8 @@ Phases 1–4 deliver them. Should and Could items ship if they fit; they don't b
 | **Should** | Give work to an agent with one key (`space`); type straight into an agent's pane | Fast steering without the chat |
 | **Should** | Worktree option when giving work: run the task in the agent's own directory, or in a fresh git worktree on a new branch, removed automatically once that branch is merged | Two agents on one repo don't collide; the manager picks per task |
 | **Should** | Model and effort picked from what each CLI offers | Choices stay current with the CLIs |
-| **Should** | Directory fields suggest folders as you type a path (git repos marked), in every form that asks for a directory; and in a form's multi-line prompt `↑` `↓` move the cursor between lines and leave the box only from its first or last line | A path is typed once and right; arrow keys never throw you out of the text you are writing |
+| **Should** | Directory fields suggest folders as you type a path (git repos marked), in every form that asks for a directory | A path is typed once and right |
+| **Should** | Prompts and tasks are written in one text editor inside DuoHive: long text wraps to the window, the whole text can be read and edited in one place, and one new-line key (`shift+enter`, changeable) works there, in the chat and when typing to an agent | Prompts and tasks are prose, often many lines; a small box hides most of it |
 | **Should** | Every action by key and by mouse; `?` key map | Usable by everyone |
 | **Should** | Key bindings you can change: a Keys screen in Settings that refuses clashes | Fits your hands and your terminal's own keys |
 | **Could** | Zoom the agent pane; compact tree view | Comfort at high agent counts |

@@ -69,12 +69,21 @@ Dependencies point inward only:
   `duohive-tui` expands `~` with the form's `home`, splits the typed text at its last `/`, and calls `list` on each edit, as it calls `probe` for the `✓` / `✕` note, so the call is synchronous: one bounded directory read per edit, never on focus or redraw.
   The popup is a `Dropdown`-style state on the Directory field (rows, highlight, open); `FakeDirs` in `testkit` gets canned listings.
   A slow network mount can stall one frame per keystroke; accepted, and to be moved off the UI thread if a trial shows it.
-- **Own prompt vertical keys.**
-  `LineEdit` gets `wrap(cells) -> Vec<Range<usize>>` (the grapheme ranges of the rows the text takes at `cells` wide, breaking at `\n` and at the last space that fits, else mid-word), `line_up` / `line_down(cells)` over those rows with a remembered column, and `window_rows(cells, rows) -> (Vec<String>, (usize, usize))` (up to `rows` rows scrolled to keep the cursor in view, and the cursor's row and column);
-  each move reports whether the cursor moved.
-  The Prompt field's `cells` is `Look::inner` minus the `Own: ` prefix, and its height is `min(rows, 4)`, at least 1, which the form layout asks the field for (`Field::height`) instead of assuming 1.
-  `Form::handle` offers `Up` / `Down` to a focused `Prompt` field first, and steps to the previous or next field only when the field says it is on its first or last line.
-  `tab` and `shift+tab` are unchanged.
+- **Text editor (UI §4.4.3).**
+  One component, `TextEditor` in `duohive-tui`, holds a multi-line text, its cursor and its scroll. Its hosts give it the rectangle it is drawn in with every key, paste, click and draw, so input and drawing never disagree about where a row wraps.
+  - **Text** is a `LineEdit`: `wrap(cells) -> Vec<Range<usize>>` gives the grapheme ranges of the rows (breaking at `\n` and at the last space that fits, else mid-word), and the vertical, line and click moves work over those rows.
+    The cursor is a grapheme index, so a new width moves nothing in the text.
+  - **Scroll** is the first row shown, clamped on every action and every draw so that the cursor's row is in view.
+  - **Prompt host:** `PromptEditor` adds the title, the stacked prompts, the original text and the question about discarding.
+    `Form.editor` and the first-run wizard hold one while it is open: it then takes every key, paste and mouse event of its host and is drawn instead of it.
+    The field changes only on Done, and `org.toml` only when the form is saved.
+    The form's preview draws the first 4 rows of the same `wrap`, and the layout asks the field for its height (`Field::height`).
+  - **Give work host:** `GiveWork.task` is a `TextEditor`; the dialog's layout gives it the rows its text needs, up to what the screen leaves.
+- **The new-line key.**
+  `ActionId::NewLine` (`new_line` in `[keys]`, default `shift+enter`) has a context of its own, and `alt+enter` is read as the same action always.
+  A terminal reports `shift+enter` apart from `enter` only when asked: DuoHive pushes the kitty protocol's `DISAMBIGUATE_ESCAPE_CODES` with its other input modes and pops it wherever it turns them off (exit, panic, `$EDITOR`).
+  A terminal without the protocol ignores that, so the input thread asks once at start-up whether it is supported (never before the first frame, and never delaying it), and the hints name `alt+enter` until the answer is yes.
+  Typed to an agent, the action is sent as `C-j`, which both CLIs take as a line break in their input box; every other key is sent as before, a plain `enter` included.
 - **`PaneView`** (phase 2) is the live terminal of the selected agent, and bypasses the engine:
   - **Wiring:** the port (traits and data only) is implemented in `duohive-tmux`, and the binary hands it to the TUI as `Arc<dyn PaneView>`.
     Raw bytes never pass through the core's single task.
