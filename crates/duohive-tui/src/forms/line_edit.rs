@@ -117,7 +117,7 @@ impl LineEdit {
     }
 
     /// The rows the text takes in a box `cells` wide, as grapheme ranges: a row ends after a
-    /// `\n` (which it keeps), else after the last space that fits, else where the next
+    /// line break (which it keeps), else after the last space that fits, else where the next
     /// grapheme would not fit; a wide grapheme never splits and every row holds at least one.
     /// Text ending in `\n`, and empty text, end in an empty row.
     pub fn wrap(&self, cells: usize) -> Vec<Range<usize>> {
@@ -129,7 +129,7 @@ impl LineEdit {
             rows.push(start..end);
             start = end;
         }
-        if g.last().is_none_or(|last| *last == "\n") {
+        if g.last().is_none_or(|last| is_newline(last)) {
             rows.push(g.len()..g.len());
         }
         rows
@@ -238,7 +238,7 @@ impl LineEdit {
         let shown = rows.iter().skip(top).take(n);
         shown
             .map(|r| {
-                let row = g[r.clone()].iter().copied().filter(|c| *c != "\n");
+                let row = g[r.clone()].iter().copied().filter(|c| !is_newline(c));
                 row.map(|c| if c == "\t" { " " } else { c }).collect()
             })
             .collect()
@@ -250,7 +250,7 @@ impl LineEdit {
         let shown: Vec<&str> = self
             .text
             .graphemes(true)
-            .map(|g| if g == "\n" { NEWLINE_GLYPH } else { g })
+            .map(|g| if is_newline(g) { NEWLINE_GLYPH } else { g })
             .collect();
         let widths: Vec<usize> = shown.iter().map(|g| width(g)).collect();
         let mut start = 0;
@@ -277,13 +277,18 @@ impl LineEdit {
         let mut used = 0;
         self.text
             .graphemes(true)
-            .map(|g| if g == "\n" { NEWLINE_GLYPH } else { g })
+            .map(|g| if is_newline(g) { NEWLINE_GLYPH } else { g })
             .take_while(|g| {
                 used += width(g);
                 used <= cells
             })
             .collect()
     }
+}
+
+/// Whether a grapheme breaks the line; a hand-edited file may hold Windows line breaks.
+fn is_newline(grapheme: &str) -> bool {
+    matches!(grapheme, "\n" | "\r\n")
 }
 
 /// Whether a grapheme belongs to a word: letters, digits and `_`.
@@ -324,7 +329,7 @@ fn cells_of(grapheme: &str) -> usize {
 fn columns(graphemes: &[&str]) -> usize {
     graphemes
         .iter()
-        .filter(|g| **g != "\n")
+        .filter(|g| !is_newline(g))
         .map(|g| cells_of(g))
         .sum()
 }
@@ -333,7 +338,7 @@ fn columns(graphemes: &[&str]) -> usize {
 fn row_end(g: &[&str], start: usize, cells: usize) -> usize {
     let (mut used, mut last_space) = (0, None);
     for (i, c) in g.iter().enumerate().skip(start) {
-        if *c == "\n" {
+        if is_newline(c) {
             return i + 1;
         }
         let w = cells_of(c);

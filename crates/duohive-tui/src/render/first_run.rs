@@ -331,13 +331,13 @@ fn form(line: &mut Line, w: &FirstRun, m: &UiModel, p: &Palette) -> Option<Posit
     };
     line.text(hint, p.fg_muted);
     line.down();
-    buttons(
-        line,
-        w,
-        p,
-        "tab · enter · esc",
-        problem.is_none() && errs.is_empty(),
-    );
+    let on_prompt = w.template() == TemplateChoice::AgentSquad && w.focus == ROLE_PROMPT;
+    let keys = if on_prompt {
+        "enter edit prompt"
+    } else {
+        "tab · enter · esc"
+    };
+    buttons(line, w, p, keys, problem.is_none() && errs.is_empty());
     cursor
 }
 

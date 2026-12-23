@@ -194,3 +194,14 @@ fn cursor_never_leaves_the_box() {
         assert!(col <= 4 && row < e.wrap(4).len(), "{text:?} {row} {col}");
     }
 }
+
+#[test]
+fn windows_line_breaks_break_lines_and_stay_in_the_text() {
+    let mut e = LineEdit::new("one\r\ntwo\r\n");
+    assert_eq!(e.rows_from(80, 0, 9), ["one", "two", ""]);
+    assert_eq!(e.cursor_at(80), (2, 0));
+    e.place(80, 0, 9);
+    assert_eq!(e.cursor_at(80), (0, 3));
+    assert_eq!(e.head(80), "one↵two↵");
+    assert_eq!(e.text(), "one\r\ntwo\r\n");
+}

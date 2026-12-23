@@ -118,6 +118,16 @@ fn typing_on_the_row_changes_nothing() {
 }
 
 #[test]
+fn the_hint_says_how_to_edit_the_focused_prompt() {
+    let mut m = on_prompt();
+    assert!(text(&m).contains("enter edit prompt"));
+    press(&mut m, KeyCode::Tab);
+    let screen = text(&m);
+    assert!(!screen.contains("enter edit prompt"), "{screen}");
+    assert!(screen.contains("tab · enter · esc"), "{screen}");
+}
+
+#[test]
 fn the_row_shows_the_first_line() {
     let mut m = on_prompt();
     m.wizard.as_mut().unwrap().squad.prompt =
