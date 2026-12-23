@@ -46,15 +46,33 @@ impl Keymap {
         self.key(ActionId::NewLine).matches(k) || ALWAYS.matches(k)
     }
 
-    /// Whether the bound key reaches us as itself. A terminal that doesn't report its keys
-    /// sends `shift+enter` and `ctrl+enter` as a plain `enter`.
-    pub fn new_line_works(&self, keys_reported: bool) -> bool {
+    /// Whether `k` is bound to any action.
+    pub fn is_bound(&self, k: &KeyEvent) -> bool {
+        ActionId::ALL.iter().any(|a| self.key(*a).matches(k))
+    }
+
+    /// What a terminal that doesn't report its keys sends for the bound key, when that is
+    /// another key: `ctrl+m` and `enter`, say, are one byte.
+    pub fn new_line_sent_as(&self) -> Option<String> {
         let key = self.key(ActionId::NewLine);
-        keys_reported
-            || key.code != KeyCode::Enter
-            || !key
-                .mods
-                .intersects(KeyModifiers::SHIFT | KeyModifiers::CONTROL)
+        let ctrl = key.mods.contains(KeyModifiers::CONTROL);
+        let shift = key.mods.contains(KeyModifiers::SHIFT);
+        match key.code {
+            KeyCode::Enter if ctrl || shift => Some("enter".to_owned()),
+            KeyCode::Char(c) if ctrl => match c.to_ascii_lowercase() {
+                'm' => Some("enter".to_owned()),
+                'i' => Some("tab".to_owned()),
+                '[' => Some("esc".to_owned()),
+                l if shift || c.is_ascii_uppercase() => Some(format!("ctrl+{l}")),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Whether the bound key reaches us as itself.
+    pub fn new_line_works(&self, keys_reported: bool) -> bool {
+        keys_reported || self.new_line_sent_as().is_none()
     }
 
     /// The new-line key the hints name: the bound one, or `alt+enter` where that can't work.

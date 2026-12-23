@@ -81,8 +81,8 @@ Dependencies point inward only:
   - **Give work host:** `GiveWork.task` is a `TextEditor`; the dialog's layout gives it the rows its text needs, up to what the screen leaves.
 - **The new-line key.**
   `ActionId::NewLine` (`new_line` in `[keys]`, default `shift+enter`) has a context of its own, and `alt+enter` is read as the same action always.
-  A terminal reports `shift+enter` apart from `enter` only when asked: DuoHive pushes the kitty protocol's `DISAMBIGUATE_ESCAPE_CODES` with its other input modes and pops it wherever it turns them off (exit, panic, `$EDITOR`).
-  A terminal without the protocol ignores that, so the input thread asks once at start-up whether it is supported (never before the first frame, and never delaying it), and the hints name `alt+enter` until the answer is yes.
+  A terminal reports `shift+enter` apart from `enter` only when asked: DuoHive pushes the kitty protocol's `DISAMBIGUATE_ESCAPE_CODES` and `REPORT_ALTERNATE_KEYS` (the shifted character, so `alt+?` reaches an agent as typed) with its other input modes and pops it wherever it turns them off (exit, panic, `$EDITOR`).
+  A terminal without the protocol ignores that, so the input thread asks once at start-up whether it is supported (the first frame does not wait for the answer), and the hints name `alt+enter` until the answer is yes.
   Typed to an agent, the action is sent as `C-j`, which both CLIs take as a line break in their input box; every other key is sent as before, a plain `enter` included.
 - **`PaneView`** (phase 2) is the live terminal of the selected agent, and bypasses the engine:
   - **Wiring:** the port (traits and data only) is implemented in `duohive-tmux`, and the binary hands it to the TUI as `Arc<dyn PaneView>`.

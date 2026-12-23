@@ -46,11 +46,14 @@ fn record_row(r: Rect, y: u16, i: usize, cursor: usize) {
 fn notes(st: &KeysState, m: &UiModel) -> Vec<String> {
     let mut notes = m.keys_notices.clone();
     let on_new_line = ActionId::ALL.get(st.cursor) == Some(&ActionId::NewLine);
-    if on_new_line && !m.keymap.new_line_works(m.keys_reported) {
+    if on_new_line
+        && !m.keys_reported
+        && let Some(sent) = m.keymap.new_line_sent_as()
+    {
         let key = m.keymap.key(ActionId::NewLine).label();
         let works = m.new_line_label();
         notes.push(format!(
-            "this terminal sends {key} as enter · {works} works"
+            "this terminal sends {key} as {sent} · {works} works"
         ));
     }
     notes

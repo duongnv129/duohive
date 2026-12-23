@@ -13,8 +13,8 @@ use std::time::Duration;
 use crossterm::cursor::{Hide, Show};
 use crossterm::event::{
     self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
-    Event as TermEvent, KeyEventKind, KeyModifiers, KeyboardEnhancementFlags, MouseEventKind,
-    PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
+    Event as TermEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, KeyboardEnhancementFlags,
+    MouseEventKind, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
 };
 use crossterm::execute;
 use crossterm::terminal::{
@@ -227,7 +227,9 @@ fn read_input(
 fn to_input(ev: TermEvent) -> Option<InputEvent> {
     match ev {
         TermEvent::Key(k) if k.modifiers.intersects(SYSTEM_MODS) => None,
-        TermEvent::Key(k) if k.kind != KeyEventKind::Release => Some(InputEvent::Key(k)),
+        TermEvent::Key(k) if k.kind != KeyEventKind::Release => {
+            Some(InputEvent::Key(shift_as_modifier(k)))
+        }
         TermEvent::Resize(w, h) => Some(InputEvent::Resize(w, h)),
         TermEvent::Paste(text) => Some(InputEvent::Paste(text)),
         TermEvent::Mouse(m) => match m.kind {
@@ -240,15 +242,32 @@ fn to_input(ev: TermEvent) -> Option<InputEvent> {
     }
 }
 
+/// A terminal that reports the shifted character sends `ctrl+shift+n` as `ctrl` and `N`; the
+/// key map reads it as `ctrl`, `shift` and `n`.
+fn shift_as_modifier(mut k: KeyEvent) -> KeyEvent {
+    if let KeyCode::Char(c) = k.code
+        && c.is_ascii_uppercase()
+        && k.modifiers.contains(KeyModifiers::CONTROL)
+    {
+        k.code = KeyCode::Char(c.to_ascii_lowercase());
+        k.modifiers.insert(KeyModifiers::SHIFT);
+    }
+    k
+}
+
 /// Turns on bracketed paste, mouse reporting and, where the terminal can, telling
-/// `shift+enter` from `enter` (others ignore it). The terminal keeps the last one per
-/// screen, so this runs on the alternate screen and [`input_modes_off`] before leaving it.
+/// `shift+enter` from `enter` and naming shifted characters (others ignore it). The terminal
+/// keeps the last one per screen, so this runs on the alternate screen and
+/// [`input_modes_off`] before leaving it.
 fn input_modes_on(w: &mut impl Write) -> io::Result<()> {
     execute!(
         w,
         EnableBracketedPaste,
         EnableMouseCapture,
-        PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
+        PushKeyboardEnhancementFlags(
+            KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
+                | KeyboardEnhancementFlags::REPORT_ALTERNATE_KEYS
+        )
     )
 }
 
@@ -404,7 +423,7 @@ fn resume() -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
+    use crossterm::event::{MouseButton, MouseEvent};
 
     use super::*;
 
@@ -444,10 +463,24 @@ mod tests {
     fn input_modes_push_and_pop_the_keyboard_flags() {
         let mut on = Vec::new();
         input_modes_on(&mut on).unwrap();
-        assert!(String::from_utf8(on).unwrap().contains("\x1b[>1u"));
+        assert!(String::from_utf8(on).unwrap().contains("\x1b[>5u"));
         let mut off = Vec::new();
         input_modes_off(&mut off).unwrap();
         assert!(String::from_utf8(off).unwrap().contains("\x1b[<1u"));
+    }
+
+    #[test]
+    fn ctrl_with_a_capital_is_ctrl_shift_and_the_letter() {
+        let key = |c, mods| TermEvent::Key(KeyEvent::new(KeyCode::Char(c), mods));
+        // `KeyEvent`'s own equality ignores the difference, so compare the fields.
+        let Some(InputEvent::Key(k)) = to_input(key('N', KeyModifiers::CONTROL)) else {
+            panic!("no key");
+        };
+        assert_eq!(k.code, KeyCode::Char('n'));
+        assert_eq!(k.modifiers, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
+        // Without ctrl, the character stays as the terminal typed it.
+        let alt = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::ALT);
+        assert_eq!(to_input(TermEvent::Key(alt)), Some(InputEvent::Key(alt)));
     }
 
     #[test]

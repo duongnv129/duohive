@@ -169,6 +169,7 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     if k.kind == KeyEventKind::Release {
         return None;
     }
+    let k = control_forms::plain(m, k);
     // An open right-click menu takes the keys first.
     if m.menu.is_some() {
         return Some(menu::map_key(k));
@@ -1015,6 +1016,7 @@ fn confirm(title: &str, lines: Vec<String>, yes: &str, on_yes: Command) -> Dialo
 }
 
 mod agent;
+mod control_forms;
 mod drag;
 pub(crate) mod give_work;
 mod keymap;

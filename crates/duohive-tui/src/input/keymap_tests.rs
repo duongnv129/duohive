@@ -208,3 +208,28 @@ fn typing_mode_sends_the_new_line_key_as_ctrl_j() {
         sent(PaneKey::Enter)
     );
 }
+
+#[test]
+fn control_forms_of_esc_enter_and_tab_still_work_outside_an_agent() {
+    let ctrl = |code| KeyEvent::new(code, KeyModifiers::CONTROL);
+    let mut m = spec_model();
+    m.focus.pane = Pane::Chat;
+    assert_eq!(map_key(&m, ctrl(KeyCode::Char('['))), Some(Action::Esc));
+    assert_eq!(map_key(&m, ctrl(KeyCode::Char('i'))), Some(Action::Tab));
+    let enter = map_key(&m, KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(enter.is_some());
+    assert_eq!(map_key(&m, ctrl(KeyCode::Char('m'))), enter);
+    assert_eq!(map_key(&m, ctrl(KeyCode::Enter)), enter);
+    // A key bound to something stays that.
+    m.keymap
+        .rebind(ActionId::NewLine, parse_binding("ctrl+m").unwrap())
+        .unwrap();
+    assert_eq!(map_key(&m, ctrl(KeyCode::Char('m'))), Some(Action::NewLine));
+    // While a key is being captured, it is the key itself.
+    editor(&mut m, 0);
+    if let Some(Dialog::Keys(s)) = &mut m.dialog {
+        s.capturing = true;
+    }
+    let k = ctrl(KeyCode::Char('['));
+    assert_eq!(map_key(&m, k), Some(Action::Capture(k)));
+}

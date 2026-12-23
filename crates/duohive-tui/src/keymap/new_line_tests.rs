@@ -112,3 +112,25 @@ fn new_line_label_names_a_key_that_works() {
     assert_eq!(k.new_line_label(false), "f2");
     assert_eq!(k.new_line_label(true), "f2");
 }
+
+#[test]
+fn control_keys_old_terminals_send_as_others_are_not_advertised() {
+    for (key, sent) in [
+        ("shift+enter", "enter"),
+        ("ctrl+m", "enter"),
+        ("ctrl+i", "tab"),
+        ("ctrl+[", "esc"),
+        ("ctrl+shift+n", "ctrl+n"),
+    ] {
+        let mut k = Keymap::default();
+        k.rebind(ActionId::NewLine, bind(key)).unwrap();
+        assert_eq!(k.new_line_sent_as().as_deref(), Some(sent), "{key}");
+        assert_eq!(k.new_line_label(false), "alt+enter", "{key}");
+        assert_eq!(k.new_line_label(true), bind(key).label(), "{key}");
+    }
+    for key in ["ctrl+j", "alt+n", "f2"] {
+        let mut k = Keymap::default();
+        k.rebind(ActionId::NewLine, bind(key)).unwrap();
+        assert_eq!(k.new_line_label(false), key);
+    }
+}
