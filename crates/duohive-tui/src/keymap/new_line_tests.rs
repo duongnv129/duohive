@@ -134,3 +134,15 @@ fn control_keys_old_terminals_send_as_others_are_not_advertised() {
         assert_eq!(k.new_line_label(false), key);
     }
 }
+
+#[test]
+fn a_function_key_with_shift_is_another_key() {
+    let f2 = |mods| KeyEvent::new(KeyCode::F(2), mods);
+    let (plain, shift) = (f2(KeyModifiers::NONE), f2(KeyModifiers::SHIFT));
+    for (key, wants_shift) in [("f2", false), ("shift+f2", true)] {
+        let mut k = Keymap::default();
+        k.rebind(ActionId::NewLine, bind(key)).unwrap();
+        assert_eq!(k.is_new_line(&shift), wants_shift, "{key}");
+        assert_eq!(k.is_new_line(&plain), !wants_shift, "{key}");
+    }
+}

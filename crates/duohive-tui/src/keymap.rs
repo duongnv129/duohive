@@ -244,6 +244,11 @@ impl Binding {
             (KeyCode::Enter, KeyCode::Enter) => {
                 self.mods.contains(KeyModifiers::SHIFT) == k.modifiers.contains(KeyModifiers::SHIFT)
             }
+            (KeyCode::F(a), KeyCode::F(b)) => {
+                a == b
+                    && self.mods.contains(KeyModifiers::SHIFT)
+                        == k.modifiers.contains(KeyModifiers::SHIFT)
+            }
             (a, b) => a == b,
         }
     }
