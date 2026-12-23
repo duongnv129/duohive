@@ -11,7 +11,7 @@ use duohive_core::validate::{DirProbe, DirStatus};
 
 use super::forms::TeamRow;
 use super::{Button, FirstRun, Step, TemplateChoice, trimmed};
-use crate::forms::{EditorOutcome, LineEdit, PromptEditor};
+use crate::forms::LineEdit;
 use crate::input::Action;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -71,31 +71,11 @@ pub fn key(w: &mut FirstRun, a: Action, dirs: &dyn DirProbe, home: &Path) -> Out
     if w.ask_quit {
         return quit_answer(w, a);
     }
-    if editor_key(w, a) {
-        return Outcome::Continue;
-    }
     match w.step {
         Step::You => you_key(w, a, dirs, home),
         Step::Template => template_key(w, a, dirs, home),
         Step::Form => form_key(w, a, dirs, home),
     }
-}
-
-/// Keys of the Role prompt's editor while it is open; `false` when it isn't.
-fn editor_key(w: &mut FirstRun, a: Action) -> bool {
-    let area = w.editor_text_area();
-    let Some(e) = w.editor.as_mut() else {
-        return false;
-    };
-    match e.handle(a, area) {
-        EditorOutcome::Continue => {}
-        EditorOutcome::Cancel => w.editor = None,
-        EditorOutcome::Done(text) => {
-            w.squad.prompt = LineEdit::new(&text);
-            w.editor = None;
-        }
-    }
-    true
 }
 
 fn quit_answer(w: &mut FirstRun, a: Action) -> Outcome {
@@ -230,9 +210,13 @@ pub fn refresh_suggest(w: &mut FirstRun, dirs: &dyn DirProbe, home: &Path) {
 }
 
 fn form_key_plain(w: &mut FirstRun, a: Action, dirs: &dyn DirProbe, home: &Path) -> Outcome {
+    if w.role_prompt_key(a) {
+        return Outcome::Continue;
+    }
     let controls = w.controls();
     match a {
         Action::Esc => return back(w),
+        Action::Save => return create(w, dirs, home),
         Action::Tab => step_focus(w, true),
         Action::BackTab => step_focus(w, false),
         Action::Up => step_focus(w, false),
@@ -295,15 +279,10 @@ fn create(w: &FirstRun, dirs: &dyn DirProbe, home: &Path) -> Outcome {
         .map_or(Outcome::Continue, |c| Outcome::Create(Box::new(c)))
 }
 
-/// Enter on a field: toggles a choice, adds a row, opens the Role prompt's editor, else moves on (the last field to Create).
+/// Enter on a field: toggles a choice, adds a row, else moves on (the last field to Create).
 fn enter_control(w: &mut FirstRun, _dirs: &dyn DirProbe, _home: &Path) {
     if is_toggle(w) {
         toggle(w);
-        return;
-    }
-    if w.template() == TemplateChoice::AgentSquad && w.focus == ROLE_PROMPT {
-        let title = "Role prompt · Generalist".to_owned();
-        w.editor = Some(PromptEditor::new(title, w.squad.prompt.text()));
         return;
     }
     let controls = w.controls();
@@ -602,7 +581,9 @@ pub fn build_input(w: &FirstRun) -> Option<TemplateInput> {
                 directory: trimmed(&w.squad.directory)?.to_owned(),
                 cli: w.squad.cli,
                 worktrees: w.squad.worktrees,
-                prompt: trimmed(&w.squad.prompt).map(ToOwned::to_owned),
+                prompt: Some(w.squad.prompt.text().trim())
+                    .filter(|t| !t.is_empty())
+                    .map(ToOwned::to_owned),
             }))
         }
         TemplateChoice::ProductTeam => Some(TemplateInput::ProductTeam(ProductInput {
@@ -632,11 +613,9 @@ pub fn build_input(w: &FirstRun) -> Option<TemplateInput> {
     }
 }
 
-/// Pastes `text` into the open editor, else into the focused text field.
+/// Pastes `text` into the focused text field; only the Role prompt keeps its line breaks.
 pub fn paste(w: &mut FirstRun, text: &str) {
-    let area = w.editor_text_area();
-    if let Some(e) = w.editor.as_mut() {
-        e.paste(text, area);
+    if w.role_prompt_paste(text) {
         return;
     }
     let one_line: String = text

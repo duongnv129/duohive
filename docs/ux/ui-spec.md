@@ -628,9 +628,9 @@ Agent Squad (worktrees default to on; 1–100 agents):
 │  CLI           (•) Claude Code   (-) OpenCode                        │
 │  Worktrees     [x] own worktree per task                             │
 │  ┌─ Role prompt ──────────────────────────────────────────────────┐  │
-│  │ You are a careful engineer. Read the code before you change it. │ │
-│  │ Keep changes small and run the tests before you say you are    │  │
-│  │ done.                                                          │  │
+│  │ You are a careful engineer. Keep changes small, and run the    │  │
+│  │ tests before you say you are done.                             │  │
+│  │                                                                │  │
 │  └────────────────────────────────────────────────────────────────┘  │
 │                                                                      │
 │  You can change all of this later.                                   │

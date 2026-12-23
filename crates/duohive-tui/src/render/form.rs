@@ -157,7 +157,7 @@ impl Line {
 }
 
 /// `┊ Payments  (none)`: one level the agent's prompt stacks under, read-only.
-pub(super) fn draw_stacked(
+fn draw_stacked(
     buf: &mut Buffer,
     line: Line,
     level: &str,

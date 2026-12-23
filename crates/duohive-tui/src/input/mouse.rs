@@ -186,16 +186,13 @@ fn on_text(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
         return false;
     };
     w.screen = m.screen;
-    let text = w.editor_text_area();
-    let Some(e) = w.editor.as_mut() else {
-        return false;
-    };
     match wheel {
-        Some(up) => e.wheel(up, lines, text),
-        None if text.contains(at) => e.click(at, text),
-        None => return false,
+        Some(up) => {
+            w.role_prompt_wheel(up, lines);
+            true
+        }
+        None => w.role_prompt_click(at),
     }
-    true
 }
 
 /// A left press on the main screen: a header count sets the filter, the chat's top edge

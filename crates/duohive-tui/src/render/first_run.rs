@@ -10,8 +10,8 @@ use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Style};
 
 use super::form::{draw_rows_popup, suggest_popup};
-use super::{LIGHT, RenderCtx, draw_box, fg, put};
-use crate::first_run::{FirstRun, ROLE_PROMPT, Step, TemplateChoice, errors, form_error, trimmed};
+use super::{LIGHT, RenderCtx, draw_box, fg, put, role_prompt};
+use crate::first_run::{FirstRun, Step, TemplateChoice, errors, form_error, trimmed};
 use crate::format::width;
 use crate::forms::LineEdit;
 use crate::input::Action;
@@ -23,9 +23,6 @@ const MARGIN: u16 = 4;
 const FOCUS: &str = "▌";
 const LABEL_W: u16 = 14;
 const INNER: usize = 28;
-const INNER_CELLS: u16 = 28;
-/// Where a labelled field's box starts.
-const BOX_DX: u16 = 2 + LABEL_W;
 /// Engineering Org rows: the name box, the repo box and the status after them.
 const ENG_NAME: usize = 18;
 const ENG_REPO: usize = 24;
@@ -42,16 +39,18 @@ pub(super) fn draw(buf: &mut Buffer, area: Rect, m: &UiModel, ctx: &RenderCtx) -
         blocked(buf, area, p);
         return None;
     }
-    if let Some(e) = &w.editor {
-        return super::prompt_editor::draw(buf, area, &[], e, p);
+    let rows = row_count(area, w);
+    // A window too narrow for the frame's borders shows nothing.
+    if place(area, rows).width < 2 {
+        return None;
     }
-    let rows = row_count(w);
     let r = frame(buf, area, rows, &title(w), p);
     let mut line = Line {
         buf,
         x0: r.x + 1,
         y: r.y + 1,
         right: r.right() - 1,
+        screen: area,
         popup_at: None,
         popup_open: w.suggest.open,
     };
@@ -73,6 +72,8 @@ struct Line<'a> {
     x0: u16,
     y: u16,
     right: u16,
+    /// The whole screen.
+    screen: Rect,
     /// Where the focused directory box is, for its folder popup.
     popup_at: Option<(u16, u16)>,
     /// The folder popup is open, so clicks start by closing it.
@@ -120,18 +121,30 @@ impl Line<'_> {
     }
 }
 
-fn frame(buf: &mut Buffer, area: Rect, rows: usize, title: &str, p: &Palette) -> Rect {
+/// The frame of a step of `rows` rows, centred on `area`.
+pub(super) fn place(area: Rect, rows: usize) -> Rect {
     let w = WIDTH.min(area.width.saturating_sub(MARGIN));
     let h = u16::try_from(rows)
         .unwrap_or(u16::MAX)
         .saturating_add(2)
         .min(area.height);
-    let r = Rect {
+    Rect {
         x: area.x + (area.width - w) / 2,
         y: area.y + (area.height - h) / 2,
         width: w,
         height: h,
-    };
+    }
+}
+
+/// The `tab` presses that take focus to control `to`.
+pub(super) fn tabs_to(w: &FirstRun, to: usize) -> Vec<Action> {
+    let stops = w.controls() + w.buttons().len();
+    vec![Action::Tab; (to + stops - w.focus % stops) % stops]
+}
+
+fn frame(buf: &mut Buffer, area: Rect, rows: usize, title: &str, p: &Palette) -> Rect {
+    let r = place(area, rows);
+    let w = r.width;
     let inside = Style::default().fg(p.fg).bg(p.bg_panel);
     for y in r.y..r.bottom() {
         put(
@@ -162,15 +175,16 @@ fn title(w: &FirstRun) -> String {
     }
 }
 
-fn row_count(w: &FirstRun) -> usize {
+fn row_count(screen: Rect, w: &FirstRun) -> usize {
+    let refused = usize::from(w.write_error.is_some());
     match w.step {
         Step::You => 10,
         Step::Template => 8 + preview(w).len(),
         Step::Form => match w.template() {
-            TemplateChoice::AgentSquad => 9,
-            TemplateChoice::ProductTeam => 10,
+            TemplateChoice::AgentSquad => role_prompt::step_rows(screen, w),
+            TemplateChoice::ProductTeam => 10 + refused,
             TemplateChoice::EngineeringOrg => 9 + w.engineering.rows.len(),
-            TemplateChoice::Blank => 5,
+            TemplateChoice::Blank => 5 + refused,
         },
     }
 }
@@ -331,9 +345,8 @@ fn form(line: &mut Line, w: &FirstRun, m: &UiModel, p: &Palette) -> Option<Posit
     };
     line.text(hint, p.fg_muted);
     line.down();
-    let on_prompt = w.template() == TemplateChoice::AgentSquad && w.focus == ROLE_PROMPT;
-    let keys = if on_prompt {
-        "enter edit prompt"
+    let keys = if w.on_role_prompt() {
+        "enter new line · tab"
     } else {
         "tab · enter · esc"
     };
@@ -372,26 +385,9 @@ fn squad(
         errs.get(&3),
     );
     line.down();
-    role_prompt(line, w, p);
+    cursor = cursor.or(role_prompt::draw(line.buf, line.screen, w, p));
+    line.y += role_prompt::height(line.screen, w);
     cursor
-}
-
-/// The Role prompt's row: its start, read-only; a click on it opens the editor, as `enter`
-/// does.
-fn role_prompt(line: &mut Line, w: &FirstRun, p: &Palette) {
-    field(line, "Role prompt", &w.squad.prompt, false, p, None);
-    if w.focus == ROLE_PROMPT {
-        let border = fg(p.border_focus);
-        line.put(0, FOCUS, border);
-        line.put(BOX_DX, "[", border);
-        line.put(BOX_DX + 1 + INNER_CELLS, "]", border);
-    }
-    let stops = w.controls() + w.buttons().len();
-    let tabs = (ROLE_PROMPT + stops - w.focus % stops) % stops;
-    let mut keys = vec![Action::Tab; tabs];
-    keys.push(Action::DialogEnter);
-    let row = " ".repeat(usize::from(LABEL_W) + INNER + 2);
-    line.record(2, &row, keys);
 }
 
 fn product(
@@ -690,9 +686,7 @@ fn buttons(line: &mut Line, w: &FirstRun, p: &Palette, hint: &str, can_create: b
         }
         if enabled {
             // A click presses `tab` to the button, then `enter`.
-            let stops = primary + labels.len();
-            let tabs = (primary + i + stops - w.focus % stops) % stops;
-            let mut keys = vec![Action::Tab; tabs];
+            let mut keys = tabs_to(w, primary + i);
             keys.push(Action::DialogEnter);
             line.record(x, label, keys);
         }
@@ -746,6 +740,7 @@ fn blocked(buf: &mut Buffer, area: Rect, p: &Palette) {
         x0: r.x + 1,
         y: r.y + 2,
         right: r.right() - 1,
+        screen: area,
         popup_at: None,
         popup_open: false,
     };

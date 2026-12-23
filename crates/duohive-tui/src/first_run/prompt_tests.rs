@@ -1,18 +1,22 @@
-//! The Role prompt of Agent Squad's step in the prompt editor (UI §4.3, §4.4.3).
+//! The Role prompt of Agent Squad's step, written in its text box (UI §4.3, §4.4.3).
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use duohive_core::command::Command;
 use duohive_core::templates::{STARTER_PROMPTS, TemplateInput};
-use ratatui::layout::Rect;
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
+use ratatui::layout::{Position, Rect};
 
 use super::tests::{at, click, focused_at, model, press, text, type_text, wiz};
 use super::{ROLE_PROMPT, Step, TemplateChoice};
-use crate::forms::{LineEdit, editor_layout};
+use crate::fixtures::{ctx, render_lines};
+use crate::forms::LineEdit;
 use crate::input::mouse::on_mouse;
 use crate::input::{UiEffect, map_key, paste, update};
-use crate::model::UiModel;
+use crate::model::{Dialog, UiModel};
+use crate::render::render;
 
-/// Step 3 of Agent Squad with the Role prompt focused.
+/// Step 3 of Agent Squad with the Role prompt focused, the cursor at its end.
 fn on_prompt() -> UiModel {
     let mut w = at(TemplateChoice::AgentSquad);
     w.squad.directory = LineEdit::new("~/code/app");
@@ -22,156 +26,230 @@ fn on_prompt() -> UiModel {
     m
 }
 
-fn in_editor() -> UiModel {
-    let mut m = on_prompt();
-    press(&mut m, KeyCode::Enter);
-    m
-}
-
 fn chord(m: &mut UiModel, code: KeyCode, mods: KeyModifiers) -> Vec<UiEffect> {
     map_key(m, KeyEvent::new(code, mods)).map_or_else(Vec::new, |a| update(m, a))
 }
 
-fn save(m: &mut UiModel) {
-    assert_eq!(chord(m, KeyCode::Char('s'), KeyModifiers::CONTROL), []);
+fn ctrl_s(m: &mut UiModel) -> Vec<UiEffect> {
+    chord(m, KeyCode::Char('s'), KeyModifiers::CONTROL)
 }
 
-#[test]
-fn enter_on_the_role_prompt_opens_the_editor() {
-    let m = in_editor();
-    let e = wiz(&m).editor.as_ref().expect("the editor");
-    assert_eq!(e.title(), "Role prompt · Generalist");
-    assert_eq!(e.text_editor().text(), STARTER_PROMPTS[0].1);
-    let screen = text(&m);
-    assert!(screen.contains("─ Role prompt · Generalist ─"), "{screen}");
-    assert!(screen.contains("ctrl+s done"), "{screen}");
-    assert!(!screen.contains("step 3 of 3"), "{screen}");
+fn prompt(m: &UiModel) -> &str {
+    wiz(m).squad.prompt.text()
 }
 
-#[test]
-fn a_click_on_the_role_prompt_opens_the_editor_from_any_field() {
-    for focus in 0..=7 {
-        let mut m = focused_at(TemplateChoice::AgentSquad, focus);
-        click(&mut m, "You are a careful");
-        assert!(wiz(&m).editor.is_some(), "from {focus}");
-        assert_eq!(wiz(&m).focus, ROLE_PROMPT);
-    }
-    // With the folder popup open, the path stays as typed.
-    let mut m = focused_at(TemplateChoice::AgentSquad, 1);
-    type_text(&mut m, "~/code/a");
-    assert!(wiz(&m).suggest.open);
-    click(&mut m, "Role prompt");
-    assert!(wiz(&m).editor.is_some());
-    assert_eq!(wiz(&m).squad.directory.text(), "~/code/a");
+/// The cell `needle` starts at on `m`'s screen.
+fn cell_of(m: &UiModel, needle: &str) -> Position {
+    let rows = render_lines(m, &ctx(), m.screen.width, m.screen.height);
+    let found = rows.iter().zip(0..).find_map(|(r, y)| {
+        let before = &r[..r.find(needle)?];
+        Some(Position::new(
+            u16::try_from(before.chars().count()).unwrap(),
+            y,
+        ))
+    });
+    found.unwrap_or_else(|| panic!("{needle:?} not shown\n{}", rows.join("\n")))
 }
 
-#[test]
-fn done_returns_to_step_three_with_the_text() {
-    let mut m = in_editor();
-    press(&mut m, KeyCode::Enter);
-    type_text(&mut m, "Ask first.");
-    save(&mut m);
-    assert_eq!(wiz(&m).editor, None);
-    assert_eq!((wiz(&m).step, wiz(&m).focus), (Step::Form, ROLE_PROMPT));
-    let want = format!("{}\nAsk first.", STARTER_PROMPTS[0].1);
-    assert_eq!(wiz(&m).squad.prompt.text(), want);
-    // On to Create org, past Back.
-    press(&mut m, KeyCode::Tab);
-    press(&mut m, KeyCode::Tab);
-    match press(&mut m, KeyCode::Enter).as_slice() {
+fn mouse(m: &mut UiModel, kind: MouseEventKind, at: Position) {
+    let ev = MouseEvent {
+        kind,
+        column: at.x,
+        row: at.y,
+        modifiers: KeyModifiers::NONE,
+    };
+    assert_eq!(on_mouse(m, ev), []);
+}
+
+const LEFT: MouseEventKind = MouseEventKind::Down(MouseButton::Left);
+
+fn sent_prompt(effects: &[UiEffect]) -> Option<&str> {
+    match effects {
         [
             UiEffect::Send(Command::CreateOrg {
                 template: TemplateInput::AgentSquad(squad),
                 ..
             }),
-        ] => assert_eq!(squad.prompt.as_deref(), Some(want.as_str())),
+        ] => squad.prompt.as_deref(),
         other => panic!("{other:?}"),
     }
 }
 
+fn long() -> String {
+    let lines: Vec<String> = (1..=40).map(|i| format!("rule {i}.")).collect();
+    lines.join("\n")
+}
+
 #[test]
-fn esc_in_the_editor_stays_on_step_three() {
-    let mut m = in_editor();
-    press(&mut m, KeyCode::Esc);
-    assert_eq!(wiz(&m).editor, None);
-    assert_eq!(wiz(&m).step, Step::Form);
-    assert!(!wiz(&m).ask_quit);
-    // With changes it asks, and `y` drops them.
+fn the_role_prompt_is_written_in_the_step() {
+    let mut m = on_prompt();
     press(&mut m, KeyCode::Enter);
-    type_text(&mut m, "x");
-    press(&mut m, KeyCode::Esc);
-    assert!(text(&m).contains("Discard your changes?"));
-    press(&mut m, KeyCode::Char('y'));
-    assert_eq!(wiz(&m).editor, None);
-    assert_eq!(wiz(&m).step, Step::Form);
-    assert_eq!(wiz(&m).squad.prompt.text(), STARTER_PROMPTS[0].1);
-}
-
-#[test]
-fn typing_on_the_row_changes_nothing() {
-    let mut m = on_prompt();
-    type_text(&mut m, "x y");
-    press(&mut m, KeyCode::Backspace);
-    paste(&mut m, "pasted");
-    assert_eq!(wiz(&m).squad.prompt.text(), STARTER_PROMPTS[0].1);
-    assert_eq!(wiz(&m).editor, None);
-}
-
-#[test]
-fn the_hint_says_how_to_edit_the_focused_prompt() {
-    let mut m = on_prompt();
-    assert!(text(&m).contains("enter edit prompt"));
+    type_text(&mut m, "Ask first.");
+    let want = format!("{}\nAsk first.", STARTER_PROMPTS[0].1);
+    assert_eq!(prompt(&m), want);
+    assert_eq!((wiz(&m).step, wiz(&m).focus), (Step::Form, ROLE_PROMPT));
+    let screen = text(&m);
+    for shown in [
+        "step 3 of 3",
+        "▌┌─ Role prompt ─",
+        "│ Ask first. ",
+        "line 3 of 3",
+        "enter new line · tab ",
+    ] {
+        assert!(screen.contains(shown), "{shown}\n{screen}");
+    }
+    // `tab` moves on: past Back to Create org.
     press(&mut m, KeyCode::Tab);
-    let screen = text(&m);
-    assert!(!screen.contains("enter edit prompt"), "{screen}");
-    assert!(screen.contains("tab · enter · esc"), "{screen}");
+    press(&mut m, KeyCode::Tab);
+    let sent = press(&mut m, KeyCode::Enter);
+    assert_eq!(sent_prompt(&sent), Some(want.as_str()));
 }
 
 #[test]
-fn the_row_shows_the_first_line() {
+fn paste_and_the_new_line_keys_keep_their_lines() {
     let mut m = on_prompt();
-    m.wizard.as_mut().unwrap().squad.prompt =
-        LineEdit::new("One.\nTwo, and a good deal more text.");
-    let screen = text(&m);
-    assert!(
-        screen.contains("[One.↵Two, and a good deal mo]"),
-        "{screen}"
-    );
-}
-
-#[test]
-fn q_and_ctrl_c_in_the_editor_do_not_quit() {
-    let mut m = in_editor();
-    assert_eq!(press(&mut m, KeyCode::Char('q')), []);
-    assert_eq!(chord(&mut m, KeyCode::Char('c'), KeyModifiers::CONTROL), []);
-    let e = wiz(&m).editor.as_ref().expect("still open");
-    assert!(e.text_editor().text().ends_with('q'));
-    assert!(!e.asking() && !wiz(&m).ask_quit);
-}
-
-#[test]
-fn paste_new_line_keys_and_the_mouse_reach_the_editor() {
-    let mut m = in_editor();
     paste(&mut m, "\r\nb");
     chord(&mut m, KeyCode::Enter, KeyModifiers::SHIFT);
     chord(&mut m, KeyCode::Enter, KeyModifiers::ALT);
-    let want = format!("{}\nb\n\n", STARTER_PROMPTS[0].1);
-    let shown = |m: &UiModel| {
-        let e = wiz(m).editor.as_ref().expect("the editor");
-        (
-            e.text_editor().text().to_owned(),
-            e.shown(editor_layout(m.screen, 0).text).cursor,
-        )
-    };
+    assert_eq!(prompt(&m), format!("{}\nb\n\n", STARTER_PROMPTS[0].1));
+}
+
+#[test]
+fn ctrl_s_creates_the_org() {
+    let mut m = on_prompt();
+    type_text(&mut m, " Really.");
+    let want = format!("{} Really.", STARTER_PROMPTS[0].1);
+    assert_eq!(sent_prompt(&ctrl_s(&mut m)), Some(want.as_str()));
+    // Not while a field is wrong.
+    let mut m = on_prompt();
+    m.wizard.as_mut().unwrap().squad.size = LineEdit::new("0");
+    assert_eq!(ctrl_s(&mut m), []);
+    // In replace mode it asks first, as `Replace org` does.
+    let mut m = on_prompt();
+    m.wizard.as_mut().unwrap().replace = true;
+    assert_eq!(ctrl_s(&mut m), []);
+    assert!(matches!(m.dialog, Some(Dialog::Confirm(_))));
+}
+
+#[test]
+fn arrows_leave_the_prompt_at_its_ends() {
+    let mut m = on_prompt();
     // The starter prompt takes two rows.
-    assert_eq!(shown(&m), (want.clone(), (4, 0)));
-    let area = editor_layout(m.screen, 0).text;
-    let ev = MouseEvent {
-        kind: MouseEventKind::Down(MouseButton::Left),
-        column: area.x + 2,
-        row: area.y,
-        modifiers: KeyModifiers::NONE,
+    press(&mut m, KeyCode::Up);
+    assert_eq!(wiz(&m).focus, ROLE_PROMPT);
+    press(&mut m, KeyCode::Up);
+    assert_eq!(wiz(&m).focus, ROLE_PROMPT - 1);
+    press(&mut m, KeyCode::Down);
+    press(&mut m, KeyCode::Down);
+    assert_eq!(wiz(&m).focus, ROLE_PROMPT);
+    press(&mut m, KeyCode::Down);
+    assert_eq!(wiz(&m).focus, ROLE_PROMPT + 1);
+}
+
+#[test]
+fn esc_goes_back_and_keeps_the_text() {
+    let mut m = on_prompt();
+    type_text(&mut m, " x");
+    let want = format!("{} x", STARTER_PROMPTS[0].1);
+    press(&mut m, KeyCode::Esc);
+    assert_eq!(wiz(&m).step, Step::Template);
+    assert!(!wiz(&m).ask_quit);
+    press(&mut m, KeyCode::Enter);
+    assert_eq!(wiz(&m).step, Step::Form);
+    assert_eq!(prompt(&m), want);
+}
+
+#[test]
+fn q_and_ctrl_c_in_the_prompt_do_not_quit() {
+    let mut m = on_prompt();
+    assert_eq!(press(&mut m, KeyCode::Char('q')), []);
+    assert_eq!(chord(&mut m, KeyCode::Char('c'), KeyModifiers::CONTROL), []);
+    assert!(prompt(&m).ends_with('q'));
+    assert!(!wiz(&m).ask_quit);
+}
+
+#[test]
+fn a_click_puts_the_cursor_in_the_text_from_any_field() {
+    for focus in 0..=7 {
+        let mut m = focused_at(TemplateChoice::AgentSquad, focus);
+        m.screen = Rect::new(0, 0, 120, 40);
+        let at = cell_of(&m, "are a careful");
+        mouse(&mut m, LEFT, at);
+        assert_eq!(wiz(&m).focus, ROLE_PROMPT, "from {focus}");
+        type_text(&mut m, "X");
+        assert!(prompt(&m).starts_with("You Xare a careful"), "from {focus}");
+    }
+}
+
+#[test]
+fn a_click_on_the_border_leaves_the_typed_path_alone() {
+    let mut m = focused_at(TemplateChoice::AgentSquad, 1);
+    type_text(&mut m, "~/code/a");
+    assert!(wiz(&m).suggest.open);
+    click(&mut m, "┘  │");
+    assert_eq!(wiz(&m).focus, ROLE_PROMPT);
+    assert!(!wiz(&m).suggest.open);
+    assert_eq!(wiz(&m).squad.directory.text(), "~/code/a");
+}
+
+#[test]
+fn a_long_prompt_fits_a_small_window_and_the_wheel_scrolls_it() {
+    let mut m = on_prompt();
+    m.screen = Rect::new(0, 0, 80, 24);
+    m.wizard.as_mut().unwrap().squad.prompt = crate::text_editor::TextEditor::new(&long());
+    let screen = |m: &UiModel| render_lines(m, &ctx(), 80, 24).join("\n");
+    let s = screen(&m);
+    for shown in [
+        "Agents ",
+        "[ Create org ]",
+        "rule 40.",
+        "rule 29.",
+        "line 40 of 40",
+    ] {
+        assert!(s.contains(shown), "{shown}\n{s}");
+    }
+    assert!(!s.contains("rule 28."), "{s}");
+    let at = cell_of(&m, "rule 35.");
+    mouse(&mut m, MouseEventKind::ScrollUp, at);
+    assert!(screen(&m).contains("rule 26."));
+    // Elsewhere it shows its start and counts the rest, and the wheel leaves it alone.
+    press(&mut m, KeyCode::Tab);
+    let s = screen(&m);
+    assert!(s.contains("rule 1. ") && s.contains("… +28 lines"), "{s}");
+    mouse(&mut m, MouseEventKind::ScrollDown, at);
+    assert_eq!(screen(&m), s);
+}
+
+#[test]
+fn a_refused_org_keeps_the_buttons_in_the_frame() {
+    let mut m = on_prompt();
+    m.wizard.as_mut().unwrap().write_error = Some("disk full".to_owned());
+    let rows = render_lines(&m, &ctx(), 80, 24);
+    let at = |s: &str| {
+        rows.iter()
+            .position(|r| r.contains(s))
+            .unwrap_or_else(|| panic!("{s}\n{}", rows.join("\n")))
     };
-    assert_eq!(on_mouse(&mut m, ev), []);
-    assert_eq!(shown(&m), (want, (0, 2)));
+    assert!(at("└─") < at("✕ disk full"), "the box ends first");
+    assert!(rows[at("[ Create org ]") + 1].contains("└──"));
+}
+
+#[test]
+fn the_step_draws_at_every_size() {
+    for focus in [0, ROLE_PROMPT, ROLE_PROMPT + 1] {
+        let mut m = on_prompt();
+        let w = m.wizard.as_mut().unwrap();
+        w.focus = focus;
+        w.squad.prompt = crate::text_editor::TextEditor::new(&long());
+        for (cols, rows) in (1..=100)
+            .step_by(3)
+            .flat_map(|c| (1..=30).map(move |r| (c, r)))
+        {
+            m.screen = Rect::new(0, 0, cols, rows);
+            let mut t = Terminal::new(TestBackend::new(cols, rows)).unwrap();
+            t.draw(|f| render(f, &m, &ctx())).unwrap();
+            press(&mut m, KeyCode::Char('x'));
+            press(&mut m, KeyCode::Backspace);
+        }
+    }
 }

@@ -249,9 +249,9 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     }
 }
 
-/// Keys in the first-run wizard, or in its Role prompt's editor.
+/// Keys in the first-run wizard, or in its Role prompt.
 fn wizard_key(m: &UiModel, w: &FirstRun, k: KeyEvent) -> Option<Action> {
-    if w.editor.is_none() {
+    if !w.on_role_prompt() {
         return crate::first_run::map_key(k);
     }
     if m.keymap.is_new_line(&k) {
