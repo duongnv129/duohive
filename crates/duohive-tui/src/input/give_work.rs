@@ -45,7 +45,7 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
     Vec::new()
 }
 
-/// A key in the open dialog: `enter` sends, `esc` closes.
+/// A key in the open dialog: `ctrl+s` gives, `esc` closes.
 pub(super) fn action(m: &mut UiModel, mut g: Box<GiveWork>, a: Action) -> Vec<UiEffect> {
     g.screen = m.screen;
     match g.handle(a) {

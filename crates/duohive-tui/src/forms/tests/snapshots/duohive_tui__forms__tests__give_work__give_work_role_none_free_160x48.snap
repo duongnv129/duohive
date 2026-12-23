@@ -21,16 +21,16 @@ expression: "lines.join(\"\\n\")"
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                  ┌─ Give work · role Payments › Backend (0 of 2 free) ────────────────────────────────────┐                                  │
-┃                                  │ Task    ▌[ Add an idempotency key to POST /payments.________________________________ ] │                                  │
-┃                                  │ Goes to  No free agent · enter proposes one                                            │                                  │
-┃                                  │          (the approval card holds the task)                                            │                                  │
-┃                                  │                                                           enter propose one · esc      │                                  │
-┃                                  └────────────────────────────────────────────────────────────────────────────────────────┘                                  │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
+┃                                       ┌─ Give work · role Payments › Backend (0 of 2 free) ──────────────────────────┐                                       │
+┃                                       │ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │                                       │
+┃                                       │  │ Add an idempotency key to POST /payments.                              │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │                                       │
+┃                                       │  Goes to  No free agent · ctrl+s proposes one                                │                                       │
+┃                                       │           (the approval card holds the task)                                 │                                       │
+┃                                       │                                                 [ Propose one ]  [ Cancel ]  │                                       │
+┃                                       └──────────────────────────────────────────────────────────────────────────────┘                                       │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
@@ -49,4 +49,4 @@ expression: "lines.join(\"\\n\")"
 │                                                                                                                                                              │
 │ ❯                                                                                                                                                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- enter propose one · esc
+ enter new line · tab next field · ctrl+s propose one · esc cancel

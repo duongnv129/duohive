@@ -4,6 +4,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 
+use super::button_row::{self, Button};
 use super::form_layout::{PromptBox, Row, layout};
 use super::text_box::{self, TextBox};
 use super::{LIGHT, draw_box, fg, put};
@@ -18,7 +19,7 @@ const MARGIN: u16 = 4;
 pub(super) const TEXT_X: u16 = 2;
 /// Cells between a control and the next one on its line.
 const ROW_GAP: u16 = 3;
-const FOCUS: &str = "▌";
+pub(super) const FOCUS: &str = "▌";
 pub(super) const HINT: &str = "tab next field · ctrl+s save · esc cancel";
 /// The same with the cursor in a prompt; the footer adds `esc cancel`.
 pub(super) const PROMPT_HINT: &str = "enter new line · tab next field · ctrl+s save";
@@ -146,7 +147,7 @@ pub(super) struct Line {
 
 impl Line {
     /// Writes `s` at `x`, never past the border; returns the next x.
-    fn put(self, x: u16, s: &str, style: Style, buf: &mut Buffer) -> u16 {
+    pub(super) fn put(self, x: u16, s: &str, style: Style, buf: &mut Buffer) -> u16 {
         let room = usize::from(self.right.saturating_sub(x));
         if room == 0 {
             return x;
@@ -625,48 +626,21 @@ fn draw_buttons(buf: &mut Buffer, line: Line, f: &Form, p: &Palette) {
         1 => ("fix 1 error to save".to_owned(), p.error),
         n => (format!("fix {n} errors to save"), p.error),
     };
-    let save = format!("[ {} ]", f.save_label);
-    let cancel = "[ Cancel ]";
-    let total = width(&save) + 2 + width(cancel);
     // The mock-ups leave 8 cells after the buttons in an 80-wide form, 6 in a 72-wide one.
     let margin = if f.width >= 80 { 8 } else { 6 };
-    let end = usize::from(line.right.saturating_sub(margin));
-    let Some(start) = end.checked_sub(total) else {
-        return;
+    let save = Button {
+        label: format!("[ {} ]", f.save_label),
+        focused: f.on_save(),
+        enabled: errors == 0 && !f.saving,
+        keys: vec![Action::Save],
     };
-    let start = u16::try_from(start).unwrap_or(line.x0).max(line.x0 + 1);
-    // The hint shows only where it fits before the buttons (the 72-wide forms have no room).
-    let left_x = line.x0 + TEXT_X;
-    if usize::from(left_x) + width(&left) < usize::from(start) {
-        line.put(left_x, &left, fg(color), buf);
-    }
-    let style = |focused: bool, enabled: bool| {
-        if !enabled {
-            fg(p.fg_muted)
-        } else if focused {
-            p.selected().fg(p.fg)
-        } else {
-            fg(p.fg)
-        }
+    let cancel = Button {
+        label: "[ Cancel ]".to_owned(),
+        focused: f.on_cancel(),
+        enabled: true,
+        keys: after_popup(f, vec![Action::Esc]),
     };
-    let can_save = errors == 0 && !f.saving;
-    let x = line.put(start, &save, style(f.on_save(), can_save), buf);
-    let cancel_x = x + 2;
-    let button = |from: u16, text: &str| Rect {
-        x: from,
-        y: line.y,
-        width: u16::try_from(width(text)).unwrap_or(0),
-        height: 1,
-    };
-    super::hits::record(button(start, &save), vec![Action::Save]);
-    super::hits::record(button(cancel_x, cancel), after_popup(f, vec![Action::Esc]));
-    line.put(cancel_x, cancel, style(f.on_cancel(), true), buf);
-    if f.on_save() {
-        line.put(start - 1, FOCUS, fg(p.border_focus), buf);
-    }
-    if f.on_cancel() {
-        line.put(cancel_x - 1, FOCUS, fg(p.border_focus), buf);
-    }
+    button_row::draw(buf, line, margin, (&left, color), [save, cancel], p);
 }
 
 /// The New chooser: entries, a blank line and the key hint.

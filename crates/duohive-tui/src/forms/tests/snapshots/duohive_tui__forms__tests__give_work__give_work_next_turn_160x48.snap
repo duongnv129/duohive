@@ -21,15 +21,15 @@ expression: "lines.join(\"\\n\")"
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                  ┌─ Give work · billing-api · ✓ finished ─────────────────────────────────────────────────┐                                  │
-┃                                  │ Task ▌[ Now make the date test run in UTC as well.__________________________________ ] │                                  │
-┃                                  │ Run   in worktree flaky-date, as the next turn of billing-api's session                │                                  │
-┃                                  │                                             enter give · alt+enter new line · esc      │                                  │
-┃                                  └────────────────────────────────────────────────────────────────────────────────────────┘                                  │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
+┃                                       ┌─ Give work · billing-api · ✓ finished ───────────────────────────────────────┐                                       │
+┃                                       │ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │                                       │
+┃                                       │  │ Now make the date test run in UTC as well.                             │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │                                       │
+┃                                       │  Run   in worktree flaky-date, as the next turn of billing-api's session     │                                       │
+┃                                       │  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │                                       │
+┃                                       └──────────────────────────────────────────────────────────────────────────────┘                                       │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
@@ -49,4 +49,4 @@ expression: "lines.join(\"\\n\")"
 │                                                                                                                                                              │
 │ ❯                                                                                                                                                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- enter give · alt+enter new line · esc
+ enter new line · tab next field · ctrl+s give · esc cancel

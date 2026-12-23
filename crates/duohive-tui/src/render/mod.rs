@@ -1,6 +1,7 @@
 //! Drawing the main screen (UI §3, §4.1) and the full-screen messages (UI §4.12).
 
 mod agent_pane;
+mod button_row;
 pub(crate) mod card;
 mod card_dialog;
 mod card_fields;

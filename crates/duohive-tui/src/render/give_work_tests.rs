@@ -27,7 +27,7 @@ fn draws_at_every_size_with_the_cursor_on_the_screen() {
         for h in 1..=30 {
             let area = Rect::new(0, 0, w, h);
             let mut buf = Buffer::empty(area);
-            let at = draw(&mut buf, area, (g, "esc"), NOW, &Palette::dark());
+            let at = draw(&mut buf, area, g, NOW, &Palette::dark());
             assert!(at.is_none_or(|at| area.contains(at)), "{w}x{h}: {at:?}");
             assert!(task_area(area, g).height >= 1, "{w}x{h}");
         }

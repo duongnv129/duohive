@@ -1,8 +1,5 @@
 //! The `?` key map and the bindings editor (UI §4.10, §4.11).
 
-use duohive_core::org::NodeKey;
-use duohive_core::testkit::n;
-
 use crate::fixtures::{ctx, render_lines, spec_model};
 use crate::focus::Pane;
 use crate::input::{Action, update};
@@ -166,14 +163,9 @@ fn hints_follow_the_terminal() {
         }
         update(&mut chat, Action::Esc);
         update(&mut chat, Action::Enter);
-        let mut give = spec_model();
-        give.keys_reported = reported;
-        give.selected = NodeKey::Agent(n("pay-qa"));
-        update(&mut give, Action::GiveWork);
-        update(&mut give, Action::Char('x'));
         let mut help = help_model();
         help.keys_reported = reported;
-        [("chat", chat), ("give work", give), ("key map", help)]
+        [("chat", chat), ("key map", help)]
             .map(|(name, m)| (name, render_lines(&m, &ctx(), 160, 48).join("\n")))
     };
     for (reported, shown, hidden) in [

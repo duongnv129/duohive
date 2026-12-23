@@ -194,7 +194,7 @@ pub(super) fn draw_footer(
         {
             String::new()
         }
-        (None, Some(Dialog::GiveWork(g))) => format!(" {}", g.hint(&m.new_line_label())),
+        (None, Some(Dialog::GiveWork(g))) => format!(" {}", g.footer()),
         (None, Some(Dialog::Confirm(c))) => confirm_keys(&c.yes_label),
         (None, Some(Dialog::Card(d))) => card_dialog_keys(m, d),
         (None, Some(Dialog::Settings(s))) => settings_keys(s).to_owned(),

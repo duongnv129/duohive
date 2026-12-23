@@ -886,7 +886,7 @@ pub(crate) static UNKNOWN_VIEW: AgentView = AgentView {
 };
 
 /// What the reopened dialog adds when the task wasn't taken.
-const NOT_TAKEN_RETRY: &str = " · enter to try again";
+const NOT_TAKEN_RETRY: &str = " · ctrl+s to try again";
 /// Ends a note about work that waits for `space`; not shown while typing, where `space`
 /// goes to the agent.
 pub(crate) const SPACE_RETRY: &str = " · space to try again";

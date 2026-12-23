@@ -4,6 +4,7 @@
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 
+use super::form::FOCUS;
 use super::{fg, hits, put};
 use crate::format::width;
 use crate::input::Action;
@@ -20,7 +21,6 @@ pub(super) const BORDER_ROWS: usize = 2;
 const SIDE: u16 = 2;
 /// Border cells after the counter.
 const AFTER_COUNT: usize = 4;
-const FOCUS: &str = "▌";
 
 /// A box to draw.
 pub(super) struct TextBox<'a> {

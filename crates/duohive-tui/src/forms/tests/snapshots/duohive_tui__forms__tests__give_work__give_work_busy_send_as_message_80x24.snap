@@ -9,20 +9,20 @@ expression: "lines.join(\"\\n\")"
 ┃   ▾ Backend                  ┃│                                              │
 ┃    ○ auth-service         1d ┃│                                              │
 ┃▌   ● billing-api          3m ┃│                                              │
-┃   ▾ QA                       ┃│                                              │
-┃    ○ pay-qa               1d ┃│                                              │
 ┃ ┌─ Give work · billing-api · ● working ────────────────────────────────────┐ │
-┃ │ Task  [ Also cover the timeout path.__________________________________ ] │ │
-┃ │ billing-api is working. Give work when it is at rest, or send this as a  │ │
-┃ │ message: it is typed in when billing-api is at rest.                     │ │
-┃ │          [ Give work ] (disabled)   ▌[ Send as message instead ]         │ │
+┃ │  ┌─ Task ─────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Also cover the timeout path.                                       │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  └────────────────────────────────────────────────────────────────────┘  │ │
+┃ │  billing-api is working. Give work when it is at rest, or send this as   │ │
+┃ │  a message: it is typed in when billing-api is at rest.                  │ │
+┃ │                                ▌[ Send as message instead ]  [ Cancel ]  │ │
 ┃ └──────────────────────────────────────────────────────────────────────────┘ │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
 ┣━ Needs you (0) ━━━━━━━━━━━━━━┫│                                              │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
 ┌─ ⬢ Duo · ◦ idle ──────────────────────────────────────────────────── c hide ─┐
 │                                                                              │
 │ ❯                                                                            │
 └──────────────────────────────────────────────────────────────────────────────┘
- enter send as message · alt+enter new line · esc
+ tab next field · ctrl+s send as message · esc cancel
