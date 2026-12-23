@@ -38,6 +38,10 @@ const DRAIN_WAIT: Duration = Duration::from_millis(50);
 /// The most events dropped in one drain, so a stuck terminal can't hold it forever.
 const DRAIN_MAX: usize = 1_000;
 
+/// The terminal holds a keyboard mode DuoHive pushed. Popping is not idempotent as the other
+/// modes are: a second pop would take the mode of the program that started DuoHive.
+static KEYS_PUSHED: AtomicBool = AtomicBool::new(false);
+
 /// Requests to the reader thread.
 enum Gate {
     Pause,
@@ -70,7 +74,7 @@ pub async fn run_app(
     };
     // Pasted text arrives whole, so a newline in it never reads as enter (forms); the
     // wheel and clicks arrive as mouse events (P2-D25).
-    let _ = input_modes_on(&mut stdout());
+    let _ = input_modes_on(&mut stdout(), &KEYS_PUSHED);
     restore_paste_on_panic(Arc::clone(&cfg.halted));
     let (input_tx, input_rx) = mpsc::channel(INPUT_QUEUE);
     let (gate_tx, gate_rx) = std_mpsc::channel();
@@ -116,7 +120,7 @@ pub async fn run_app(
 /// for a caller that stopped [`run_app`] without letting it finish. Harmless when already
 /// restored.
 pub fn restore_terminal() {
-    let _ = input_modes_off(&mut stdout());
+    let _ = input_modes_off(&mut stdout(), &KEYS_PUSHED);
     let _ = ratatui::try_restore();
 }
 
@@ -167,7 +171,7 @@ fn restore_paste_on_panic(halted: Arc<AtomicBool>) {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         halted.store(true, Ordering::SeqCst);
-        let _ = input_modes_off(&mut stdout());
+        let _ = input_modes_off(&mut stdout(), &KEYS_PUSHED);
         previous(info);
     }));
 }
@@ -259,7 +263,8 @@ fn shift_as_modifier(mut k: KeyEvent) -> KeyEvent {
 /// `shift+enter` from `enter` and naming shifted characters (others ignore it). The terminal
 /// keeps the last one per screen, so this runs on the alternate screen and
 /// [`input_modes_off`] before leaving it.
-fn input_modes_on(w: &mut impl Write) -> io::Result<()> {
+fn input_modes_on(w: &mut impl Write, pushed: &AtomicBool) -> io::Result<()> {
+    pushed.store(true, Ordering::SeqCst);
     execute!(
         w,
         EnableBracketedPaste,
@@ -279,7 +284,7 @@ fn release_input(
     drain: impl FnOnce(),
     raw_off: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
-    input_modes_off(w)?;
+    input_modes_off(w, &KEYS_PUSHED)?;
     drain();
     raw_off()
 }
@@ -294,14 +299,12 @@ fn drain_input() {
     }
 }
 
-/// Turns off what [`input_modes_on`] turned on.
-fn input_modes_off(w: &mut impl Write) -> io::Result<()> {
-    execute!(
-        w,
-        PopKeyboardEnhancementFlags,
-        DisableBracketedPaste,
-        DisableMouseCapture
-    )
+/// Turns off what [`input_modes_on`] turned on; harmless when it is already off.
+fn input_modes_off(w: &mut impl Write, pushed: &AtomicBool) -> io::Result<()> {
+    if pushed.swap(false, Ordering::SeqCst) {
+        execute!(w, PopKeyboardEnhancementFlags)?;
+    }
+    execute!(w, DisableBracketedPaste, DisableMouseCapture)
 }
 
 /// Says it is parked, then waits for `Resume`; `false` when it should stop instead.
@@ -416,7 +419,7 @@ fn suspend() -> io::Result<()> {
 
 fn resume() -> io::Result<()> {
     execute!(stdout(), EnterAlternateScreen)?;
-    input_modes_on(&mut stdout())?;
+    input_modes_on(&mut stdout(), &KEYS_PUSHED)?;
     execute!(stdout(), Hide)?;
     enable_raw_mode()
 }
@@ -462,11 +465,31 @@ mod tests {
     #[test]
     fn input_modes_push_and_pop_the_keyboard_flags() {
         let mut on = Vec::new();
-        input_modes_on(&mut on).unwrap();
+        input_modes_on(&mut on, &AtomicBool::new(false)).unwrap();
         assert!(String::from_utf8(on).unwrap().contains("\x1b[>5u"));
         let mut off = Vec::new();
-        input_modes_off(&mut off).unwrap();
+        input_modes_off(&mut off, &AtomicBool::new(true)).unwrap();
         assert!(String::from_utf8(off).unwrap().contains("\x1b[<1u"));
+    }
+
+    #[test]
+    fn the_keyboard_flags_are_popped_once_for_each_push() {
+        let pushed = AtomicBool::new(false);
+        let off = || {
+            let mut out = Vec::new();
+            input_modes_off(&mut out, &pushed).unwrap();
+            String::from_utf8(out).unwrap()
+        };
+        assert!(!off().contains("\x1b[<1u"), "nothing pushed yet");
+        // Twice: at start-up, then again after `$EDITOR`.
+        for _ in 0..2 {
+            input_modes_on(&mut Vec::new(), &pushed).unwrap();
+            assert!(off().contains("\x1b[<1u"));
+            // The panic hook, then `restore_terminal`.
+            let again = off();
+            assert!(!again.contains("\x1b[<1u"), "{again:?}");
+            assert!(again.contains("\x1b[?2004l"), "{again:?}");
+        }
     }
 
     #[test]
@@ -534,14 +557,14 @@ mod tests {
     #[test]
     fn mouse_capture_off_on_exit_restore_panic_and_editor_and_back_on_after_editor() {
         let mut on = Vec::new();
-        input_modes_on(&mut on).unwrap();
+        input_modes_on(&mut on, &AtomicBool::new(false)).unwrap();
         let on = String::from_utf8(on).unwrap();
         assert!(
             on.contains("\x1b[?2004h") && on.contains("\x1b[?1000h"),
             "{on:?}"
         );
         let mut off = Vec::new();
-        input_modes_off(&mut off).unwrap();
+        input_modes_off(&mut off, &AtomicBool::new(true)).unwrap();
         let off = String::from_utf8(off).unwrap();
         assert!(
             off.contains("\x1b[?2004l") && off.contains("\x1b[?1000l"),
