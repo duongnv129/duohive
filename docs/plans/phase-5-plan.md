@@ -162,7 +162,7 @@ Mark roadmap row 5 and the PRD Delivery Phases row done; flip the PRD status fro
 
 ## Human steps, the author runs in this order
 
-1. Finish phase 4's open items and its sign-off (the Entry gate). The repository is public (P5-Q1 answered); `main` is protected: pull requests only, one owner approval with an admin bypass, squash merge, and six required checks (`lint`, `deny`, `typos` and the three `test` jobs). Tags `v*` are creatable only by admins.
+1. Finish phase 4's open items and its sign-off (the Entry gate). The repository is public (P5-Q1 answered); `main` is protected: pull requests only, one owner approval with an admin bypass, squash merge, and five required checks (`lint`, `deny`, `typos` and the two `test` jobs). Tags `v*` are creatable only by admins.
 2. Decide P5-D1–P5-D11 and P5-Q1–P5-Q6 (or accept the defaults).
 3. Create the tap repository and the `release` environment; add the secrets `CARGO_REGISTRY_TOKEN` and `TAP_TOKEN`; set a required reviewer.
 4. Run the release gate on the release machine; commit `docs/release-gates/<version>.json`. (The full gate now also runs in CI on a hosted runner; whether the committed file must still come from the M-series machine is P5-D1 and P4-Q9.)

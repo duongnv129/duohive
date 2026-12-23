@@ -123,8 +123,8 @@ Not agreed: Codex as a third CLI, and alert clicks that select the agent (see th
 | Job | What it verifies | Status |
 |---|---|---|
 | `lint`, `deny`, `typos` | Formatting and clippy, dependency licences and advisories, spelling | **Done (CI)**, required |
-| `test` ×3 (Linux on tmux 3.2a, Linux on the latest, macOS on both) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
-| `changes` | Whether a pull request can affect the code; markdown at the root and under `docs/` (not `docs/ux/ui-spec.md`, which the TUI tests read) skips the `test`, `package` and `install` steps, and the three required `test` checks still report on a Linux runner. CI runs on pushes to `main` and on pull requests only | **Built**; first docs-only pull request not yet seen |
+| `test` ×2 (the latest Ubuntu and macOS runners, each on tmux 3.2a and the latest) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
+| `changes` | Whether a pull request can affect the code; markdown at the root and under `docs/` (not `docs/ux/ui-spec.md`, which the TUI tests read) skips the `test`, `package` and `install` steps, and the two required `test` checks still report on a Linux runner. CI runs on pushes to `main` and on pull requests only | **Built**; first docs-only pull request not yet seen |
 | `nightly` | On macOS, every night on `main` and by hand: the source install, then the full gate at 10 and 100 agents with its table in the job summary | **Built**; first run not yet seen |
 | `retry-lost-runners` | Re-runs jobs that GitHub never gave a machine, up to six attempts; a failing test stays red | **Built**; starts working once it is on `main` |
 | `release-binaries` | On a `v*` tag: builds macOS (Apple silicon, Intel) and Linux (x86_64, ARM64); the version equals the tag; each binary is under 10,000,000 B; checksums and build attestations; attaches them to the release | **Done (CI)**: `v0.1.0-alpha.1` by hand, `v0.1.0-alpha.2` by tag push |

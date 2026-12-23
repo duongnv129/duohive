@@ -23,7 +23,7 @@ jobs:
     name: install and benchmark (macOS arm64)
     # A fork has no use for it, and would spend its own macOS time.
     if: github.event_name == 'workflow_dispatch' || github.repository == 'duongnv129/duohive'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

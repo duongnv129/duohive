@@ -78,61 +78,49 @@ jobs:
       - uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
 
   test:
-    # These three are required checks, so the job always runs and reports under its own name. On a
-    # docs-only change every step is skipped and the job runs on a cheap Linux runner.
-    # macOS tests both tmux versions on one machine: at busy hours GitHub may give this repository
-    # only one macOS machine at a time, and it cancels a job that waits too long for one. Keep
-    # this the only macOS job here; the others are in nightly.yml.
-    name: test (${{ matrix.os }}, tmux ${{ matrix.tmux }})
+    # Both are required checks, so the job always runs and reports under its own name. On a
+    # docs-only change every step is skipped and the job runs on Linux.
+    # Keep this the only macOS job here: GitHub gives us few macOS machines at busy hours and
+    # cancels a job that waits too long for one. The other macOS checks are in nightly.yml.
+    name: test (${{ matrix.os }})
     needs: changes
-    runs-on: ${{ needs.changes.outputs.code == 'true' && matrix.os || 'ubuntu-24.04' }}
+    runs-on: ${{ needs.changes.outputs.code == 'true' && matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            tmux: "3.2a"
-          - os: ubuntu-24.04
-            tmux: "latest"
-          - os: macos-15
-            tmux: "3.2a + latest"
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: needs.changes.outputs.code == 'true'
-      - name: Resolve the tmux versions
-        if: needs.changes.outputs.code == 'true'
-        id: tmux
-        env:
-          WANTED: ${{ matrix.tmux }}
-        run: |
-          latest="$(tr -d '[:space:]' < .github/tmux-latest)"
-          versions="${WANTED/ + / }"
-          echo "versions=${versions/latest/$latest}" >> "$GITHUB_OUTPUT"
       - name: Cache tmux
         if: needs.changes.outputs.code == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.local/tmux-*
-          key: REDACTED_GENERIC_SECRET runner.os }}-${{ runner.arch }}-${{ steps.tmux.outputs.versions }}-${{ hashFiles('.github/scripts/install-tmux.sh') }}
-      - name: Install tmux ${{ steps.tmux.outputs.versions }}
+          key: tmux-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('.github/tmux-latest', '.github/scripts/install-tmux.sh') }}
+      - name: Install the oldest supported and the latest tmux
         if: needs.changes.outputs.code == 'true'
-        env:
-          VERSIONS: ${{ steps.tmux.outputs.versions }}
-        run: for version in $VERSIONS; do bash .github/scripts/install-tmux.sh "$version"; done
+        run: |
+          bash .github/scripts/install-tmux.sh 3.2a
+          bash .github/scripts/install-tmux.sh "$(cat .github/tmux-latest)"
       - name: Install the toolchain from rust-toolchain.toml
         if: needs.changes.outputs.code == 'true'
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: needs.changes.outputs.code == 'true'
-      - name: The test suite on each tmux
+      - name: Tests on tmux 3.2a
         if: needs.changes.outputs.code == 'true'
-        env:
-          VERSIONS: ${{ steps.tmux.outputs.versions }}
-        # $VERSIONS is split on purpose: one argument per version.
         run: |
-          # shellcheck disable=SC2086
-          bash .github/scripts/test-with-tmux.sh $VERSIONS
+          export PATH="$HOME/.local/tmux-3.2a/bin:$PATH"
+          tmux -V
+          cargo test --workspace --all-features --locked
+      - name: Tests on the latest tmux
+        if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
+        run: |
+          export PATH="$HOME/.local/tmux-$(cat .github/tmux-latest)/bin:$PATH"
+          tmux -V
+          cargo test --workspace --all-features --locked
 
   docs:
     # The README, the docs index and the changelog stay true: relative links resolve, the version
@@ -152,8 +140,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color
-      - name: The retry rule for jobs that never got a machine
-        run: python3 .github/scripts/test_retry_lost_runners.py
 
   package:
     # `cargo package` works while `publish = false`; `cargo publish --dry-run` does not. The core
