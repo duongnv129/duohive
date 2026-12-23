@@ -24,7 +24,7 @@ These need a person: a decision, an account, real users or time. Nothing in CI/C
 2. **Decide the Phase 5 defaults:** P5-D1 to P5-D11 and P5-Q1 to P5-Q6.
 3. **Release infrastructure:** the Homebrew tap repository, the secrets `CARGO_REGISTRY_TOKEN` and `TAP_TOKEN`, and the `release` environment with a reviewer.
 4. **Launch:** the go-ahead for a release candidate and v1.0.0 (5.3b), three first-time users installing from the README against the clock (5.6), a README screenshot or recording, the announcement (5.8), and the 30 days of daily use (5.7).
-5. **Small decisions:** keep or remove `dist-workspace.toml` (no workflow uses it); how often the benchmark job runs (every push to `main` now); whether the new CI jobs below become required checks once they are green.
+5. **Small decisions:** keep or remove `dist-workspace.toml` (no workflow uses it); whether the new CI jobs below become required checks once they are green.
 6. **v1.1:** confirm or close the hand checks and decisions listed in the [v1.1 table](#v11-feature-plans) (resume, click to type, card dialog, directory suggestions, org tree and its 100-agent benchmark gate, pick up after a restart).
 
 ### Needs an agent (not manual)
@@ -72,7 +72,7 @@ Phases 0 to 3 have no open task boxes.
 | Item | Status | Notes |
 |---|---|---|
 | 5.1 Pre-launch UX check (screen matrix test, check file) | **Done (CI)** | Runs in the test jobs; the human-only judgements are listed in [ux-check-prelaunch](ux-check-prelaunch.md) |
-| 5.2 Release gate in the binary (`duohive bench --gate`) | **Done (CI)** | Runs in CI on pushes to `main` and by hand |
+| 5.2 Release gate in the binary (`duohive bench --gate`) | **Done (CI)** | Runs in CI every night and by hand |
 | 5.3a Packaging config, set-version and release-check scripts, runbook | **Done** | |
 | GitHub release binaries for macOS (Apple silicon, Intel) and Linux (x86_64, ARM64), with checksums and attestations | **Done (CI)** | `release-binaries.yml`; verified per platform by `verify-release` once it has run |
 | `actionlint` and `cargo package` CI jobs | **Done (CI)** | See the CI table; they were written earlier on `feat/phase-5-gate` and are now in `ci.yml` |
@@ -123,15 +123,15 @@ Not agreed: Codex as a third CLI, and alert clicks that select the agent (see th
 | Job | What it verifies | Status |
 |---|---|---|
 | `lint`, `deny`, `typos` | Formatting and clippy, dependency licences and advisories, spelling | **Done (CI)**, required |
-| `test` ×4 (Linux and macOS, tmux 3.2a and latest) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
-| `changes` | Whether a pull request can affect the code; markdown at the root and under `docs/` (not `docs/ux/ui-spec.md`, which the TUI tests read) skips the `test`, `package`, `install` and `bench` steps, and the four required `test` checks still report on a Linux runner. CI runs on pushes to `main` and on pull requests only | **Built**; first docs-only pull request not yet seen |
-| `bench` | A 10-agent smoke run | **Done (CI)** |
-| `bench-gate` | The full gate at 10 and 100 agents; the table is in the job summary | **Done (CI)**; runs on pushes to `main` and by hand |
+| `test` ×3 (Linux on tmux 3.2a, Linux on the latest, macOS on both) | The whole test suite, including the pre-launch screen matrix and the scripts' own tests | **Done (CI)**, required |
+| `changes` | Whether a pull request can affect the code; markdown at the root and under `docs/` (not `docs/ux/ui-spec.md`, which the TUI tests read) skips the `test`, `package` and `install` steps, and the three required `test` checks still report on a Linux runner. CI runs on pushes to `main` and on pull requests only | **Built**; first docs-only pull request not yet seen |
+| `nightly` | On macOS, every night on `main` and by hand: the source install, then the full gate at 10 and 100 agents with its table in the job summary | **Built**; first run not yet seen |
+| `retry-lost-runners` | Re-runs jobs that GitHub never gave a machine, up to six attempts; a failing test stays red | **Built**; starts working once it is on `main` |
 | `release-binaries` | On a `v*` tag: builds macOS (Apple silicon, Intel) and Linux (x86_64, ARM64); the version equals the tag; each binary is under 10,000,000 B; checksums and build attestations; attaches them to the release | **Done (CI)**: `v0.1.0-alpha.1` by hand, `v0.1.0-alpha.2` by tag push |
 | `docs` | Relative links in the core docs resolve, `CHANGELOG.md` has an entry for the version, the README lists every release target | **Done (CI)**, green on PR #46 (2026-10-25) |
 | `workflows (actionlint)` | Every workflow file is valid | **Done (CI)**, green on PR #46 (2026-10-25) |
 | `package (every crate packs)` | Each crate lists its package files; the core builds from its own tarball | **Done (CI)**, green on PR #46 (2026-10-25) |
-| `install from source` (Linux, macOS) | The README's source install on a clean runner: install, `duohive` and `dh` run and agree, uninstall removes only what it installed | **Done (CI)**, green on PR #46 (2026-10-25) |
+| `install from source` (Linux; macOS in `nightly`) | The README's source install on a clean runner: install, `duohive` and `dh` run and agree, uninstall removes only what it installed | **Done (CI)**, green on PR #46 (2026-10-25) |
 | `verify-release` | After a release is built, on each of the four platforms: download the archive, check the checksum and the attestation, the version equals the tag, `--help` runs, and a short real run with tmux works | **Done (CI)**, run 40170893320 passed on all four platforms for `v0.1.0-alpha.2` (2026-10-25); the Linux and Intel Mac binaries run on their own platforms |
 | `security` (`advisories`, `secret scan`, `CodeQL`, `dependency review`) | Weekly and on every PR and push to `main`: new advisories on our dependencies, secrets in the full history (gitleaks), CodeQL for Rust, risky dependency changes in a PR | **Done (CI)**, green on PR #46 (2026-10-25); the weekly run starts Monday |
 | `publish` (crates.io, Homebrew tap) | After `Release binaries` for a release candidate or stable tag: publishes the seven crates in order and updates the tap. Skips itself while `CARGO_REGISTRY_TOKEN`, `TAP_TOKEN` or `publish = true` is missing; alpha and beta tags are never published | **Added**, awaiting the author's setup (item 3 above) and the first rc |

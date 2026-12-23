@@ -1,0 +1,38 @@
+name: Retry lost runners
+
+# GitHub cancels a job that waits too long for a hosted machine, which happens to macOS jobs at
+# busy hours. This re-runs a run whose only problem is such jobs, up to six attempts in all. A
+# failing test, a cancelled run and a run with a newer one stay as they are; the rule is in
+# .github/scripts/retry-lost-runners.py.
+#
+# `workflow_run` has a write token even for a pull request from a fork, so this checks out the
+# default branch only and never runs code from the run it looks at.
+on:
+  workflow_run:
+    workflows: ["CI", "Nightly", "Release binaries", "Verify release"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    name: retry
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Re-run the jobs that never got a machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 .github/scripts/retry-lost-runners.py "$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
