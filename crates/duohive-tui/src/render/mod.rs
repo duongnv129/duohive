@@ -38,7 +38,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
-pub(crate) use form_layout::prompt_area;
+pub(crate) use form_layout::{prompt_area, prompt_shown};
 pub(crate) use give_work::task_area;
 pub(crate) use hits::keys_at;
 pub(crate) use role_prompt::role_prompt_area;

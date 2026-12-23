@@ -111,6 +111,13 @@ pub(crate) fn prompt_area(screen: Rect, f: &Form) -> Option<Rect> {
     }))
 }
 
+/// The part of [`prompt_area`] on screen, which takes the clicks: a form too tall for the
+/// screen cuts the box off above its buttons.
+pub(crate) fn prompt_shown(screen: Rect, f: &Form) -> Option<Rect> {
+    let part = layout(screen, f, &Palette::mono()).prompt?.part;
+    Some(prompt_area(screen, f)?.intersection(part.cells))
+}
+
 /// Rows of text in the prompt's box: what the text needs, up to what the other rows leave of
 /// the screen. Written in, it keeps [`FOCUSED_ROWS`] and the fields above it scroll away.
 fn prompt_rows(f: &Form, box_width: u16, room: usize, p: &Palette) -> usize {

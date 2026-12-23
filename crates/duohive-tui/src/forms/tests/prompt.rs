@@ -415,3 +415,35 @@ fn editor_keys_map() {
         assert_eq!(map_key(&m, KeyEvent::new(code, mods)), want, "{code:?}");
     }
 }
+
+/// A form too tall for 100×24, its prompt under `stacked` read-only ones and not focused.
+fn tall_form(stacked: usize) -> Form {
+    let (mut f, _) = prompt_form("one\ntwo\nthree");
+    f.stacked = vec![("Org".to_owned(), Some("Be brief.".to_owned())); stacked];
+    f
+}
+
+#[test]
+fn a_clipped_prompt_leaves_the_buttons_their_clicks() {
+    let mut clipped = 0;
+    for stacked in 0..=12 {
+        for button in ["[ Save ]", "[ Cancel ]"] {
+            let mut f = tall_form(stacked);
+            f.focus_field(FieldId::Name);
+            let mut m = prompt_model_at(f, 100, 24);
+            let screen = drawn(&m);
+            clipped += usize::from(screen.contains("─ Own prompt") && !screen.contains("│ three "));
+            let at = cell_of(&m, button);
+            let ev = MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column: at.x + 2,
+                row: at.y,
+                modifiers: KeyModifiers::NONE,
+            };
+            on_mouse(&mut m, ev);
+            let on_prompt = matches!(&m.dialog, Some(Dialog::Form(f)) if f.on_prompt());
+            assert!(!on_prompt, "{button} under {stacked}\n{screen}");
+        }
+    }
+    assert!(clipped > 0, "the prompt was never cut off");
+}

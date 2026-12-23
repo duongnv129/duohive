@@ -5,7 +5,7 @@ use ratatui::layout::Position;
 
 use super::{Field, FieldKind, Form, FormOutcome};
 use crate::input::Action;
-use crate::render::prompt_area;
+use crate::render::{prompt_area, prompt_shown};
 
 impl Form {
     /// Keys for the focused prompt. `None` leaves the key to the form: `tab`, `ctrl+s`,
@@ -48,7 +48,10 @@ impl Form {
         if self.asking || popup || self.dir_popup_open() {
             return false;
         }
-        let Some(area) = prompt_area(self.screen, self).filter(|r| r.contains(at)) else {
+        if !prompt_shown(self.screen, self).is_some_and(|r| r.contains(at)) {
+            return false;
+        }
+        let Some(area) = prompt_area(self.screen, self) else {
             return false;
         };
         let Some(i) = self.fields.iter().position(is_prompt) else {
