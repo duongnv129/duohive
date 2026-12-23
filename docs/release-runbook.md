@@ -29,6 +29,8 @@ author: an agent never tags, publishes, registers a name or posts an announcemen
 
 `.github/workflows/release-binaries.yml` runs when a `v*` tag is pushed, or by hand (Actions → Release binaries → Run workflow, with an existing tag). It builds `duohive` on macOS Apple silicon, macOS Intel, Linux x86_64 and Linux ARM64 (Ubuntu 22.04 runners, so the Linux binaries also run on older distributions), checks that `duohive --version` equals the tag and that the binary is under 10,000,000 B, and attaches `duohive-<version>-<target>.tar.gz`, its `.sha256` and a build attestation to the tag's GitHub release. A tag with a suffix such as `-alpha.1` becomes a pre-release. It publishes nothing to crates.io or Homebrew. To add Linux binaries to a release that already exists, run it by hand for that tag.
 
+A macOS build that never gets a machine is re-run by `.github/workflows/retry-lost-runners.yml`, up to six attempts; after that, use "Re-run failed jobs" at a quieter hour.
+
 **Verifying a release.** `.github/workflows/verify-release.yml` runs by itself after `Release binaries` succeeds, and by hand for any tag (Actions → Verify release → Run workflow). On a runner of each of the four platforms it downloads that platform's archive from the release, checks the checksum and the build attestation, checks that `duohive --version` equals the tag and that `--help` runs, and does a short real run with tmux. It changes nothing. If any job is red, do not announce the release. This is the only place the Linux and Intel Mac binaries are run on their own platforms.
 
 ## If a publish job fails half way

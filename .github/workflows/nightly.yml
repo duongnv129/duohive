@@ -1,0 +1,63 @@
+name: Nightly
+
+# The macOS checks that no pull request waits for: the source install and the benchmark. They run
+# on `main` at an hour when GitHub has macOS machines to spare, one after another on one machine.
+# By hand: Actions -> Nightly -> Run workflow.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos:
+    name: install and benchmark (macOS arm64)
+    # A fork has no use for it, and would spend its own macOS time.
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'duongnv129/duohive'
+    runs-on: macos-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # The install check and the bench need a real tmux; the macOS runner image has none.
+      - name: Install tmux
+        run: brew install tmux
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install, run and uninstall
+        run: bash .github/scripts/check-install.sh
+      - name: Build
+        id: build
+        if: ${{ !cancelled() }}
+        run: cargo build --release --locked -p duohive
+      # The full gate (`duohive bench --gate`: three counted runs at 10 and at 100 agents, the
+      # worst value per target deciding), published as a report. A shared VM is not the plugged-in
+      # M-series machine of TD section 10, so the load check is off and a miss does not fail the
+      # workflow: this is the benchmark report, not the release gate.
+      - name: The full gate
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          DUOHIVE_BENCH_IGNORE_LOAD: "1"
+        # The result goes outside the checkout, so the gate sees a clean tree (git_dirty).
+        # No result at all means the bench itself is broken, and that does fail.
+        run: |
+          ./target/release/duohive bench --gate --json > "$RUNNER_TEMP/bench-gate.json" || echo "gate exit code $?"
+          [ -s "$RUNNER_TEMP/bench-gate.json" ]
+      - name: Publish the report
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python3 .github/scripts/bench-report.py "$RUNNER_TEMP/bench-gate.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          name: bench-gate-report
+          path: ${{ runner.temp }}/bench-gate.json
+          if-no-files-found: warn

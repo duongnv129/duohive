@@ -853,7 +853,7 @@ Errors are shown where they apply, never only in a log.
   a run the bench still discards is retried twice (then exit 3), the worst per target deciding, then one run of each without `--view`, printed as information only.
   Exit codes: 0 every target met, 1 a miss or any other failure, 3 discarded for load, 130 interrupted; on a Linux platform a miss is reported and the exit is 0.
   The gate also reports `git_sha`, `version` and the size of its own executable, and fails when that is not under the limit.
-  Tests and the informational CI job set `DUOHIVE_BENCH_IGNORE_LOAD` to run on a busy machine; acceptance figures never do (the first Phase 4 reading in bench-results.md did, and says so).
+  Tests and the nightly CI job set `DUOHIVE_BENCH_IGNORE_LOAD` to run on a busy machine; acceptance figures never do (the first Phase 4 reading in bench-results.md did, and says so).
   First frame is the reopen case: start with N agents, stop DuoHive leaving their sessions, start again, and time from the start of `run()` to the first draw into the test backend (exec time is reported separately).
   The `~` samples come only from the screen-read fakes (every fifth agent), so `--turns` is set to reach 100 samples.
   Binary size is the unpacked `duohive` binary of the release build, MB meaning 1,000,000 bytes, so the 10 MB limit is 10,000,000 bytes (`[profile.dist]` inherits `release` without overrides, so the `cargo-dist` binary is the same size and the release workflow asserts it too), with `[profile.release]` set in phase 4.
@@ -863,6 +863,8 @@ Errors are shown where they apply, never only in a log.
 ## 11. CI and release
 
 - **CI:** GitHub Actions runs `cargo fmt --check`, `clippy -D warnings`, and tests on macOS and Linux against tmux 3.2 and the latest tmux.
+  A pull request uses one macOS machine, because hosted ones are scarce at busy hours; the macOS source install and the benchmark report run nightly.
+  A job that never got a machine is re-run automatically; a failing test never is.
 - **Releases:** `cargo-dist` builds from a version tag, publishing GitHub Release binaries, a Homebrew tap and `cargo install duohive`.
 - **Dependencies:** Ratatui and crossterm are pinned and upgraded on purpose, and the minimum supported Rust version is declared.
 

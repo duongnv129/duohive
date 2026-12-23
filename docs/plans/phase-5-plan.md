@@ -162,7 +162,7 @@ Mark roadmap row 5 and the PRD Delivery Phases row done; flip the PRD status fro
 
 ## Human steps, the author runs in this order
 
-1. Finish phase 4's open items and its sign-off (the Entry gate). The repository is public (P5-Q1 answered); `main` is protected: pull requests only, one owner approval with an admin bypass, squash merge, and seven required checks (`lint`, `deny`, `typos` and the four `test` jobs). Tags `v*` are creatable only by admins.
+1. Finish phase 4's open items and its sign-off (the Entry gate). The repository is public (P5-Q1 answered); `main` is protected: pull requests only, one owner approval with an admin bypass, squash merge, and five required checks (`lint`, `deny`, `typos` and the two `test` jobs). Tags `v*` are creatable only by admins.
 2. Decide P5-D1–P5-D11 and P5-Q1–P5-Q6 (or accept the defaults).
 3. Create the tap repository and the `release` environment; add the secrets `CARGO_REGISTRY_TOKEN` and `TAP_TOKEN`; set a required reviewer.
 4. Run the release gate on the release machine; commit `docs/release-gates/<version>.json`. (The full gate now also runs in CI on a hosted runner; whether the committed file must still come from the M-series machine is P5-D1 and P4-Q9.)
@@ -180,7 +180,7 @@ Mark roadmap row 5 and the PRD Delivery Phases row done; flip the PRD status fro
 
 **Tasks**
 - [x] 5.1 Pre-launch UX check (A) — **Done (CI)**: the matrix test runs in the test jobs; the author's walk is listed in `ux-check-prelaunch.md`
-- [x] 5.2 Release gate in the binary (A) — **Done (CI)**: `duohive bench --gate` also runs as the `bench-gate` job on pushes to `main` and by hand
+- [x] 5.2 Release gate in the binary (A) — **Done (CI)**: `duohive bench --gate` also runs in the `nightly` workflow and by hand
 - [x] 5.3a Packaging, release workflow and runbook (A) — packaging config, `set-version.sh`, `check-release-version.sh` and the runbook are merged. **Done (CI)**: the GitHub release is built by `release-binaries.yml` (macOS Apple silicon and Intel, Linux x86_64 and ARM64, with checksums and build attestations), used for `v0.1.0-alpha.1` (by hand) and `v0.1.0-alpha.2` (by tag push alone). The planned `release.yml` was not built as written: its crates.io and Homebrew publish jobs are open, and `dist-workspace.toml` is used by no workflow. The `actionlint`, `cargo package`, `docs` and install-from-source CI jobs are added to `ci.yml`, and `verify-release.yml` checks every published release on each platform (checksum, attestation, version, a short real run)
 - [ ] 5.3b Release candidate (H) — the GitHub alpha pre-releases are done through CI; the release candidate and v1.0.0 through crates.io and Homebrew need the author (names, tap, secrets)
 - [x] 5.4 README, CONTRIBUTING, SECURITY, CHANGELOG (A) — screenshot slot left for the author
