@@ -35,7 +35,8 @@ fn key(km: &Keymap, action: ActionId) -> String {
 }
 
 /// Every heading and row, from the live bindings.
-fn groups(km: &Keymap) -> Vec<Group> {
+fn groups(m: &UiModel) -> Vec<Group> {
+    let km = &m.keymap;
     let approve = key(km, ActionId::CardApprove);
     let edit = key(km, ActionId::CardEdit);
     let reject = key(km, ActionId::CardReject);
@@ -101,7 +102,7 @@ fn groups(km: &Keymap) -> Vec<Group> {
             title: "Chat (Duo)",
             rows: vec![
                 pair("enter", "send"),
-                pair("alt+enter", "new line"),
+                pair(&m.new_line_label(), "new line"),
                 pair("@ /", "agents / commands"),
                 pair("PgUp/Dn", "scroll history"),
             ],
@@ -148,7 +149,7 @@ pub(super) fn draw(buf: &mut Buffer, area: Rect, st: KeyMapState, m: &UiModel, p
         );
     }
     draw_box(buf, area, TITLE, &LIGHT, fg(p.border_focus), inside);
-    let groups = groups(&m.keymap);
+    let groups = groups(m);
     if area.width >= WIDE {
         wide(buf, area, &groups, p, inside);
     } else {

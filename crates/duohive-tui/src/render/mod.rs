@@ -1,6 +1,7 @@
 //! Drawing the main screen (UI §3, §4.1) and the full-screen messages (UI §4.12).
 
 mod agent_pane;
+mod button_row;
 pub(crate) mod card;
 mod card_dialog;
 mod card_fields;
@@ -8,6 +9,7 @@ pub(crate) mod chat_pane;
 mod dialog;
 mod first_run;
 mod form;
+mod form_layout;
 mod give_work;
 mod header;
 mod help;
@@ -17,8 +19,10 @@ pub(crate) mod menu;
 mod move_to;
 mod needs_you;
 mod org_pane;
+mod text_box;
 pub(crate) use org_pane::OrgHit;
 mod resume;
+mod role_prompt;
 mod screens;
 mod settings;
 mod worktrees;
@@ -34,7 +38,10 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
+pub(crate) use form_layout::{prompt_area, prompt_shown};
+pub(crate) use give_work::task_area;
 pub(crate) use hits::keys_at;
+pub(crate) use role_prompt::role_prompt_area;
 pub use screens::{BlockingScreen, render_blocking};
 pub(crate) use worktrees::files_changed;
 

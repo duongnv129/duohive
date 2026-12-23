@@ -9,20 +9,20 @@ expression: "lines.join(\"\\n\")"
 ┃   ▾ Backend                  ┃│                                              │
 ┃    ○ auth-service         1d ┃│                                              │
 ┃▌   ✓ billing-api          3m ┃│                                              │
-┃   ▾ QA                       ┃│                                              │
-┃    ○ pay-qa               1d ┃│                                              │
 ┃ ┌─ Give work · billing-api · ✓ finished ───────────────────────────────────┐ │
-┃ │ Task ▌[ Now make the date test run in UTC as well.____________________ ] │ │
-┃ │ Run   in worktree flaky-date, as the next turn of billing-api's session  │ │
-┃ │                               enter give · alt+enter new line · esc      │ │
+┃ │ ▌┌─ Task ─────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Now make the date test run in UTC as well.                         │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
+┃ │  Run   in worktree flaky-date, as the next turn of billing-api's         │ │
+┃ │        session                                                           │ │
+┃ │                                               [ Give work ]  [ Cancel ]  │ │
 ┃ └──────────────────────────────────────────────────────────────────────────┘ │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
 ┣━ Needs you (0) ━━━━━━━━━━━━━━┫│                                              │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
 ┌─ ⬢ Duo · ◦ idle ──────────────────────────────────────────────────── c hide ─┐
 │                                                                              │
 │ ❯                                                                            │
 └──────────────────────────────────────────────────────────────────────────────┘
- enter give · alt+enter new line · esc
+ enter new line · tab next field · ctrl+s give · esc cancel

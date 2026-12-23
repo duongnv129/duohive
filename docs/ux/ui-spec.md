@@ -310,6 +310,9 @@ The agent pane has two modes.
 | **Selected** | The pane has focus without typing: reached with `tab`, by a click on any agent's row (org pane or Needs you; the pane clicked keeps focus), and by a click on a stopped or errored agent | DuoHive's keys work: `z` zoom, `tab`, `space` Give work, `PgUp` / `PgDn` or the wheel scroll the agent's scrollback, `enter` starts typing (for a stopped or errored agent it starts or resumes it instead, §4.13), `esc` goes back to the org pane |
 | **Typing** | `enter` in the pane, `enter` on a running agent's row, or one click inside the pane while it shows a running agent starts it; `ctrl+q` leaves it and moves focus to the org pane with the agent still selected, so `↑` `↓` pick another agent (a click on an agent's row only selects it, so `↑` `↓` keep moving the selection) | Every key goes to the agent, `ctrl+c` included (it interrupts the agent), except while scrolled back (below). The wheel still scrolls. The title shows `TYPING` and the border is heavy |
 
+The new-line key (`shift+enter`, or `alt+enter`; §4.10) adds a line in the agent's own input box instead of sending it; the box and its editing are the CLI's.
+A key you bind to New line therefore no longer reaches the agent as itself.
+
 To zoom while typing, press `ctrl+q`, then `z`. Zoomed, `ctrl+q` stops typing and keeps focus in the zoomed pane, since the org pane is not on screen.
 
 **Scrolling back:** the wheel (a touchpad's two-finger scroll) goes to the pane under the pointer, without moving focus or changing mode.
@@ -409,7 +412,7 @@ Right-click and drag come with §4.4.2.
 
 When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI`, with the same indent as `worktrees`. A value that still doesn't fit is cut with `…`.
 
-- **A stopped agent:**
+**A stopped agent:**
 
 ```
 ┌─ pay-qa · Claude · ~/code/pay-qa ────────────────────────┐
@@ -624,13 +627,19 @@ Agent Squad (worktrees default to on; 1–100 agents):
 │  Directory     [~/code/app                  ] ✓ git repo             │
 │  CLI           (•) Claude Code   (-) OpenCode                        │
 │  Worktrees     [x] own worktree per task                             │
-│  Role prompt   [You are a careful engineer. ]                        │
+│  ┌─ Role prompt ──────────────────────────────────────────────────┐  │
+│  │ You are a careful engineer. Keep changes small, and run the    │  │
+│  │ tests before you say you are done.                             │  │
+│  │                                                                │  │
+│  └────────────────────────────────────────────────────────────────┘  │
+│                                                                      │
 │  You can change all of this later.                                   │
 │  tab · enter · esc       [ ← Back ]   [ Create org ]   [ Quit ]      │
-│                                                                      │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+The Role prompt is the text box of the forms (§4.4.3), with the same keys; `ctrl+s` in it does what `Create org` does, and `esc` goes back a step and keeps the text.
+With it focused the hint says `enter new line · tab`.
 A focused field too long for its box scrolls to keep the cursor in view; an unfocused one shows the text's start. A squad size outside 1–100 shows `✕ agents must be 1–100` after the field.
 
 Product Team:
@@ -682,18 +691,11 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
   On the `Save` / `Cancel` row `←` and `→` move between the two.
   In a text field `←` / `→` move the cursor and in a choice they change it, so they never leave the field; inside an open popup `↑↓` choose in it.
   The same keys move between the buttons of a confirmation and of a card (§4.6).
-  **In the Own prompt** (a multi-line box) `↑` / `↓` move the cursor to the line above or below, wrapped lines counting as lines, and keep the column where they can; `↑` on the first line goes to the previous field and `↓` on the last line to the next, wherever the cursor is in that line.
-  A one-line prompt therefore behaves as before, and `tab` / `shift+tab` always leave.
-  **The box grows with its text:** one row while the text fits on one line (so every form looks as it does now), then one more row per line up to 4, wrapping long text at the box's width and showing line breaks as real breaks (no `↵`); past 4 rows it scrolls to keep the cursor in view.
-  Unfocused, it shows the same rows.
-  The form is taller by the extra rows; the tallest form, an agent form with its three stacked prompt levels, is 18 rows tall and 21 with a 4-row prompt, so it still shows its Save and Cancel row at 80×24.
-
-```
-  Prompt  (stacks under: Org › Payments › Backend)
-  ┊ Org       Ask before you delete anything.
-  [ Own: Owns the billing service; invoices and retries. ]
-  [      Run make test before you say you are done.      ]
-```
+- **Prompts:** the prompt of the org, a team, a role or an agent is a text box inside its form (§4.4.3): `tab`, `↑↓` or a click puts the cursor in it, and typing and pasting work at once.
+- **Small windows:** a form taller than the screen scrolls so that the focused field shows; its `Save` / `Cancel` row always shows.
+  While you write a prompt its box keeps at least 10 rows of text, so in a small window the fields above it scroll out of view, and come back when you leave it.
+- **Cancel:** `esc` and `Cancel` close the form at once, unless the prompt has changed.
+  Then the form asks `Discard your changes?  y discard · n keep editing` in place of its buttons; `esc` keeps editing too, and other keys do nothing until it is answered.
 - **Validation:** checked as you type, with an error line under the field. `Save` stays disabled until the form is valid.
 - **Flags:** error under Flags: `--dangerously-skip-permissions is never allowed` (or the `--allow-…` twin); the form can't be saved.
 - **Renaming:** only while the agent is stopped and has no worktrees; otherwise the name field is read-only with the reason under it.
@@ -718,7 +720,11 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  ┊ Org       Ask before you delete anything.                                 │
 │  ┊ Payments  (none)                                                          │
 │  ┊ Backend   API URLs use hyphens. Run make test before done.                │
-│  [ Own: Owns the billing service; invoices and retries.        ]             │
+│  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │
+│  │ Owns the billing service; invoices and retries.                        │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
 │                                                                              │
 │  billing-api is running: changes apply on next start                         │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
@@ -800,7 +806,11 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 │    CLI        [ inherit: Claude Code ▾ ]                             │
 │    Directory  [ ~/code/growth_______________ ]                       │
 │    Worktrees  [ inherit: off ▾ ]                                     │
-│  Team prompt  [ Growth experiments. Ask before you ship.           ] │
+│  ┌─ Team prompt ──────────────────────────────────────────────────┐  │
+│  │ Growth experiments. Ask before you ship.                       │  │
+│  │                                                                │  │
+│  │                                                                │  │
+│  └────────────────────────────────────────────────────────────────┘  │
 │                                                                      │
 │                                          [ Create ]  [ Cancel ]      │
 └──────────────────────────────────────────────────────────────────────┘
@@ -816,7 +826,11 @@ The team form (and the form of a role directly under Duo) has the `Colour` row; 
 │    CLI        [ inherit: Claude Code ▾ ]                             │
 │    Directory  [ ~/code/web_______________ ]  ✓ git repo              │
 │    Worktrees  [ inherit: off ▾ ]                                     │
-│  Role prompt  [ You build React UI. Follow the design system.    ]   │
+│  ┌─ Role prompt ──────────────────────────────────────────────────┐  │
+│  │ You build React UI. Follow the design system.                  │  │
+│  │                                                                │  │
+│  │                                                                │  │
+│  └────────────────────────────────────────────────────────────────┘  │
 │  Agents       [ 1 ] create this many now (payments-frontend-1 …)     │
 │                                                                      │
 │                                          [ Create ]  [ Cancel ]      │
@@ -837,7 +851,11 @@ Duo's name follows the agent-name rules (ASCII letters, digits, `-` and `_`, 1 t
 │  Defaults for every agent                                                    │
 │    CLI         [ Claude Code ▾ ]   Model [ sonnet ▾ ]   Effort [ high ▾ ]    │
 │    Worktrees   [ off ▾ ]                                                     │
-│  Org prompt    [ Ask before you delete anything.                ]            │
+│  ┌─ Org prompt ───────────────────────────────────────────────────────────┐  │
+│  │ Ask before you delete anything.                                        │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
 │                                                                              │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -903,11 +921,63 @@ Duo's name follows the agent-name rules (ASCII letters, digits, `-` and `_`, 1 t
 - **`d`** deletes. It is disabled on any agent that isn't stopped, with the reason in the footer.
   Deleting a role or team lists every agent it removes, and is disabled while any of them is running (§4.8).
 
+#### 4.4.3 Prompt editor
+
+One **text box** is used wherever a prompt or a task is written: in the forms (§4.4.1), in Give work (§4.5) and for the Role prompt of first-run setup (§4.3).
+It is part of the form it is in; nothing opens over the form.
+
+```
+┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐
+│  Name        [ billing-api_________ ]                                        │
+│  CLI         [ inherit: Claude Code ▾ ]                                      │
+│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │
+│  Worktrees   [ inherit: off ▾ ]                                              │
+│                                                                              │
+│  Prompt  (stacks under: Org › Payments › Backend)                            │
+│  ┊ Backend   API URLs use hyphens. Run make test before done.                │
+│ ▌┌─ Own prompt ───────────────────────────────────────────────────────────┐  │
+│  │ Owns the billing service; invoices and retries.                        │  │
+│  │ Run make test before you say you are done.                             │  │
+│  │ █                                                                      │  │
+│  └──────────────────────────────────────────────────────── line 3 of 3 ───┘  │
+│                                                                              │
+│  enter new line · tab next field · ctrl+s save   [ Save ]  [ Cancel ]        │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+(Shortened: the form's other fields are in §4.4.1.)
+
+- **Title:** what the text is: `Own prompt`, `Role prompt`, `Team prompt`, `Org prompt` or `Task`.
+- **Width:** the text wraps at the box's width, at word boundaries; a word wider than the box breaks at its edge.
+  The box follows the form, which narrows with the terminal, and resizing keeps the cursor at the same place in the text.
+  Wrapping is display only: the text holds only the line breaks you typed.
+- **Height:** the box is at least 3 rows and grows with the text until its form fills the screen; then the text scrolls to keep the cursor in view.
+- **Counter:** with the cursor in the box its bottom border says `line <n> of <total>`, counting lines as shown, wrapped ones included.
+  With focus elsewhere the box shows the text from its start, and the border says `… +<n> lines` when there is more.
+- **Keys:**
+
+| Key | Does |
+|---|---|
+| `enter`, or the new-line key (`shift+enter`, §4.10) | New line |
+| `←` `→` `↑` `↓` | Move the cursor; `↑` `↓` keep the column where they can. `↑` on the first line goes to the field above, if there is one, and `↓` on the last line to the field below |
+| `Home` / `End` | Start / end of the line, as shown |
+| `alt+←` / `alt+→` (or `ctrl`, or `alt+b` / `alt+f`) | Previous / next word |
+| `PgUp` / `PgDn` | One box of text |
+| `tab` / `shift+tab` | Next / previous field |
+| `ctrl+s` | Save the form, give the work, or create the org |
+| `esc` | Cancel the form or the dialog; it asks first when written text would be lost |
+
+- **Mouse:** a click puts the cursor there from any field, and the wheel scrolls the text while the cursor is in it (the cursor stays in view).
+- **Pasting** keeps line breaks; a tab becomes a space.
+
 ### 4.5 Give work
 
 `space` on an agent or a role.
-The task box takes multiple lines (`alt+enter`) and wraps at word boundaries; a word wider than the box breaks at its edge.
-`enter` is disabled while the task is empty.
+The dialog looks and works like a form (§4.4.1): the task is the same text box as a prompt (§4.4.3), `tab` moves on to the rows under it and to the buttons, and `ctrl+s` or `Give work` gives the work.
+`enter` adds a line in the task, moves on from the other rows, and presses the focused button.
+The rows under the task always show.
+`Give work` is disabled while the task is empty.
+`esc` and `Cancel` close the dialog at once when the task is empty or already sent; otherwise they ask before dropping it, as a form does.
 `space` on a team or on Duo does nothing, and the footer says "space gives work to an agent or a role".
 
 What happens depends on the agent's state:
@@ -921,64 +991,83 @@ What happens depends on the agent's state:
 **Delivery is confirmed.** A task typed into a finished or idle agent counts as taken only once the agent leaves rest (a busy hook, or a busy screen read). Until then, at most 5 s:
 
 - a further Give work to that agent is refused with "<agent> is still taking the last task";
-- if no sign comes, the footer says "<agent> didn't take the task" and Give work opens again with the task filled in (`enter to try again`).
+- if no sign comes, the footer says "<agent> didn't take the task" and Give work opens again with the task filled in (`ctrl+s to try again`).
   When a dialog or typing is already open, the footer says "· space to try again" instead, and the task waits.
 
-**A stopped agent:**
+**A stopped agent** starts a fresh session with the task:
 
 ```
-┌─ Give work · pay-qa · ○ stopped ───────────────────────────────────────────────────────┐
-│ Task  [ Add retry cases for PAY-88. AC: 3 tries, jitter, no double charge. ]           │
-│ Run   ( ) new worktree   (•) ~/code/pay-qa              agent default: directory       │
-│ Starts a fresh session.                                                                │
-│                                             enter give · alt+enter new line · esc      │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Give work · pay-qa · ○ stopped ─────────────────────────────────────────────┐
+│ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │
+│  │ Add retry cases for PAY-88.                                            │  │
+│  │ AC: 3 tries, jitter, no double charge.                                 │  │
+│  │                                                                        │  │
+│  └──────────────────────────────────────────────────────── line 2 of 2 ───┘  │
+│  Run   ( ) new worktree   (•) ~/code/pay-qa       agent default: directory   │
+│  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **A finished or idle agent:**
 
 ```
-┌─ Give work · squad-2 · ✓ finished ─────────────────────────────────────────────────────┐
-│ Task  [ Now make the date test run in UTC as well._______________________ ]            │
-│ Run   in worktree flaky-date, as the next turn of squad-2's session                    │
-│                                             enter give · alt+enter new line · esc      │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Give work · squad-2 · ✓ finished ───────────────────────────────────────────┐
+│ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │
+│  │ Now make the date test run in UTC as well.                             │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  Run   in worktree flaky-date, as the next turn of squad-2's session         │
+│  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**A busy agent:**
+**A busy agent:** the button sends the task as a message, and the hint, which has no room beside it, is in the footer.
 
 ```
-┌─ Give work · auth-service · ● working ─────────────────────────────────────────────────┐
-│ Task  [ Also cover the timeout path.______________________________________ ]           │
-│ auth-service is working. Give work when it is at rest, or send this as a               │
-│ message: it is typed in when auth-service is at rest.                                  │
-│                   [ Give work ] (disabled)   ▌[ Send as message instead ]              │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Give work · auth-service · ● working ───────────────────────────────────────┐
+│ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │
+│  │ Also cover the timeout path.                                           │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  auth-service is working. Give work when it is at rest, or send this as a    │
+│  message: it is typed in when auth-service is at rest.                       │
+│                                     [ Send as message instead ]  [ Cancel ]  │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**A role:** a free agent (stopped, finished or idle, and not still taking a task or getting a worktree ready) takes the task; the dialog shows which one, and `↑↓` in "Goes to" picks another.
+**A role:** a free agent (stopped, finished or idle, and not still taking a task or getting a worktree ready) takes the task; the dialog shows which one, and `↑↓` in "Goes to" picks another (`tab` or a click moves there; until then the row says `tab to pick another`).
 
 ```
-┌─ Give work · role Generalist (1 of 3 free) ────────────────────────────────────────────┐
-│ Task     [ Fix the flaky date test in billing/time_test.go__________________ ]         │
-│ Goes to  ▌squad-2 (finished 3m)                        ↑↓ pick another                 │
-│ Run      in ~/code/my-app, as the next turn of squad-2's session                       │
-│                                             enter give · alt+enter new line · esc      │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Give work · role Generalist (1 of 3 free) ──────────────────────────────────┐
+│ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │
+│  │ Fix the flaky date test in billing/time_test.go                        │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  Goes to  squad-2 (finished 3m)                        tab to pick another   │
+│  Run      in ~/code/my-app, as the next turn of squad-2's session            │
+│  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 The Run row follows the picked agent: radios, preset from its default, for a stopped or errored pick; the next-turn line for a finished or idle one.
 
-**A role with no free agent:** `enter` proposes a new agent.
+**A role with no free agent:** the button proposes a new agent.
 DuoHive raises an approval card from Duo that holds the task, even while Duo is stopped or busy; approving it creates the agent and gives it the task.
 
 ```
-┌─ Give work · role Payments › Backend (0 of 2 free) ────────────────────────────────────┐
-│ Task     [ Add an idempotency key to POST /payments.________________________ ]         │
-│ Goes to  No free agent · enter proposes one                                            │
-│          (the approval card holds the task)                                            │
-│                                             enter propose one · esc                    │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Give work · role Payments › Backend (0 of 2 free) ──────────────────────────┐
+│ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │
+│  │ Add an idempotency key to POST /payments.                              │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  Goes to  No free agent · ctrl+s proposes one                                │
+│           (the approval card holds the task)                                 │
+│                                                 [ Propose one ]  [ Cancel ]  │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 4.6 Duo's approval cards and actions
@@ -1066,7 +1155,7 @@ The card's row in Needs you:
 The chat pane is hidden by default (§3).
 Hidden, you reach Duo with `enter` on its row, which types into Duo's own session (§4.1.2); `@` and `/` need the pane.
 
-- **Input:** always takes typed text. `enter` sends; `alt+enter` adds a line; `PgUp` / `PgDn` scroll the chat history.
+- **Input:** always takes typed text. `enter` sends; the new-line key (`shift+enter`, §4.10) adds a line; `PgUp` / `PgDn` scroll the chat history.
 - **Plain text** goes to Duo. While Duo is busy it waits, shown as queued, and is typed in when Duo is at rest.
 - **`@agent text`** goes straight to that agent:
   - to an agent at rest, it is typed in at once;
@@ -1217,12 +1306,16 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 ```
 
 - **Scrolling:** the list scrolls with `↑↓` and `PgUp/PgDn`, with `↓ more` at the foot when it doesn't fit.
-- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), Show chat (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card).
-  Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `alt+enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
+- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), Show chat (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card), and New line.
+  Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
+- **New line** is `shift+enter` by default and works in every multi-line text: prompts, the Give work task, the chat, and an agent's own input box while you type to it (§4.1.2).
+  It must be a key that types nothing: `enter` with a modifier, a function key, or a character with `ctrl` or `alt`; a key the text box uses (§4.4.3) is reserved.
+  `alt+enter` always adds a line too, whatever the binding.
+  Some terminals send `shift+enter`, `ctrl+enter` and `ctrl+m` as `enter`, `ctrl+i` as `tab`, `ctrl+[` as `esc`, and `ctrl+shift+<letter>` without the shift. There, the hints show `alt+enter` instead, and with New line selected the Keys screen says `this terminal sends <key> as <other key> · alt+enter works` on a line above its footer.
 - **One key per action:** an action that appears in two panes (`space` Give work and `z` Zoom, in the org and agent panes) has one binding, and rebinding it changes both; the conflict check covers every context the action appears in.
 - **Capture:** `enter` shows `press the new key · esc cancels` on the row; the next key is taken (a modifier alone is not). `esc` cancels. A reserved key is refused with `<key> is reserved`.
 - **Conflicts:** a key is unique within its context (the card dialog's keys apply only while it is open, so `e` there doesn't clash with `e` in the org pane).
-  The contexts are Everywhere, Org pane, Needs you, Agent pane, Chat and Card dialog; Everywhere conflicts with all of them, and the others don't conflict with each other (`e` is Edit in the org pane and Edit card in the card dialog).
+  The contexts are Everywhere, Org pane, Needs you, Agent pane, Chat, Text (New line) and Card dialog; Everywhere conflicts with all of them but Text, where its keys are typed, and the others don't conflict with each other (`e` is Edit in the org pane and Edit card in the card dialog).
   A clash is refused with `<key> is already <action> · rebind that first`, shown on the row.
 - **Storage:** `settings.toml` `[keys]` (TD §7).
   An unknown action id or a key that doesn't parse is ignored (the id `org_layout`, left by builds that had an Org layout setting, is skipped without a notice), and the default applies;
@@ -1240,22 +1333,22 @@ the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 ```
 ┌─ Keys · ? to close ──────────────────────────────────────────────────────────────────────────────┐
 │Everywhere                       Org pane                         Agent pane                      │
-│  tab       next pane/field        ↑↓    move                       enter      start typing       │
-│  shift+tab previous pane          ←→    fold / unfold              ctrl+q     stop typing        │
-│  ?         this help              enter type to agent              z          zoom / restore     │
-│  ,         settings               space give work                  space      give work          │
-│  w         worktrees              s     start / stop               PgUp/Dn    scroll back        │
+│  tab       next pane/field        ↑↓    move                       enter       start typing      │
+│  shift+tab previous pane          ←→    fold / unfold              ctrl+q      stop typing       │
+│  ?         this help              enter type to agent              z           zoom / restore    │
+│  ,         settings               space give work                  space       give work         │
+│  w         worktrees              s     start / stop               PgUp/Dn     scroll back       │
 │  f         filter tree by stat                                                                   │
 │  esc       back one level         n     new here…                Chat (Duo)                      │
-│  q         quit (agents run on    e     edit (Duo: Edit org)       enter      send               │
-│  ctrl+c    quit if not typing     m     move to…                   alt+enter  new line           │
-│  ctrl+↑↓   resize chat            d     delete (stopped)           @ /        agents / commands  │
-│                                   z     zoom agent                 PgUp/Dn    scroll history     │
+│  q         quit (agents run on    e     edit (Duo: Edit org)       enter       send              │
+│  ctrl+c    quit if not typing     m     move to…                   shift+enter new line          │
+│  ctrl+↑↓   resize chat            d     delete (stopped)           @ /         agents / commands │
+│                                   z     zoom agent                 PgUp/Dn     scroll history    │
 │Mouse                              v     last reply on/off                                        │
 │  click     select                 o     open org.toml            Card dialog                     │
-│  right     node menu                                               y e n      approve/edit/rejec │
-│  wheel     scroll               Needs you                          ←→↑↓ enter choose a button, p │
-│  drag      move node              ↑↓    move                       esc        close; the card st │
+│  right     node menu                                               y e n       approve/edit/reje │
+│  wheel     scroll               Needs you                          ←→↑↓ enter  choose a button,  │
+│  drag      move node              ↑↓    move                       esc         close; the card s │
 │                                   enter go to agent or card                                      │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -1308,12 +1401,14 @@ Below 100 columns it becomes one scrolling column:
 | | `space` | Give work |
 | | `r` | v1.1: as `enter` on a stopped or errored agent (§4.13), as in the org pane; not while typing |
 | | `PgUp` / `PgDn` | Scroll the agent's scrollback (sent to the agent when its CLI takes the mouse, §4.1.2) |
-| Chat | `enter` / `alt+enter` | Send / new line |
+| Chat | `enter` / `shift+enter` | Send / new line |
 | | `@` / `/` | Agent / command suggestions |
 | | `PgUp` / `PgDn` | Scroll the chat history |
 | Card dialog | `y` / `e` / `n`, `←→↑↓`, `enter`, `esc` | Approve / edit / reject; move between buttons; press the focused one; close (§4.6) |
-| Dialogs and forms | `↑` `↓`, `tab` / `shift+tab`, `enter`, `esc`, `ctrl+s` | Move between fields and buttons (`↑↓` and `tab` everywhere; `←→` on a button row), act on the focused button, cancel, save. `↑↓` are the popup's inside an open Model, Effort or Directory popup (and `enter` picks the highlighted folder there, `tab` goes into it), and in the Own prompt they move between its lines and leave only from the first or last line (§4.4.1); `←→` stay a text field's cursor and a choice's options |
-| Give work | `↑` `↓` | Pick the agent in "Goes to" |
+| Dialogs and forms | `↑` `↓`, `tab` / `shift+tab`, `enter`, `esc`, `ctrl+s` | Move between fields and buttons (`↑↓` and `tab` everywhere; `←→` on a button row), act on the focused button, cancel, save. `↑↓` are the popup's inside an open Model, Effort or Directory popup (and `enter` picks the highlighted folder there, `tab` goes into it). In a prompt they are the text's (§4.4.3); `←→` stay a text field's cursor and a choice's options |
+| Prompt or task | `enter` / `shift+enter`, arrows, `Home` / `End`, `alt+←` / `alt+→`, `PgUp` / `PgDn` | New line, and move in the text (§4.4.3) |
+| Give work | `ctrl+s` | Give the work; the rest is as in a form |
+| | `↑` `↓` | In "Goes to", pick the agent |
 | Mouse | click, right-click, wheel, drag | Select and focus a row, or type to a running agent by clicking its pane (§4.1.2); node menu; scroll the pane under the pointer, typing too (§4.1.2); move a node or resize the chat. A plain drag in the agent pane, the chat or Needs you selects text and copies it on release; a drag that starts on an org row moves the node, and one on the chat's top edge resizes it. |
 
 ### 4.12 Errors and empty states

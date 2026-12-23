@@ -14,7 +14,7 @@ use super::{UiEffect, agent, agent_of, drag, menu, panes, select};
 use crate::chat;
 use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
-use crate::model::{ClickIntent, UiModel};
+use crate::model::{ClickIntent, Dialog, UiModel};
 use crate::render::{
     PaneAreas, chat_extra_limit, chat_hide_at, chat_hint_at, header_count_at, needs_you_item_at,
     needs_you_wheel, org_hit, org_wheel, pane_areas,
@@ -24,7 +24,8 @@ use crate::render::{
 pub(crate) const WHEEL_LINES: u16 = 3;
 
 /// What a mouse event does. Nothing outside the screen or on one too small for the panes;
-/// in a dialog or the first-run wizard only a left press, which does what its key does.
+/// in a dialog or the first-run wizard a left press, which does what its key does, and in a
+/// text editor the wheel too.
 pub(crate) fn on_mouse(m: &mut UiModel, ev: MouseEvent) -> Vec<UiEffect> {
     let at = Position::new(ev.column, ev.row);
     if !m.screen.contains(at) {
@@ -129,7 +130,7 @@ fn on_menu(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
 /// A left press in a dialog or the wizard: the keys the clicked button or row stands for.
 fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
     // The wheel moves the resume picker's highlight, as `↑↓` do.
-    if matches!(m.dialog, Some(crate::model::Dialog::Resume(_))) {
+    if matches!(m.dialog, Some(Dialog::Resume(_))) {
         let wheel = match ev.kind {
             MouseEventKind::ScrollUp => Some(super::Action::Up),
             MouseEventKind::ScrollDown => Some(super::Action::Down),
@@ -139,6 +140,9 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
             return super::update(m, a);
         }
     }
+    if on_text(m, ev.kind, at) {
+        return Vec::new();
+    }
     if ev.kind != MouseEventKind::Down(MouseButton::Left) {
         return Vec::new();
     }
@@ -146,6 +150,49 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
         return Vec::new();
     };
     keys.into_iter().flat_map(|k| super::update(m, k)).collect()
+}
+
+/// The mouse in a prompt or Give work's task: a press in the text moves the cursor,
+/// and the wheel scrolls it wherever the pointer is. `false` leaves the event to the dialog.
+fn on_text(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
+    let lines = usize::from(WHEEL_LINES);
+    let wheel = match kind {
+        MouseEventKind::ScrollUp => Some(true),
+        MouseEventKind::ScrollDown => Some(false),
+        MouseEventKind::Down(MouseButton::Left) => None,
+        _ => return false,
+    };
+    if let Some(Dialog::GiveWork(g)) = &mut m.dialog {
+        g.screen = m.screen;
+        return match wheel {
+            Some(up) => {
+                g.wheel(up, lines);
+                true
+            }
+            None => g.click(at),
+        };
+    }
+    if let Some(Dialog::Form(f)) = &mut m.dialog {
+        f.screen = m.screen;
+        return match wheel {
+            Some(up) => {
+                f.prompt_wheel(up, lines);
+                true
+            }
+            None => f.prompt_click(at),
+        };
+    }
+    let Some(w) = m.wizard.as_mut().filter(|_| m.dialog.is_none()) else {
+        return false;
+    };
+    w.screen = m.screen;
+    match wheel {
+        Some(up) => {
+            w.role_prompt_wheel(up, lines);
+            true
+        }
+        None => w.role_prompt_click(at),
+    }
 }
 
 /// A left press on the main screen: a header count sets the filter, the chat's top edge

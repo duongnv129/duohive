@@ -19,6 +19,10 @@ pub fn key_to_input(k: KeyEvent) -> Option<PaneInput> {
     let alt = k.modifiers.contains(KeyModifiers::ALT);
     let key = match k.code {
         KeyCode::Char(c) if ctrl => PaneKey::Ctrl(c.to_ascii_lowercase()),
+        // A terminal that reports its keys sends alt+X as x with shift held.
+        KeyCode::Char(c) if alt && k.modifiers.contains(KeyModifiers::SHIFT) => {
+            PaneKey::Alt(c.to_ascii_uppercase())
+        }
         KeyCode::Char(c) if alt => PaneKey::Alt(c),
         KeyCode::Char(c) => return Some(PaneInput::Text(c.to_string())),
         KeyCode::Enter => PaneKey::Enter,
@@ -76,6 +80,11 @@ mod tests {
             (
                 k(KeyCode::Char('x'), KeyModifiers::ALT),
                 Some(PaneInput::Key(PaneKey::Alt('x'))),
+            ),
+            // Where the terminal reports keys, alt+X arrives as x with shift held.
+            (
+                k(KeyCode::Char('x'), KeyModifiers::ALT | KeyModifiers::SHIFT),
+                Some(PaneInput::Key(PaneKey::Alt('X'))),
             ),
             (
                 k(KeyCode::BackTab, KeyModifiers::SHIFT),

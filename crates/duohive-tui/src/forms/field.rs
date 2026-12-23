@@ -1,11 +1,8 @@
 //! One form field: what it holds, how keys and pastes change it, and where it is drawn.
 
-use crate::format::width;
 use crate::forms::line_edit::LineEdit;
 use crate::input::Action;
-
-/// Most rows an Own prompt shows; past it the box scrolls (UI §4.4.1).
-pub const PROMPT_MAX_ROWS: usize = 4;
+use crate::text_editor::TextEditor;
 
 /// Lines of the Colour row: eight names, [`COLOUR_NAMES_PER_ROW`] to a line (UI §4.4.1).
 pub const COLOUR_ROWS: u16 = 2;
@@ -47,7 +44,7 @@ pub enum FieldKind {
     Text,
     /// One of these, cycled with ←→; the first is `inherit: <value>` where the field inherits.
     Choice(Vec<String>),
-    /// Text that keeps newlines (alt+enter).
+    /// A prompt, written in its text box (UI §4.4.3).
     Prompt,
     /// Digits only.
     Count,
@@ -74,8 +71,6 @@ pub struct Look {
     pub same_row: bool,
     /// On a shared line: the label's cell; `None` follows the previous control.
     pub col: Option<u16>,
-    /// The label is written inside the brackets (`[ Own: … ]`).
-    pub label_inside: bool,
     /// Spaces between the control and its suffix.
     pub suffix_gap: u16,
 }
@@ -89,8 +84,12 @@ pub struct Field {
     pub label: String,
     /// How it is edited.
     pub kind: FieldKind,
-    /// Its text (empty for choices).
+    /// Its text (empty for choices, and for a prompt, whose text is in `editor`).
     pub edit: LineEdit,
+    /// A prompt's text.
+    pub editor: TextEditor,
+    /// The prompt the form opened with.
+    pub opened: String,
     /// What is wrong with it, shown as `✕ <error>` under it.
     pub error: Option<String>,
     /// A muted line under it (why it is read-only, why a choice is disabled).
@@ -117,6 +116,21 @@ pub struct Field {
     pub suggest: crate::dir_suggest::DirSuggest,
 }
 
+/// Every kind of line break as `\n`.
+fn unify_breaks(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// Pasted text for a prompt or a task: line breaks stay, a tab becomes a space, and other
+/// control characters go.
+pub(crate) fn clean_prompt(text: &str) -> String {
+    unify_breaks(text)
+        .chars()
+        .map(|c| if c == '\t' { ' ' } else { c })
+        .filter(|c| *c == '\n' || !c.is_control())
+        .collect()
+}
+
 impl Field {
     fn new(id: FieldId, label: &str, kind: FieldKind, look: Look) -> Self {
         Self {
@@ -124,6 +138,8 @@ impl Field {
             label: label.to_owned(),
             kind,
             edit: LineEdit::default(),
+            editor: TextEditor::default(),
+            opened: String::new(),
             error: None,
             note: None,
             placeholder: None,
@@ -154,9 +170,22 @@ impl Field {
 
     /// A multi-line prompt field.
     pub fn prompt(label: &str, value: Option<&str>, look: Look) -> Self {
-        Self {
-            edit: LineEdit::new(value.unwrap_or_default()),
-            ..Self::new(FieldId::Prompt, label, FieldKind::Prompt, look)
+        let mut f = Self::new(FieldId::Prompt, label, FieldKind::Prompt, look);
+        f.set_prompt(value.unwrap_or_default());
+        f
+    }
+
+    /// Makes `text` the prompt the form opened with.
+    pub fn set_prompt(&mut self, text: &str) {
+        self.editor = TextEditor::new(text);
+        text.clone_into(&mut self.opened);
+    }
+
+    /// Its text; empty for choices.
+    pub fn content(&self) -> &str {
+        match self.kind {
+            FieldKind::Prompt => self.editor.text(),
+            _ => self.edit.text(),
         }
     }
 
@@ -205,28 +234,14 @@ impl Field {
         (!t.is_empty()).then(|| t.to_owned())
     }
 
-    /// The cells a prompt's text wraps at: the box's inner width less its `Own: ` label.
-    pub fn prompt_cells(&self) -> usize {
-        let label = if self.look.label_inside {
-            width(&format!("{}: ", self.label))
-        } else {
-            0
-        };
-        usize::from(self.look.inner).saturating_sub(label)
-    }
-
-    /// Rows the field takes: one, except the Colour row, which takes [`COLOUR_ROWS`] for its
-    /// eight names, and a prompt, which grows with its text up to [`PROMPT_MAX_ROWS`]
-    /// (UI §4.4.1).
+    /// Rows the field takes on its own line and below: one, except the Colour row, which takes
+    /// [`COLOUR_ROWS`] for its eight names. A prompt's box is sized by the form's layout.
     pub fn height(&self) -> u16 {
         if self.id == FieldId::Colour {
-            return COLOUR_ROWS;
+            COLOUR_ROWS
+        } else {
+            1
         }
-        if self.kind != FieldKind::Prompt {
-            return 1;
-        }
-        let rows = self.edit.wrap(self.prompt_cells()).len();
-        u16::try_from(rows.clamp(1, PROMPT_MAX_ROWS)).unwrap_or(1)
     }
 
     /// Whether tab stops here.
@@ -234,11 +249,11 @@ impl Field {
         self.kind != FieldKind::ReadOnly && !self.locked
     }
 
-    /// Whether it holds editable text.
+    /// Whether it holds text typed in place on one line.
     fn is_text(&self) -> bool {
         matches!(
             self.kind,
-            FieldKind::Text | FieldKind::Prompt | FieldKind::Count | FieldKind::Dropdown
+            FieldKind::Text | FieldKind::Count | FieldKind::Dropdown
         )
     }
 
@@ -261,7 +276,6 @@ impl Field {
         let before = self.edit.text().to_owned();
         match a {
             Action::Char(c) => self.type_char(c),
-            Action::NewLine if self.kind == FieldKind::Prompt => self.edit.insert('\n'),
             Action::Backspace => self.edit.backspace(),
             Action::DeleteForward => self.edit.delete(),
             Action::Left => self.edit.left(),
@@ -273,23 +287,18 @@ impl Field {
         self.changed(&before)
     }
 
-    /// Pastes `text`: one-line fields turn line breaks and tabs into spaces, prompts keep
-    /// newlines, counts keep digits; `true` when the value changed.
+    /// Pastes `text`: one-line fields turn line breaks and tabs into spaces, counts keep
+    /// digits; `true` when the value changed.
     pub fn paste(&mut self, text: &str) -> bool {
-        let unified = text.replace("\r\n", "\n").replace('\r', "\n");
+        let unified = unify_breaks(text);
         let clean: String = match self.kind {
             FieldKind::Text | FieldKind::Dropdown => unified
                 .chars()
                 .map(|c| if c == '\n' || c == '\t' { ' ' } else { c })
                 .filter(|c| !c.is_control())
                 .collect(),
-            FieldKind::Prompt => unified
-                .chars()
-                .map(|c| if c == '\t' { ' ' } else { c })
-                .filter(|c| *c == '\n' || !c.is_control())
-                .collect(),
             FieldKind::Count => unified.chars().filter(char::is_ascii_digit).collect(),
-            FieldKind::Choice(_) | FieldKind::ReadOnly => return false,
+            FieldKind::Choice(_) | FieldKind::Prompt | FieldKind::ReadOnly => return false,
         };
         let before = self.edit.text().to_owned();
         self.edit.insert_str(&clean);

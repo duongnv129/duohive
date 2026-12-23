@@ -76,10 +76,11 @@ Ask Duo ("add a frontend agent to Payments") or use `n` new, `e` edit, `m` move.
 | `↑` `↓` · `tab` | move in the tree · change pane |
 | `←` `→` | fold / unfold a team or role, or move to its parent / first child |
 | `ctrl+q` | stop typing and go back to the tree with the agent selected; when zoomed, focus stays on the agent pane because the tree is hidden |
-| `space` | give work to the selected agent |
+| `space` | give work to the selected agent: write the task, then `ctrl+s` |
 | `enter` | type into the selected agent; start or resume it when it is stopped |
 | `s` · `z` | stop · zoom |
 | `n` · `e` · `m` | new · edit · move |
+| `shift+enter` | add a line in a prompt, a task, the chat or an agent's input; this is the default key, changeable in Settings. `alt+enter` always works, also in a terminal that can't tell `shift+enter` from `enter` |
 | `c` | show or hide the Duo chat |
 | `w` · `,` · `o` | worktrees · settings · open `org.toml` |
 | `?` · `q` | all keys · quit (agents keep running) |
@@ -88,6 +89,7 @@ Ask Duo ("add a frontend agent to Payments") or use `n` new, `e` edit, `m` move.
 
 - **`tmux` not found:** install tmux 3.2 or later and start again.
 - **An agent shows `~`:** its state was read from the screen because the CLI reported nothing. Treat it as a good guess.
+- **`ctrl+s` or another `ctrl` key does nothing on a non-Latin keyboard layout:** some terminals send the layout's own letter. Switch to a Latin layout, or use the button (`tab` to it, or click).
 - **`org.toml` banner:** you hand-edited it and it doesn't parse. DuoHive keeps running and never overwrites it. Fix the file (`o` opens it).
 - **See the raw sessions:** `tmux -L duohive ls`.
 

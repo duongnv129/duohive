@@ -15,9 +15,8 @@ use crate::suggest::{SuggestKind, suggestions};
 
 /// The history keeps at most this many entries in memory; older ones are dropped.
 const MAX_ENTRIES: usize = 1_000;
-/// What `/help` prints (P3-D26): the chat's keys.
-const HELP: [&str; 3] = [
-    "enter send · alt+enter new line · PgUp/PgDn scroll history",
+/// What `/help` prints after its first line, the keys of the text (P3-D26).
+const HELP: [&str; 2] = [
     "plain text goes to Duo · @agent text goes to that agent · @ or / lists them",
     "/agents every agent and its state · esc back to the org pane",
 ];
@@ -194,7 +193,10 @@ fn send(m: &mut UiModel) -> Vec<UiEffect> {
         Route::Duo(text) => Command::ChatToDuo { text },
         Route::Agent { to, text } => Command::SendMessage { to, text },
         Route::Help => {
-            let lines = HELP.iter().map(|&l| l.to_owned()).collect();
+            let new_line = m.new_line_label();
+            let keys = format!("enter send · {new_line} new line · PgUp/PgDn scroll history");
+            let rest = HELP.iter().map(|&l| l.to_owned());
+            let lines = std::iter::once(keys).chain(rest).collect();
             notes(m, lines);
             return Vec::new();
         }

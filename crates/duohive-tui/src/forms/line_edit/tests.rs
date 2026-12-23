@@ -108,24 +108,100 @@ fn typing_clears_remembered_column() {
 }
 
 #[test]
-fn window_rows_scrolls_to_cursor_row() {
-    let e = LineEdit::new("a\nb\nc\nd\ne");
+fn row_start_and_end_stay_on_the_line() {
+    let mut e = LineEdit::new("one\ntwo\nthree");
+    e.place(80, 1, 1);
+    e.row_end(80);
+    assert_eq!(e.cursor(), 7, "after `two`, before its newline");
+    e.row_start(80);
+    assert_eq!(e.cursor(), 4);
+}
+
+#[test]
+fn row_end_on_a_wrapped_row_stays_on_that_row() {
+    let mut e = LineEdit::new("abcd efgh ijkl");
+    e.place(5, 0, 0);
+    e.row_end(5);
+    assert_eq!(e.cursor_at(5).0, 0);
+    assert_eq!(e.cursor(), 4, "before the space the row breaks at");
+}
+
+#[test]
+fn word_moves_cross_punctuation_and_lines() {
+    let mut e = LineEdit::new("run make-test\n  now");
+    e.word_left();
+    assert_eq!(e.cursor(), 16, "start of `now`");
+    e.word_left();
+    assert_eq!(e.cursor(), 9, "start of `test`");
+    e.word_right();
+    assert_eq!(e.cursor(), 13, "end of `test`");
+    e.word_right();
+    e.word_right();
+    assert_eq!(e.cursor(), 19, "stops at the end");
+}
+
+#[test]
+fn place_clamps_past_the_row_and_past_the_text() {
+    let mut e = LineEdit::new("one\ntwo");
+    e.place(80, 0, 50);
+    assert_eq!(e.cursor(), 3);
+    e.place(80, 9, 50);
+    assert_eq!(e.cursor(), 7);
+}
+
+#[test]
+fn place_on_a_wide_character_lands_before_it() {
+    let mut e = LineEdit::new("a漢b");
+    e.place(80, 0, 2);
+    assert_eq!(e.cursor(), 1);
+}
+
+#[test]
+fn rows_from_gives_the_window_asked_for() {
+    let e = LineEdit::new("a\nb\nc\nd");
+    assert_eq!(e.rows_from(80, 1, 2), ["b", "c"]);
+    assert!(e.rows_from(80, 9, 2).is_empty());
+}
+
+#[test]
+fn wrap_breaks_a_long_word_after_a_short_one() {
     assert_eq!(
-        e.window_rows(10, 3),
-        (vec!["c".into(), "d".into(), "e".into()], (2, 1))
-    );
-    let e = edit_at("a\nb\nc\nd\ne", 0);
-    assert_eq!(
-        e.window_rows(10, 3),
-        (vec!["a".into(), "b".into(), "c".into()], (0, 0))
+        LineEdit::new("ab cdefghijk").rows_from(4, 0, 9),
+        ["ab ", "cdef", "ghij", "k"]
     );
 }
 
 #[test]
-fn window_rows_shows_no_newline_glyph_and_fewer_rows_when_short() {
-    let e = edit_at("ab\ncd", 1);
-    assert_eq!(
-        e.window_rows(10, 4),
-        (vec!["ab".into(), "cd".into()], (0, 1))
-    );
+fn cursor_at_follows_a_wrapped_word() {
+    // The first letter of the wrapped word, the second, and the space it broke at.
+    assert_eq!(edit_at("aaa bbbb", 4).cursor_at(6), (1, 0));
+    assert_eq!(edit_at("aaa bbbb", 5).cursor_at(6), (1, 1));
+    assert_eq!(edit_at("aaa bbbb", 3).cursor_at(6), (0, 3));
+}
+
+#[test]
+fn cursor_at_on_a_newline_ends_its_row() {
+    assert_eq!(edit_at("ab\ncd", 2).cursor_at(8), (0, 2));
+    assert_eq!(edit_at("ab\ncd", 3).cursor_at(8), (1, 0));
+}
+
+#[test]
+fn cursor_never_leaves_the_box() {
+    // After a full row, and on spaces past the edge.
+    for (text, at) in [("abcd", 4), ("abcd  e", 5), ("abcd   ", 7)] {
+        let e = edit_at(text, at);
+        let (row, col) = e.cursor_at(4);
+        assert!(col <= 4 && row < e.wrap(4).len(), "{text:?} {row} {col}");
+    }
+}
+
+#[test]
+fn windows_line_breaks_break_lines_and_stay_in_the_text() {
+    let mut e = LineEdit::new("one\r\ntwo\r\n");
+    assert_eq!(e.rows_from(80, 0, 9), ["one", "two", ""]);
+    assert_eq!(e.cursor_at(80), (2, 0));
+    e.place(80, 0, 9);
+    assert_eq!(e.cursor_at(80), (0, 3));
+    assert_eq!(e.head(80), "one↵two↵");
+    assert_eq!(e.text(), "one\r\ntwo\r\n");
 }

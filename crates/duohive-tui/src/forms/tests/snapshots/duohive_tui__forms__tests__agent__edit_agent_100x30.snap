@@ -5,29 +5,29 @@ expression: screen_text(&m)
  DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
-┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Backend                                    ┃│                                                │
-┃    ○ aut┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃▌   ● bil│                                                                              │         │
-┃   ▾ QA  │  Name        [ billing-api_________ ]                                        │         │
-┃    ○ pay│              rename only while stopped with no worktrees                     │         │
-┃ ▾ Genera│  CLI        ▌[ inherit: Claude Code ▾ ]                                      │         │
-┃  ○ squad│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃  ○ squad│  Model       [ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃ ▾ Paymen┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃   ▾ Back│                                                                              │         │
+┃    ○ aut│  Name        [ billing-api_________ ]                                        │         │
+┃▌   ● bil│              rename only while stopped with no worktrees                     │         │
+┃   ▾ QA  │  CLI        ▌[ inherit: Claude Code ▾ ]                                      │         │
+┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
+┃ ▾ Genera│  Model       [ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
 ┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
-┃         │  Worktrees   [ inherit: off ▾ ]                                              │         │
-┃         │                                                                              │         │
+┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
+┃  ○ squad│                                                                              │         │
 ┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
 ┃         │  ┊ Org       Ask before you delete anything.                                 │         │
 ┃         │  ┊ Payments  (none)                                                          │         │
 ┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
-┃         │  [ Own: Owns the billing service; invoices and retries.        ]             │         │
-┃         │                                                                              │         │
-┣━ Needs y│  billing-api is running: changes apply on next start                         │         │
-┗━━━━━━━━━│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │─────────┘
-┌─ ⬢ Duo ·└──────────────────────────────────────────────────────────────────────────────┘ c hide ─┐
-│                                                                                                  │
-│                                                                                                  │
+┃         │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
+┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
+┃         │  │                                                                        │  │         │
+┃         │  │                                                                        │  │         │
+┣━ Needs y│  └────────────────────────────────────────────────────────────────────────┘  │         │
+┗━━━━━━━━━│                                                                              │─────────┘
+┌─ ⬢ Duo ·│  billing-api is running: changes apply on next start                         │ c hide ─┐
+│         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
+│         └──────────────────────────────────────────────────────────────────────────────┘         │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

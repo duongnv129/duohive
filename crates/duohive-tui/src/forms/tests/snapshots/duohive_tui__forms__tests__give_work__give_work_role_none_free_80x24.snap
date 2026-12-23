@@ -9,20 +9,20 @@ expression: "lines.join(\"\\n\")"
 ┃▌  ▾ Backend                  ┃│           model inherit: sonnet              │
 ┃    ● auth-service         2m ┃│           worktrees inherit: off             │
 ┃    ◆ billing-api          4m ┃│ Prompt    API URLs use hyphens. Run make te… │
-┃   ▾ QA                       ┃│                                              │
-┃    ○ pay-qa               1d ┃│ space give work to this role · e edit        │
 ┃ ┌─ Give work · role Payments › Backend (0 of 2 free) ──────────────────────┐ │
-┃ │ Task    ▌[ Add an idempotency key to POST /payments.__________________ ] │ │
-┃ │ Goes to  No free agent · enter proposes one                              │ │
-┃ │          (the approval card holds the task)                              │ │
-┃ │                                             enter propose one · esc      │ │
+┃ │ ▌┌─ Task ─────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Add an idempotency key to POST /payments.                          │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
+┃ │  Goes to  No free agent · ctrl+s proposes one                            │ │
+┃ │           (the approval card holds the task)                             │ │
+┃ │                                             [ Propose one ]  [ Cancel ]  │ │
 ┃ └──────────────────────────────────────────────────────────────────────────┘ │
-┃                              ┃│                                              │
-┃                              ┃│                                              │
 ┣━ Needs you (0) ━━━━━━━━━━━━━━┫│                                              │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
 ┌─ ⬢ Duo · ◦ idle ──────────────────────────────────────────────────── c hide ─┐
 │                                                                              │
 │ ❯                                                                            │
 └──────────────────────────────────────────────────────────────────────────────┘
- enter propose one · esc
+ enter new line · tab next field · ctrl+s propose one · esc cancel

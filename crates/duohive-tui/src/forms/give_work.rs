@@ -15,17 +15,13 @@ use duohive_core::time::Millis;
 use duohive_core::validate::{DirProbe, DirStatus};
 use duohive_core::worktree::{RunIn, TaskId};
 
-use super::LineEdit;
-use crate::input::Action;
+use ratatui::layout::{Position, Rect};
 
-/// The keys the dialog offers while Give work is possible.
-const HINT_GIVE: &str = "enter give · alt+enter new line · esc";
-const HINT_GIVE_RUN: &str = "enter give · alt+enter new line · tab run · esc";
-/// A busy agent's: the task goes as a message.
-const HINT_MESSAGE: &str = "enter send as message · alt+enter new line · esc";
-/// A role with no free agent's (UI §4.5).
-const HINT_PROPOSE: &str = "enter propose one · esc";
-/// The keys while `enter` does nothing.
+use crate::input::Action;
+use crate::render::task_area;
+use crate::text_editor::{DISCARD_QUESTION, TextEditor};
+
+/// The keys while the work can't be given.
 const HINT_CLOSE: &str = "esc close";
 
 /// What the agent's state, or the role's free agents, let the dialog do.
@@ -71,8 +67,10 @@ pub enum GiveFocus {
     Pick,
     /// The Run choice.
     Run,
-    /// A busy agent's `Send as message instead`.
-    SendAsMessage,
+    /// The button that gives the work, or sends it as a message.
+    Give,
+    /// Cancel.
+    Cancel,
 }
 
 /// What a key did to the dialog.
@@ -162,7 +160,9 @@ pub struct GiveWork {
     /// What the state allows.
     pub variant: Variant,
     /// The task.
-    pub task: LineEdit,
+    pub task: TextEditor,
+    /// The screen the dialog is drawn on; set before each event.
+    pub screen: Rect,
     /// Where a fresh session runs.
     pub run: RunIn,
     /// What has the keys.
@@ -175,8 +175,10 @@ pub struct GiveWork {
     pub worktree_blocked: Option<String>,
     /// A line under the task box (the task wasn't taken).
     pub note: Option<String>,
-    /// A role's task is with the engine; `enter` waits for its answer.
+    /// A role's task is with the engine; giving it again waits for its answer.
     pub sent: bool,
+    /// Asking whether to drop the task; only the answer does anything then.
+    pub asking: bool,
     /// A role's path, `Payments › Backend` or `Generalist`.
     path: String,
     /// A role's free agents, in `Variant::Role`'s order.
@@ -244,7 +246,8 @@ impl GiveWork {
             state: t.state,
             since: t.since,
             variant,
-            task: LineEdit::new(task),
+            task: TextEditor::new(task),
+            screen: Rect::default(),
             run: t.preset(),
             focus: GiveFocus::Task,
             dir: t.dir.clone(),
@@ -252,6 +255,7 @@ impl GiveWork {
             worktree_blocked: t.worktree_blocked.clone(),
             note: None,
             sent: false,
+            asking: false,
             path,
             targets,
         }
@@ -306,8 +310,10 @@ impl GiveWork {
             fresh.set_run(Some(self.run));
         }
         fresh.task = std::mem::take(&mut self.task);
+        fresh.screen = self.screen;
         fresh.note = self.note.take();
         fresh.sent = self.sent;
+        fresh.asking = self.asking;
         fresh.focus = self.focus;
         fresh.keep_focus_valid();
         *self = fresh;
@@ -342,52 +348,128 @@ impl GiveWork {
         }
     }
 
-    /// `enter` does something: the variant allows it, the task isn't empty, and a role's
-    /// last task isn't still with the engine.
+    /// The work can be given: the variant allows it, the task isn't empty, and a role's last
+    /// task isn't still with the engine.
     pub fn can_give(&self) -> bool {
-        let allowed = match self.variant {
-            Variant::Fresh | Variant::NextTurn { .. } | Variant::Busy => true,
-            Variant::Role { .. } | Variant::RoleNoneFree { .. } => !self.sent,
-            Variant::Pending => false,
-        };
-        allowed && !self.task.text().trim().is_empty()
+        self.takes_work() && !self.task.text().trim().is_empty()
     }
 
-    /// The keys the dialog offers now.
-    pub fn hint(&self) -> &'static str {
-        if !self.can_give() {
-            return HINT_CLOSE;
-        }
+    /// Whether a task, once written, could go.
+    fn takes_work(&self) -> bool {
+        !self.sent && self.variant != Variant::Pending
+    }
+
+    /// The first button's label.
+    pub fn give_label(&self) -> &'static str {
         match self.variant {
-            Variant::Fresh => HINT_GIVE_RUN,
-            Variant::Busy => HINT_MESSAGE,
-            Variant::RoleNoneFree { .. } => HINT_PROPOSE,
-            _ => HINT_GIVE,
+            Variant::Busy => "[ Send as message instead ]",
+            Variant::RoleNoneFree { .. } => "[ Propose one ]",
+            _ => "[ Give work ]",
+        }
+    }
+
+    /// The keys beside the buttons.
+    pub fn hint(&self) -> String {
+        if !self.takes_work() {
+            return HINT_CLOSE.to_owned();
+        }
+        let verb = match self.variant {
+            Variant::Busy => "send as message",
+            Variant::RoleNoneFree { .. } => "propose one",
+            _ => "give",
+        };
+        let enter = if self.focus == GiveFocus::Task {
+            "enter new line · "
+        } else {
+            ""
+        };
+        format!("{enter}tab next field · ctrl+s {verb}")
+    }
+
+    /// The footer: the question, or the hint and `esc`.
+    pub fn footer(&self) -> String {
+        if self.asking {
+            DISCARD_QUESTION.to_owned()
+        } else if self.takes_work() {
+            format!("{} · esc cancel", self.hint())
+        } else {
+            self.hint()
         }
     }
 
     /// Applies a key.
     pub fn handle(&mut self, a: Action) -> GiveOutcome {
-        match a {
-            Action::Esc => return GiveOutcome::Close,
-            Action::DialogEnter => return self.give(),
-            Action::Tab => self.step_focus(true),
-            Action::BackTab => self.step_focus(false),
-            // `↑↓` pick another free agent, wherever the focus is (UI §4.5).
-            Action::Up | Action::Down => self.step_pick(a == Action::Down),
-            _ => match self.focus {
-                GiveFocus::Task => self.task_key(a),
-                GiveFocus::Run => self.run_key(a),
-                GiveFocus::Pick | GiveFocus::SendAsMessage => {}
-            },
+        if self.asking {
+            match a {
+                Action::Char('y') => return GiveOutcome::Close,
+                Action::Char('n') | Action::Esc => self.asking = false,
+                _ => {}
+            }
+            return GiveOutcome::Continue;
+        }
+        match (a, self.focus) {
+            (Action::Esc, _) | (Action::DialogEnter, GiveFocus::Cancel) => return self.leave(),
+            (Action::Save, _) | (Action::DialogEnter, GiveFocus::Give) => return self.give(),
+            (Action::Tab, _) => self.step_focus(true),
+            (Action::BackTab, _) => self.step_focus(false),
+            (_, GiveFocus::Task) => self.task_key(a),
+            (Action::Up | Action::Down, GiveFocus::Pick) => self.step_pick(a == Action::Down),
+            (Action::Up, _) => self.step_focus(false),
+            (Action::Down | Action::DialogEnter, _) => self.step_focus(true),
+            (_, GiveFocus::Run) => self.run_key(a),
+            (Action::Left | Action::Right, GiveFocus::Give) => self.focus = GiveFocus::Cancel,
+            (Action::Left | Action::Right, GiveFocus::Cancel) => self.focus = GiveFocus::Give,
+            _ => {}
         }
         GiveOutcome::Continue
     }
 
+    /// `esc` and Cancel: a written task asks first, unless it is already with the engine.
+    fn leave(&mut self) -> GiveOutcome {
+        if self.sent || self.task.text().trim().is_empty() {
+            return GiveOutcome::Close;
+        }
+        self.asking = true;
+        GiveOutcome::Continue
+    }
+
+    /// How many `tab` presses take focus to `to`; none when it isn't a stop.
+    pub fn tabs_to(&self, to: GiveFocus) -> usize {
+        let stops = self.stops();
+        let at = |f| stops.iter().position(|s| *s == f);
+        match (at(self.focus), at(to)) {
+            (Some(from), Some(to)) => (to + stops.len() - from) % stops.len(),
+            _ => 0,
+        }
+    }
+
     /// Pastes into the task box.
     pub fn paste(&mut self, text: &str) {
+        if self.focus == GiveFocus::Task && !self.asking {
+            self.task.paste(text, task_area(self.screen, self));
+        }
+    }
+
+    /// A press in the task focuses it and moves the cursor there; `false` anywhere else.
+    pub fn click(&mut self, at: Position) -> bool {
+        let area = task_area(self.screen, self);
+        if self.asking || !area.contains(at) {
+            return false;
+        }
         if self.focus == GiveFocus::Task {
-            self.task.insert_str(text);
+            self.task.click(at, area);
+        } else {
+            self.task.click_at_rest(at, area);
+            self.focus = GiveFocus::Task;
+        }
+        true
+    }
+
+    /// Scrolls the task while the cursor is in it.
+    pub fn wheel(&mut self, up: bool, lines: usize) {
+        if !self.asking && self.focus == GiveFocus::Task {
+            let area = task_area(self.screen, self);
+            self.task.wheel(up, lines, area);
         }
     }
 
@@ -443,9 +525,7 @@ impl GiveWork {
         if self.has_run_choice() {
             out.push(GiveFocus::Run);
         }
-        if self.variant == Variant::Busy {
-            out.push(GiveFocus::SendAsMessage);
-        }
+        out.extend([GiveFocus::Give, GiveFocus::Cancel]);
         out
     }
 
@@ -507,20 +587,24 @@ impl GiveWork {
         self.worktree_blocked = t.worktree_blocked;
     }
 
+    /// A key in the task: `↓` on its last row moves on. Changing it drops the note about the
+    /// last try.
     fn task_key(&mut self, a: Action) {
-        let t = &mut self.task;
-        match a {
-            Action::Char(c) => t.insert(c),
-            Action::NewLine => t.insert('\n'),
-            Action::Left => t.left(),
-            Action::Right => t.right(),
-            Action::Home => t.home(),
-            Action::End => t.end(),
-            Action::Backspace => t.backspace(),
-            Action::DeleteForward => t.delete(),
-            _ => return,
+        let area = task_area(self.screen, self);
+        if a == Action::Down && self.task.on_last_row(usize::from(area.width)) {
+            self.step_focus(true);
+            return;
         }
-        self.note = None;
+        let a = if a == Action::DialogEnter {
+            Action::NewLine
+        } else {
+            a
+        };
+        let was = self.task.text().to_owned();
+        self.task.handle(a, area);
+        if self.task.text() != was {
+            self.note = None;
+        }
     }
 
     /// `space`, `←` and `→` switch the choice; `new worktree` only where there is a repo.

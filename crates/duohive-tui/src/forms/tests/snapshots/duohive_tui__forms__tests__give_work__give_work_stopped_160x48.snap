@@ -21,15 +21,15 @@ expression: "lines.join(\"\\n\")"
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                  ┌─ Give work · billing-api · ○ stopped ──────────────────────────────────────────────────┐                                  │
-┃                                  │ Task ▌[ Add retry cases for PAY-88. AC: 3 tries, jitter, no double charge.__________ ] │                                  │
-┃                                  │ Run   ( ) new worktree   (•) ~/code/billing                agent default: directory    │                                  │
-┃                                  │ Starts a fresh session.                                                                │                                  │
-┃                                  │                                   enter give · alt+enter new line · tab run · esc      │                                  │
-┃                                  └────────────────────────────────────────────────────────────────────────────────────────┘                                  │
-┃                                                ┃│                                                                                                            │
+┃                                       ┌─ Give work · billing-api · ○ stopped ────────────────────────────────────────┐                                       │
+┃                                       │ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │                                       │
+┃                                       │  │ Add retry cases for PAY-88. AC: 3 tries, jitter, no double charge.     │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │                                       │
+┃                                       │  Run   ( ) new worktree   (•) ~/code/billing      agent default: directory   │                                       │
+┃                                       │  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │                                       │
+┃                                       └──────────────────────────────────────────────────────────────────────────────┘                                       │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
@@ -49,4 +49,4 @@ expression: "lines.join(\"\\n\")"
 │                                                                                                                                                              │
 │ ❯                                                                                                                                                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- enter give · alt+enter new line · tab run · esc
+ enter new line · tab next field · ctrl+s give · esc cancel

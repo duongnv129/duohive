@@ -11,7 +11,7 @@
 | Version | What it is | State | Detail |
 |---|---|---|---|
 | **v1** | Phases 0 to 5: the org, standing agents, one screen, Duo and messaging, scale and polish, the open-source launch | **In progress**: phases 0 to 3 done; phase 4 built, sign-off open; phase 5 alpha pre-releases published, launch steps open | [v1](#v1-phases-0-to-5) |
-| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: thirteen plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.8 | [v1.1](#v11-feature-plans) |
+| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: fourteen plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.9 | [v1.1](#v11-feature-plans) |
 | **Later** | Candidates, not agreed | **Later** | [Later](#later) |
 
 ## Open items
@@ -91,7 +91,7 @@ Phases 0 to 3 have no open task boxes.
 
 ## v1.1: feature plans
 
-Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.8. Roadmap and open decisions: [v1.1-roadmap](v1.1-roadmap.md).
+Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.9. Roadmap and open decisions: [v1.1-roadmap](v1.1-roadmap.md).
 
 | Plan | Feature | State | Open: author |
 |---|---|---|---|
@@ -108,6 +108,7 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.8. Roadmap and open decisions: [v1.1-roa
 | [team-colours-plan](team-colours-plan.md) | Eight team colours: `rose`, `moss`, `ice` and `clay` join the four (UI §2.3, §4.4.1, §6) | **Shipped** 0.1.0-alpha.8 (#89) | The hand check (TC.4) |
 | [learn-from-use-plan](learn-from-use-plan.md) | Learn from your own use; chat hidden by default (PRD, UI §3, §4.10, §4.11, §4.14, TD §5.8) | **Shipped** 0.1.0-alpha.8 (#98) | The 10- and 100-agent bench gate with recording on (LU.11 step 1; not run, the machine never fell under the gate's load limit); the hand check (LU.11 step 2: real Claude Code and OpenCode agents at 80×24 and 160×48, 20 tasks, answer the review card, approve one proposal and reject one, `duohive stats`, erase, `c`); later, the choice of the next milestone from the first two weeks of figures |
 | [picker-height-plan](picker-height-plan.md) | The Start picker is at most 6 entries tall, with `＋ New session` pinned (UI §4.13) | **Shipped** 0.1.0-alpha.8 (#90) | The hand check (picker-height Task 2 step 3) |
+| [prompt-editor-plan](prompt-editor-plan.md) | A shared text editor for prompts and Give work, and a rebindable new-line key, `shift+enter` (PRD, UI §4.3, §4.4.1, §4.4.3, §4.5, §4.10, TD §3.1) | **Shipped** 0.1.0-alpha.9 (#102) | The hand check (PE.13 step 2) |
 
 "Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
 

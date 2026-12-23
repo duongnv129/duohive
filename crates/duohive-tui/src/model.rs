@@ -170,6 +170,8 @@ pub struct UiModel {
     pub keymap: Keymap,
     /// Settings entries the key map ignored, one line each (UI §4.10).
     pub keys_notices: Vec<String>,
+    /// The terminal tells `shift+enter` from `enter` (UI §4.10); `false` until it says so.
+    pub keys_reported: bool,
     /// The time ages are measured to when an action needs one (the stop dialog).
     pub now: Millis,
     /// `org.toml`, which `o` opens in `$EDITOR`.
@@ -267,6 +269,7 @@ impl UiModel {
             settings: Settings::default(),
             keymap: Keymap::default(),
             keys_notices: Vec::new(),
+            keys_reported: false,
             now: Millis(0),
             org_toml: PathBuf::new(),
             dirs: SharedDirs(Arc::new(NoProbe)),
@@ -654,6 +657,11 @@ impl UiModel {
         true
     }
 
+    /// The new-line key the hints name on this terminal (UI §4.10).
+    pub fn new_line_label(&self) -> String {
+        self.keymap.new_line_label(self.keys_reported)
+    }
+
     /// Typing mode has the keys: the agent pane is focused and Typing, under no dialog.
     pub fn typing(&self) -> bool {
         self.dialog.is_none()
@@ -878,7 +886,7 @@ pub(crate) static UNKNOWN_VIEW: AgentView = AgentView {
 };
 
 /// What the reopened dialog adds when the task wasn't taken.
-const NOT_TAKEN_RETRY: &str = " · enter to try again";
+const NOT_TAKEN_RETRY: &str = " · ctrl+s to try again";
 /// Ends a note about work that waits for `space`; not shown while typing, where `space`
 /// goes to the agent.
 pub(crate) const SPACE_RETRY: &str = " · space to try again";

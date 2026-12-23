@@ -57,7 +57,7 @@ fn dirs() -> FakeDirs {
     ]))
 }
 
-fn model(w: FirstRun) -> UiModel {
+pub(super) fn model(w: FirstRun) -> UiModel {
     let mut m = model_for(example_org());
     m.dirs = SharedDirs(Arc::new(dirs()));
     m.home = PathBuf::from(HOME);
@@ -70,7 +70,7 @@ fn wizard() -> FirstRun {
     FirstRun::new(claude_only(), Some("Duong".to_owned()))
 }
 
-fn at(template: TemplateChoice) -> FirstRun {
+pub(super) fn at(template: TemplateChoice) -> FirstRun {
     let mut w = wizard();
     w.step = Step::Form;
     w.cursor = TemplateChoice::ALL
@@ -82,7 +82,7 @@ fn at(template: TemplateChoice) -> FirstRun {
     w
 }
 
-fn press(m: &mut UiModel, code: KeyCode) -> Vec<UiEffect> {
+pub(super) fn press(m: &mut UiModel, code: KeyCode) -> Vec<UiEffect> {
     let k = KeyEvent::new(code, KeyModifiers::NONE);
     match map_key(m, k) {
         Some(a) => update(m, a),
@@ -90,13 +90,13 @@ fn press(m: &mut UiModel, code: KeyCode) -> Vec<UiEffect> {
     }
 }
 
-fn type_text(m: &mut UiModel, s: &str) {
+pub(super) fn type_text(m: &mut UiModel, s: &str) {
     for c in s.chars() {
         press(m, KeyCode::Char(c));
     }
 }
 
-fn text(m: &UiModel) -> String {
+pub(super) fn text(m: &UiModel) -> String {
     render_lines(m, &ctx(), 120, 40).join("\n")
 }
 
@@ -622,11 +622,11 @@ fn listing_model(w: FirstRun) -> UiModel {
     m
 }
 
-fn wiz(m: &UiModel) -> &FirstRun {
+pub(super) fn wiz(m: &UiModel) -> &FirstRun {
     m.wizard.as_ref().unwrap()
 }
 
-fn focused_at(template: TemplateChoice, focus: usize) -> UiModel {
+pub(super) fn focused_at(template: TemplateChoice, focus: usize) -> UiModel {
     let mut w = at(template);
     w.focus = focus;
     listing_model(w)
@@ -743,7 +743,7 @@ fn squad_directory_popup_screen() {
 }
 
 /// Presses whatever a click on `needle` stands for, as drawn at 80×24.
-fn click(m: &mut UiModel, needle: &str) {
+pub(super) fn click(m: &mut UiModel, needle: &str) {
     m.screen = ratatui::layout::Rect::new(0, 0, 80, 24);
     let rows = render_lines(m, &ctx(), 80, 24);
     let (y, byte) = rows

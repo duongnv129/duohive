@@ -9,15 +9,15 @@ expression: "lines.join(\"\\n\")"
 ┃   ▾ Backend                  ┃│work                                          │
 ┃    ○ auth-service         1d ┃│                                              │
 ┃▌   ○ billing-api          3m ┃│                                              │
-┃   ▾ QA                       ┃│                                              │
 ┃ ┌─ Give work · billing-api · ○ stopped ────────────────────────────────────┐ │
-┃ │ Task ▌[ Add retry cases for PAY-88. AC: 3 tries, jitter, no double ___ ] │ │
-┃ │       [ charge._______________________________________________________ ] │ │
-┃ │ Run   ( ) new worktree   (•) ~/code/billing   agent default: directory   │ │
-┃ │ Starts a fresh session.                                                  │ │
-┃ │                     enter give · alt+enter new line · tab run · esc      │ │
+┃ │ ▌┌─ Task ─────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Add retry cases for PAY-88. AC: 3 tries, jitter, no double charge. │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
+┃ │  Run   ( ) new worktree   (•) ~/code/billing   agent default: directory  │ │
+┃ │                                               [ Give work ]  [ Cancel ]  │ │
 ┃ └──────────────────────────────────────────────────────────────────────────┘ │
-┃                              ┃│                                              │
 ┃                              ┃│                                              │
 ┣━ Needs you (0) ━━━━━━━━━━━━━━┫│                                              │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
@@ -25,4 +25,4 @@ expression: "lines.join(\"\\n\")"
 │                                                                              │
 │ ❯                                                                            │
 └──────────────────────────────────────────────────────────────────────────────┘
- enter give · alt+enter new line · tab run · esc
+ enter new line · tab next field · ctrl+s give · esc cancel

@@ -17,6 +17,7 @@ pub use select::TextSel;
 pub(crate) use select::{paint as paint_selection, text as selected_text};
 
 use crate::chat::{chat_action, chat_key};
+use crate::first_run::FirstRun;
 use crate::focus::Pane;
 use crate::format::{age_of, format_age, status_word};
 use crate::forms::{Chooser, Form, FormOutcome, FormPurpose};
@@ -72,6 +73,10 @@ pub enum Action {
     Left,
     /// → in a form: cursor right, or the next choice.
     Right,
+    /// Cursor to the start of the word before it.
+    WordLeft,
+    /// Cursor to the end of the word after it.
+    WordRight,
     /// Cursor to the start.
     Home,
     /// Cursor to the end.
@@ -82,7 +87,7 @@ pub enum Action {
     DeleteForward,
     /// `ctrl+s`: save the form.
     Save,
-    /// `alt+enter`: a newline in a prompt field or the chat input.
+    /// The new-line key: a newline in a prompt field or the chat input.
     NewLine,
     /// `enter` in a pane: act on the selection, or send the chat.
     Enter,
@@ -164,32 +169,33 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     if k.kind == KeyEventKind::Release {
         return None;
     }
+    let k = control_forms::plain(m, k);
     // An open right-click menu takes the keys first.
     if m.menu.is_some() {
         return Some(menu::map_key(k));
     }
     // The wizard owns every key while it is up, so its fields can type `q` (UI §4.3);
     // a confirmation over it takes its own keys first.
-    if m.wizard.is_some() && !matches!(m.dialog, Some(Dialog::Confirm(_))) {
-        return crate::first_run::map_key(k);
+    if let Some(w) = &m.wizard
+        && !matches!(m.dialog, Some(Dialog::Confirm(_)))
+    {
+        return wizard_key(m, w, k);
     }
     if m.typing() {
+        // Both CLIs read `ctrl+j` as a new line, whatever the terminal makes of `shift+enter`.
+        let k = if m.keymap.is_new_line(&k) {
+            KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL)
+        } else {
+            k
+        };
         return Some(agent::typing_key(k));
     }
     // The card dialog reads its own bindings first, modified ones (`ctrl+y`) included.
     if matches!(m.dialog, Some(Dialog::Card(_))) {
         return crate::card_dialog::map_key(m, k);
     }
-    if matches!(m.dialog, Some(Dialog::GiveWork(_))) && k.modifiers.is_empty() {
-        // `↑↓` pick a role's agent (UI §4.5).
-        match k.code {
-            KeyCode::Up => return Some(Action::Up),
-            KeyCode::Down => return Some(Action::Down),
-            _ => {}
-        }
-    }
-    if matches!(m.dialog, Some(Dialog::Form(_) | Dialog::GiveWork(_))) {
-        return form_key(k);
+    if let Some(d @ (Dialog::Form(_) | Dialog::GiveWork(_))) = &m.dialog {
+        return writing_key(m, d, k);
     }
     if matches!(&m.dialog, Some(Dialog::Settings(s)) if s.editing.is_some()) {
         return form_key(k);
@@ -206,6 +212,9 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
         }
         // The chat input always takes typed text (UI §5).
         if m.focus.pane == Pane::Chat {
+            if m.keymap.is_new_line(&k) {
+                return Some(Action::NewLine);
+            }
             return chat_key(k);
         }
     }
@@ -237,6 +246,28 @@ pub fn map_key(m: &UiModel, k: KeyEvent) -> Option<Action> {
     match &m.dialog {
         Some(d) => dialog_key(d, k),
         None => panes::pane_key(&m.keymap, m.focus.pane, &k),
+    }
+}
+
+/// Keys in the first-run wizard, or in its Role prompt.
+fn wizard_key(m: &UiModel, w: &FirstRun, k: KeyEvent) -> Option<Action> {
+    if !w.on_role_prompt() {
+        return crate::first_run::map_key(k);
+    }
+    if m.keymap.is_new_line(&k) {
+        return Some(Action::NewLine);
+    }
+    editor_key(k)
+}
+
+/// Keys in a form or in Give work, whose fields take typed text.
+fn writing_key(m: &UiModel, d: &Dialog, k: KeyEvent) -> Option<Action> {
+    if m.keymap.is_new_line(&k) {
+        return Some(Action::NewLine);
+    }
+    match d {
+        Dialog::Form(f) if !f.on_prompt() => form_key(k),
+        _ => editor_key(k),
     }
 }
 
@@ -328,10 +359,26 @@ fn mapped(id: ActionId) -> Action {
         ActionId::CardApprove => Action::CardApprove,
         ActionId::CardEdit => Action::CardEdit,
         ActionId::CardReject => Action::CardReject,
+        ActionId::NewLine => Action::NewLine,
     }
 }
 
-/// Keys in a form: editing keys, `ctrl+s` saves, `alt+enter` is a newline.
+/// Keys in a text box: a form's, and moves by word and by screen.
+pub(super) fn editor_key(k: KeyEvent) -> Option<Action> {
+    let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
+    let alt = k.modifiers.contains(KeyModifiers::ALT);
+    match k.code {
+        KeyCode::Left if ctrl || alt => Some(Action::WordLeft),
+        KeyCode::Right if ctrl || alt => Some(Action::WordRight),
+        KeyCode::Char('b') if alt => Some(Action::WordLeft),
+        KeyCode::Char('f') if alt => Some(Action::WordRight),
+        KeyCode::PageUp => Some(Action::PageUp),
+        KeyCode::PageDown => Some(Action::PageDown),
+        _ => form_key(k),
+    }
+}
+
+/// Keys in a form: editing keys, and `ctrl+s` saves. The new-line key is read before these.
 fn form_key(k: KeyEvent) -> Option<Action> {
     if k.modifiers.contains(KeyModifiers::CONTROL) {
         return (k.code == KeyCode::Char('s')).then_some(Action::Save);
@@ -452,6 +499,7 @@ fn counted(m: &UiModel, a: &Action) -> Option<Feature> {
 /// in replace mode a confirmation asks first (UI §4.8).
 fn wizard_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
     let Some(outcome) = m.wizard.as_mut().map(|w| {
+        w.screen = m.screen;
         let outcome = crate::first_run::key(w, a, m.dirs.probe(), &m.home);
         (outcome, w.replace, w.template().name())
     }) else {
@@ -626,6 +674,7 @@ fn org_action(m: &mut UiModel, a: Action) -> Vec<UiEffect> {
 /// focused field, or to the focused chat input; elsewhere it is dropped.
 pub fn paste(m: &mut UiModel, text: &str) -> Vec<UiEffect> {
     if let Some(w) = m.wizard.as_mut() {
+        w.screen = m.screen;
         crate::first_run::paste(w, text);
         crate::first_run::refresh_suggest(w, m.dirs.probe(), &m.home);
         return Vec::new();
@@ -637,11 +686,15 @@ pub fn paste(m: &mut UiModel, text: &str) -> Vec<UiEffect> {
     }
     match &mut m.dialog {
         Some(Dialog::Form(f)) => {
+            f.screen = m.screen;
             f.paste(text, &m.org);
             f.probe_dir(&m.org, m.dirs.probe(), &m.home);
             f.refresh_suggest(m.dirs.probe(), &m.home);
         }
-        Some(Dialog::GiveWork(g)) => g.paste(text),
+        Some(Dialog::GiveWork(g)) => {
+            g.screen = m.screen;
+            g.paste(text);
+        }
         None if m.focus.pane == Pane::Chat => {
             m.chat_input.insert_str(text);
             crate::chat::refresh_suggest(m);
@@ -695,6 +748,7 @@ fn confirm_action(m: &mut UiModel, mut c: Box<Confirm>, a: Action) -> Vec<UiEffe
 /// A key in a form: a save sends the edit and leaves the form waiting for the engine.
 fn form_action(m: &mut UiModel, mut f: Box<Form>, a: Action) -> Vec<UiEffect> {
     f.sync_duo_state(m.view(&m.org.duo.name).status.state);
+    f.screen = m.screen;
     let out = f.handle(a, &m.org);
     match out {
         FormOutcome::Continue => {
@@ -958,6 +1012,7 @@ fn confirm(title: &str, lines: Vec<String>, yes: &str, on_yes: Command) -> Dialo
 }
 
 mod agent;
+mod control_forms;
 mod drag;
 pub(crate) mod give_work;
 mod keymap;

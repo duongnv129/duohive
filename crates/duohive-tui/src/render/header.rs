@@ -8,27 +8,25 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
-use super::form::{CHOOSER_HINT, HINT};
+use super::form::{CHOOSER_HINT, HINT, PROMPT_HINT};
 use super::{RenderCtx, fg, put};
 use crate::focus::Pane;
 use crate::format::{truncate_end, width, wrap_capped};
-use crate::forms::{FieldKind, SettingsRow, SettingsState};
+use crate::forms::{SettingsRow, SettingsState};
 use crate::keymap::{ActionId, Keymap};
 use crate::model::{DUO_LINE_MS, Dialog, SPACE_RETRY, UiModel};
+use crate::text_editor::DISCARD_QUESTION;
 use crate::theme::Palette;
 
 /// Continuation lines of a banner start under its text, past ` ✕ `.
 const BANNER_INDENT: &str = "   ";
 const MAX_BANNER_LINES: usize = 3;
 
-/// Added to a form's keys while a prompt field has focus.
-const NEWLINE_KEY: &str = " · alt+enter new line";
 const AGENT_KEYS: &str = " enter type · z zoom · PgUp/PgDn scroll · space give work";
 /// A stopped or errored agent has no terminal to type in or scroll; `enter` brings it up.
 const AGENT_KEYS_STOPPED: &str = " enter start · z zoom · space give work";
 /// A team or role's summary: no agent keys apply there.
 const SUMMARY_KEYS: &str = " tab pane · esc back";
-const CHAT_KEYS: &str = " enter send · alt+enter new line · tab pane";
 const SETTINGS_KEYS: &str = " ↑↓ move · space change · esc back";
 const SETTINGS_STEP_KEYS: &str = " ↑↓ move · space change · ←→ step · esc back";
 /// While a Settings text box is open.
@@ -185,14 +183,9 @@ pub(super) fn draw_footer(
         }
         (Some(note), _) => format!(" {note}"),
         // A form is typing: its keys, never the tree's (`q` types there).
-        (None, Some(Dialog::Form(f))) => {
-            let prompt = f
-                .fields
-                .get(f.focus)
-                .is_some_and(|x| x.kind == FieldKind::Prompt);
-            let newline = if prompt { NEWLINE_KEY } else { "" };
-            format!(" {HINT}{newline}")
-        }
+        (None, Some(Dialog::Form(f))) if f.asking => format!(" {DISCARD_QUESTION}"),
+        (None, Some(Dialog::Form(f))) if f.on_prompt() => format!(" {PROMPT_HINT} · esc cancel"),
+        (None, Some(Dialog::Form(_))) => format!(" {HINT}"),
         (None, Some(Dialog::Chooser(_))) => format!(" {CHOOSER_HINT}"),
         // The picker draws its own hint.
         (None, Some(Dialog::Resume(_))) => String::new(),
@@ -201,7 +194,7 @@ pub(super) fn draw_footer(
         {
             String::new()
         }
-        (None, Some(Dialog::GiveWork(g))) => format!(" {}", g.hint()),
+        (None, Some(Dialog::GiveWork(g))) => format!(" {}", g.footer()),
         (None, Some(Dialog::Confirm(c))) => confirm_keys(&c.yes_label),
         (None, Some(Dialog::Card(d))) => card_dialog_keys(m, d),
         (None, Some(Dialog::Settings(s))) => settings_keys(s).to_owned(),
@@ -227,7 +220,7 @@ fn pane_keys(m: &UiModel, compact: bool) -> Option<String> {
         Pane::NeedsYou => needs_you_keys(&m.keymap),
         Pane::Agent if m.typing() => return None,
         Pane::Agent => agent_keys(m),
-        Pane::Chat => CHAT_KEYS.to_owned(),
+        Pane::Chat => format!(" enter send · {} new line · tab pane", m.new_line_label()),
     })
 }
 

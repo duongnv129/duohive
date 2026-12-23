@@ -13,7 +13,7 @@ mod give_work;
 mod line_edit;
 mod move_to;
 mod org;
-mod prompt_keys;
+mod prompt;
 mod resume_picker;
 mod role;
 mod settings;
@@ -30,12 +30,12 @@ use duohive_core::names::{AgentName, NameError, NodeName};
 use duohive_core::org::{Fields, Org, RoleKey};
 use duohive_core::status::AgentState;
 use duohive_core::validate::{DirProbe, DirStatus};
+use ratatui::layout::Rect;
 
 pub use chooser::{Chooser, ChooserItem, NewKind};
 pub use dropdown::{DropRow, Dropdown, EFFORT_NEEDS_MODEL, Models, VISIBLE_ROWS};
-pub use field::{
-    COLOUR_NAMES_PER_ROW, COLOUR_ROWS, Field, FieldId, FieldKind, Look, PROMPT_MAX_ROWS,
-};
+pub(crate) use field::clean_prompt;
+pub use field::{COLOUR_NAMES_PER_ROW, COLOUR_ROWS, Field, FieldId, FieldKind, Look};
 pub use give_work::{GiveFocus, GiveOutcome, GiveWork, Variant};
 pub use line_edit::LineEdit;
 pub use move_to::{InheritedChange, MoveOption, MoveTo, node_name, valid_targets};
@@ -198,6 +198,10 @@ pub struct Form {
     pub width: u16,
     /// Why it is open.
     pub purpose: FormPurpose,
+    /// Asking whether to drop a changed prompt; only the answer does anything then.
+    pub asking: bool,
+    /// The screen it is drawn on, which sizes the prompt's box; set before each event.
+    pub screen: Rect,
     pub(crate) target: Target,
     /// The directory the form inherits, when it has a Directory field.
     pub(crate) inherited_dir: Option<String>,
@@ -224,6 +228,8 @@ impl Form {
             save_label: save_label.to_owned(),
             width,
             purpose: FormPurpose::Edit,
+            asking: false,
+            screen: Rect::default(),
             target,
             inherited_dir: None,
             probed: None,
@@ -258,7 +264,7 @@ impl Form {
                 FieldId::Model => f.edit = text(&own.model),
                 FieldId::Effort => f.edit = text(&own.effort),
                 FieldId::Flags => f.edit = text(&own.flags),
-                FieldId::Prompt => f.edit = text(&own.prompt),
+                FieldId::Prompt => f.set_prompt(own.prompt.as_deref().unwrap_or_default()),
                 FieldId::Worktrees => {
                     f.selected = match own.worktree {
                         None => 0,
@@ -315,17 +321,20 @@ impl Form {
 
     /// Applies a key. Tab order skips read-only fields and ends on Save, then Cancel.
     pub fn handle(&mut self, a: Action, org: &Org) -> FormOutcome {
+        if self.asking {
+            return self.answer(a);
+        }
+        if let Some(out) = self.prompt_key(a, org) {
+            return out;
+        }
         if let Some(out) = self.dropdown_key(a, org) {
             return out;
         }
         if let Some(out) = self.dir_key(a, org) {
             return out;
         }
-        if let Some(out) = self.prompt_key(a) {
-            return out;
-        }
         match a {
-            Action::Esc => return FormOutcome::Cancel,
+            Action::Esc => return self.leave(),
             Action::Save => return self.save(org),
             Action::Tab | Action::Down => self.step(true),
             Action::BackTab | Action::Up => self.step(false),
@@ -338,7 +347,7 @@ impl Form {
                 };
             }
             Action::DialogEnter if self.on_save() => return self.save(org),
-            Action::DialogEnter if self.on_cancel() => return FormOutcome::Cancel,
+            Action::DialogEnter if self.on_cancel() => return self.leave(),
             Action::DialogEnter => self.step(true),
             _ => {
                 let changed = self.fields.get_mut(self.focus).is_some_and(|f| f.apply(a));
@@ -436,6 +445,9 @@ impl Form {
 
     /// Pastes into the focused field.
     pub fn paste(&mut self, text: &str, org: &Org) {
+        if self.asking || self.prompt_paste(text, org) {
+            return;
+        }
         let changed = self
             .fields
             .get_mut(self.focus)
@@ -561,7 +573,7 @@ impl Form {
                     _ => None,
                 }),
             prompt: self.field(FieldId::Prompt).and_then(|f| {
-                let t = f.edit.text();
+                let t = f.content();
                 (!t.trim().is_empty()).then(|| t.to_owned())
             }),
         }

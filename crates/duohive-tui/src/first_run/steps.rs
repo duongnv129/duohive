@@ -15,6 +15,9 @@ use crate::forms::LineEdit;
 use crate::input::Action;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
+/// Agent Squad's Role prompt, by control index.
+pub(crate) const ROLE_PROMPT: usize = 4;
+
 /// What a key did.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -207,9 +210,13 @@ pub fn refresh_suggest(w: &mut FirstRun, dirs: &dyn DirProbe, home: &Path) {
 }
 
 fn form_key_plain(w: &mut FirstRun, a: Action, dirs: &dyn DirProbe, home: &Path) -> Outcome {
+    if w.role_prompt_key(a) {
+        return Outcome::Continue;
+    }
     let controls = w.controls();
     match a {
         Action::Esc => return back(w),
+        Action::Save => return create(w, dirs, home),
         Action::Tab => step_focus(w, true),
         Action::BackTab => step_focus(w, false),
         Action::Up => step_focus(w, false),
@@ -335,7 +342,6 @@ fn edit_control(w: &mut FirstRun, a: Action) {
             0 => edit(&mut w.squad.size, a),
             1 => edit(&mut w.squad.directory, a),
             2 => cycle_on_arrows(w, a),
-            4 => edit(&mut w.squad.prompt, a),
             _ => {}
         },
         TemplateChoice::ProductTeam => match w.focus {
@@ -575,7 +581,9 @@ pub fn build_input(w: &FirstRun) -> Option<TemplateInput> {
                 directory: trimmed(&w.squad.directory)?.to_owned(),
                 cli: w.squad.cli,
                 worktrees: w.squad.worktrees,
-                prompt: trimmed(&w.squad.prompt).map(ToOwned::to_owned),
+                prompt: Some(w.squad.prompt.text().trim())
+                    .filter(|t| !t.is_empty())
+                    .map(ToOwned::to_owned),
             }))
         }
         TemplateChoice::ProductTeam => Some(TemplateInput::ProductTeam(ProductInput {
@@ -605,8 +613,11 @@ pub fn build_input(w: &FirstRun) -> Option<TemplateInput> {
     }
 }
 
-/// Pastes `text` into the focused text field.
+/// Pastes `text` into the focused text field; only the Role prompt keeps its line breaks.
 pub fn paste(w: &mut FirstRun, text: &str) {
+    if w.role_prompt_paste(text) {
+        return;
+    }
     let one_line: String = text
         .chars()
         .map(|c| if c == '\n' || c == '\t' { ' ' } else { c })
@@ -616,7 +627,6 @@ pub fn paste(w: &mut FirstRun, text: &str) {
         TemplateChoice::AgentSquad => match w.focus {
             0 => w.squad.size.insert_str(&one_line),
             1 => w.squad.directory.insert_str(&one_line),
-            4 => w.squad.prompt.insert_str(&one_line),
             _ => {}
         },
         TemplateChoice::ProductTeam => match w.focus {

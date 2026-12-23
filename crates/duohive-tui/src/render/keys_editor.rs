@@ -41,6 +41,24 @@ fn record_row(r: Rect, y: u16, i: usize, cursor: usize) {
     super::hits::record(area, super::hits::row_keys(delta));
 }
 
+/// The lines above the footer: the ignored settings entries and, with New line selected,
+/// why its key does nothing on this terminal and what does (UI §4.10).
+fn notes(st: &KeysState, m: &UiModel) -> Vec<String> {
+    let mut notes = m.keys_notices.clone();
+    let on_new_line = ActionId::ALL.get(st.cursor) == Some(&ActionId::NewLine);
+    if on_new_line
+        && !m.keys_reported
+        && let Some(sent) = m.keymap.new_line_sent_as()
+    {
+        let key = m.keymap.key(ActionId::NewLine).label();
+        let works = m.new_line_label();
+        notes.push(format!(
+            "this terminal sends {key} as {sent} · {works} works"
+        ));
+    }
+    notes
+}
+
 /// Draws the editor centred over `area`.
 pub(super) fn draw(buf: &mut Buffer, area: Rect, st: &KeysState, m: &UiModel, p: &Palette) {
     let w = WIDTH.min(area.width.saturating_sub(MARGIN));
@@ -80,7 +98,8 @@ pub(super) fn draw(buf: &mut Buffer, area: Rect, st: &KeysState, m: &UiModel, p:
     );
 
     let footer_y = r.bottom() - 2;
-    let notice_rows = u16::try_from(m.keys_notices.len()).unwrap_or(u16::MAX);
+    let notes = notes(st, m);
+    let notice_rows = u16::try_from(notes.len()).unwrap_or(u16::MAX);
     let list_top = r.y + 3;
     let list_bottom = footer_y.saturating_sub(notice_rows);
     let visible = usize::from(list_bottom.saturating_sub(list_top));
@@ -139,7 +158,7 @@ pub(super) fn draw(buf: &mut Buffer, area: Rect, st: &KeysState, m: &UiModel, p:
     }
 
     let notes_top = list_bottom;
-    for (i, note) in m.keys_notices.iter().enumerate() {
+    for (i, note) in notes.iter().enumerate() {
         let y = notes_top + u16::try_from(i).unwrap_or(0);
         if y >= footer_y {
             break;

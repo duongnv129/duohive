@@ -21,16 +21,16 @@ expression: "lines.join(\"\\n\")"
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
-┃                                  ┌─ Give work · role Generalist (1 of 3 free) ────────────────────────────────────────────┐                                  │
-┃                                  │ Task     [ Fix the flaky date test in billing/time_test.go__________________________ ] │                                  │
-┃                                  │ Goes to  ▌squad-2 (finished 3m)                        ↑↓ pick another                 │                                  │
-┃                                  │ Run      in ~/code/my-app, as the next turn of squad-2's session                       │                                  │
-┃                                  │                                             enter give · alt+enter new line · esc      │                                  │
-┃                                  └────────────────────────────────────────────────────────────────────────────────────────┘                                  │
-┃                                                ┃│                                                                                                            │
-┃                                                ┃│                                                                                                            │
+┃                                       ┌─ Give work · role Generalist (1 of 3 free) ──────────────────────────────────┐                                       │
+┃                                       │  ┌─ Task ─────────────────────────────────────────────────────────────────┐  │                                       │
+┃                                       │  │ Fix the flaky date test in billing/time_test.go                        │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  │                                                                        │  │                                       │
+┃                                       │  └────────────────────────────────────────────────────────────────────────┘  │                                       │
+┃                                       │  Goes to ▌squad-2 (finished 3m)                            ↑↓ pick another   │                                       │
+┃                                       │  Run      in ~/code/my-app, as the next turn of squad-2's session            │                                       │
+┃                                       │  tab next field · ctrl+s give                     [ Give work ]  [ Cancel ]  │                                       │
+┃                                       └──────────────────────────────────────────────────────────────────────────────┘                                       │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
@@ -49,4 +49,4 @@ expression: "lines.join(\"\\n\")"
 │                                                                                                                                                              │
 │ ❯                                                                                                                                                            │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
- enter give · alt+enter new line · esc
+ tab next field · ctrl+s give · esc cancel

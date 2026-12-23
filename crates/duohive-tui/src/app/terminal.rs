@@ -13,11 +13,13 @@ use std::time::Duration;
 use crossterm::cursor::{Hide, Show};
 use crossterm::event::{
     self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
-    Event as TermEvent, KeyEventKind, MouseEventKind,
+    Event as TermEvent, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, KeyboardEnhancementFlags,
+    MouseEventKind, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags,
 };
 use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
+    supports_keyboard_enhancement,
 };
 use duohive_core::command::Command;
 use duohive_core::event::Event;
@@ -35,6 +37,10 @@ const INPUT_QUEUE: usize = 64;
 const DRAIN_WAIT: Duration = Duration::from_millis(50);
 /// The most events dropped in one drain, so a stuck terminal can't hold it forever.
 const DRAIN_MAX: usize = 1_000;
+
+/// The terminal holds a keyboard mode DuoHive pushed. Popping is not idempotent as the other
+/// modes are: a second pop would take the mode of the program that started DuoHive.
+static KEYS_PUSHED: AtomicBool = AtomicBool::new(false);
 
 /// Requests to the reader thread.
 enum Gate {
@@ -68,7 +74,7 @@ pub async fn run_app(
     };
     // Pasted text arrives whole, so a newline in it never reads as enter (forms); the
     // wheel and clicks arrive as mouse events (P2-D25).
-    let _ = input_modes_on(&mut stdout());
+    let _ = input_modes_on(&mut stdout(), &KEYS_PUSHED);
     restore_paste_on_panic(Arc::clone(&cfg.halted));
     let (input_tx, input_rx) = mpsc::channel(INPUT_QUEUE);
     let (gate_tx, gate_rx) = std_mpsc::channel();
@@ -114,7 +120,7 @@ pub async fn run_app(
 /// for a caller that stopped [`run_app`] without letting it finish. Harmless when already
 /// restored.
 pub fn restore_terminal() {
-    let _ = input_modes_off(&mut stdout());
+    let _ = input_modes_off(&mut stdout(), &KEYS_PUSHED);
     let _ = ratatui::try_restore();
 }
 
@@ -165,10 +171,15 @@ fn restore_paste_on_panic(halted: Arc<AtomicBool>) {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         halted.store(true, Ordering::SeqCst);
-        let _ = input_modes_off(&mut stdout());
+        let _ = input_modes_off(&mut stdout(), &KEYS_PUSHED);
         previous(info);
     }));
 }
+
+/// Keys held with these are the terminal's or the system's (`cmd+k`), never typed text.
+const SYSTEM_MODS: KeyModifiers = KeyModifiers::SUPER
+    .union(KeyModifiers::HYPER)
+    .union(KeyModifiers::META);
 
 /// Forwards key presses and resizes until stopped, the app is gone or the terminal fails.
 fn read_input(
@@ -176,6 +187,15 @@ fn read_input(
     gate: &std_mpsc::Receiver<Gate>,
     parked: &std_mpsc::Sender<()>,
 ) {
+    // Asked here because only this thread reads events, so the answer can't be taken by
+    // another reader; the first frame doesn't wait for it. No answer means no.
+    let reported = supports_keyboard_enhancement().unwrap_or(false);
+    if tx
+        .blocking_send(InputEvent::KeysReported(reported))
+        .is_err()
+    {
+        return;
+    }
     loop {
         match gate.try_recv() {
             Ok(Gate::Pause) => {
@@ -210,7 +230,10 @@ fn read_input(
 /// moving pointer can't fill the input queue (crossterm reports every motion).
 fn to_input(ev: TermEvent) -> Option<InputEvent> {
     match ev {
-        TermEvent::Key(k) if k.kind != KeyEventKind::Release => Some(InputEvent::Key(k)),
+        TermEvent::Key(k) if k.modifiers.intersects(SYSTEM_MODS) => None,
+        TermEvent::Key(k) if k.kind != KeyEventKind::Release => {
+            Some(InputEvent::Key(shift_as_modifier(k)))
+        }
         TermEvent::Resize(w, h) => Some(InputEvent::Resize(w, h)),
         TermEvent::Paste(text) => Some(InputEvent::Paste(text)),
         TermEvent::Mouse(m) => match m.kind {
@@ -223,9 +246,34 @@ fn to_input(ev: TermEvent) -> Option<InputEvent> {
     }
 }
 
-/// Turns on bracketed paste and mouse reporting.
-fn input_modes_on(w: &mut impl Write) -> io::Result<()> {
-    execute!(w, EnableBracketedPaste, EnableMouseCapture)
+/// A terminal that reports the shifted character sends `ctrl+shift+n` as `ctrl` and `N`; the
+/// key map reads it as `ctrl`, `shift` and `n`.
+fn shift_as_modifier(mut k: KeyEvent) -> KeyEvent {
+    if let KeyCode::Char(c) = k.code
+        && c.is_ascii_uppercase()
+        && k.modifiers.contains(KeyModifiers::CONTROL)
+    {
+        k.code = KeyCode::Char(c.to_ascii_lowercase());
+        k.modifiers.insert(KeyModifiers::SHIFT);
+    }
+    k
+}
+
+/// Turns on bracketed paste, mouse reporting and, where the terminal can, telling
+/// `shift+enter` from `enter` and naming shifted characters (others ignore it). The terminal
+/// keeps the last one per screen, so this runs on the alternate screen and
+/// [`input_modes_off`] before leaving it.
+fn input_modes_on(w: &mut impl Write, pushed: &AtomicBool) -> io::Result<()> {
+    pushed.store(true, Ordering::SeqCst);
+    execute!(
+        w,
+        EnableBracketedPaste,
+        EnableMouseCapture,
+        PushKeyboardEnhancementFlags(
+            KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES
+                | KeyboardEnhancementFlags::REPORT_ALTERNATE_KEYS
+        )
+    )
 }
 
 /// Turns paste and the mouse off, drops the input the terminal already sent (mouse
@@ -236,7 +284,7 @@ fn release_input(
     drain: impl FnOnce(),
     raw_off: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
-    input_modes_off(w)?;
+    input_modes_off(w, &KEYS_PUSHED)?;
     drain();
     raw_off()
 }
@@ -251,8 +299,11 @@ fn drain_input() {
     }
 }
 
-/// Turns off bracketed paste and mouse reporting.
-fn input_modes_off(w: &mut impl Write) -> io::Result<()> {
+/// Turns off what [`input_modes_on`] turned on; harmless when it is already off.
+fn input_modes_off(w: &mut impl Write, pushed: &AtomicBool) -> io::Result<()> {
+    if pushed.swap(false, Ordering::SeqCst) {
+        execute!(w, PopKeyboardEnhancementFlags)?;
+    }
     execute!(w, DisableBracketedPaste, DisableMouseCapture)
 }
 
@@ -368,14 +419,14 @@ fn suspend() -> io::Result<()> {
 
 fn resume() -> io::Result<()> {
     execute!(stdout(), EnterAlternateScreen)?;
-    input_modes_on(&mut stdout())?;
+    input_modes_on(&mut stdout(), &KEYS_PUSHED)?;
     execute!(stdout(), Hide)?;
     enable_raw_mode()
 }
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    use crossterm::event::{MouseButton, MouseEvent};
 
     use super::*;
 
@@ -409,6 +460,61 @@ mod tests {
             to_input(TermEvent::Mouse(down)),
             Some(InputEvent::Mouse(down))
         );
+    }
+
+    #[test]
+    fn input_modes_push_and_pop_the_keyboard_flags() {
+        let mut on = Vec::new();
+        input_modes_on(&mut on, &AtomicBool::new(false)).unwrap();
+        assert!(String::from_utf8(on).unwrap().contains("\x1b[>5u"));
+        let mut off = Vec::new();
+        input_modes_off(&mut off, &AtomicBool::new(true)).unwrap();
+        assert!(String::from_utf8(off).unwrap().contains("\x1b[<1u"));
+    }
+
+    #[test]
+    fn the_keyboard_flags_are_popped_once_for_each_push() {
+        let pushed = AtomicBool::new(false);
+        let off = || {
+            let mut out = Vec::new();
+            input_modes_off(&mut out, &pushed).unwrap();
+            String::from_utf8(out).unwrap()
+        };
+        assert!(!off().contains("\x1b[<1u"), "nothing pushed yet");
+        // Twice: at start-up, then again after `$EDITOR`.
+        for _ in 0..2 {
+            input_modes_on(&mut Vec::new(), &pushed).unwrap();
+            assert!(off().contains("\x1b[<1u"));
+            // The panic hook, then `restore_terminal`.
+            let again = off();
+            assert!(!again.contains("\x1b[<1u"), "{again:?}");
+            assert!(again.contains("\x1b[?2004l"), "{again:?}");
+        }
+    }
+
+    #[test]
+    fn ctrl_with_a_capital_is_ctrl_shift_and_the_letter() {
+        let key = |c, mods| TermEvent::Key(KeyEvent::new(KeyCode::Char(c), mods));
+        // `KeyEvent`'s own equality ignores the difference, so compare the fields.
+        let Some(InputEvent::Key(k)) = to_input(key('N', KeyModifiers::CONTROL)) else {
+            panic!("no key");
+        };
+        assert_eq!(k.code, KeyCode::Char('n'));
+        assert_eq!(k.modifiers, KeyModifiers::CONTROL | KeyModifiers::SHIFT);
+        // Without ctrl, the character stays as the terminal typed it.
+        let alt = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::ALT);
+        assert_eq!(to_input(TermEvent::Key(alt)), Some(InputEvent::Key(alt)));
+    }
+
+    #[test]
+    fn keys_held_with_the_command_key_are_dropped() {
+        let key = |mods| TermEvent::Key(KeyEvent::new(KeyCode::Char('k'), mods));
+        assert_eq!(to_input(key(KeyModifiers::SUPER)), None);
+        assert_eq!(
+            to_input(key(KeyModifiers::SUPER | KeyModifiers::SHIFT)),
+            None
+        );
+        assert!(to_input(key(KeyModifiers::CONTROL)).is_some());
     }
 
     #[test]
@@ -451,14 +557,14 @@ mod tests {
     #[test]
     fn mouse_capture_off_on_exit_restore_panic_and_editor_and_back_on_after_editor() {
         let mut on = Vec::new();
-        input_modes_on(&mut on).unwrap();
+        input_modes_on(&mut on, &AtomicBool::new(false)).unwrap();
         let on = String::from_utf8(on).unwrap();
         assert!(
             on.contains("\x1b[?2004h") && on.contains("\x1b[?1000h"),
             "{on:?}"
         );
         let mut off = Vec::new();
-        input_modes_off(&mut off).unwrap();
+        input_modes_off(&mut off, &AtomicBool::new(true)).unwrap();
         let off = String::from_utf8(off).unwrap();
         assert!(
             off.contains("\x1b[?2004l") && off.contains("\x1b[?1000l"),

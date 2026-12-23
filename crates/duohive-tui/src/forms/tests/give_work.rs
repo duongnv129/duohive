@@ -11,6 +11,8 @@ use duohive_core::event::{Event, RoleOutcome};
 use duohive_core::tool::Given;
 use duohive_core::worktree::{RunIn, TaskId};
 
+mod task_editor;
+
 fn key(m: &mut UiModel, k: KeyEvent) -> Vec<UiEffect> {
     match map_key(m, k) {
         Some(a) => update(m, a),
@@ -20,6 +22,11 @@ fn key(m: &mut UiModel, k: KeyEvent) -> Vec<UiEffect> {
 
 fn plain(c: KeyCode) -> KeyEvent {
     KeyEvent::new(c, KeyModifiers::NONE)
+}
+
+/// `ctrl+s`, which gives the work.
+fn save(m: &mut UiModel) -> Vec<UiEffect> {
+    key(m, KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL))
 }
 
 fn space(m: &mut UiModel) -> Vec<UiEffect> {
@@ -134,18 +141,19 @@ fn space_in_needs_you_does_nothing() {
 }
 
 #[test]
-fn enter_disabled_when_empty() {
+fn giving_is_disabled_when_empty() {
     let mut m = stopped_model();
     space(&mut m);
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)), []);
+    assert_eq!(save(&mut m), []);
     assert!(m.dialog.is_some());
     type_text(&mut m, "  ");
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)), []);
+    assert_eq!(save(&mut m), []);
     assert!(m.dialog.is_some());
-    // Global letters type into the box; esc closes, never quits.
+    // Global letters type into the box; esc then `y` closes, never quits.
     type_text(&mut m, "qsz");
     assert_eq!(dialog(&m).task.text(), "  qsz");
     assert_eq!(key(&mut m, plain(KeyCode::Esc)), []);
+    assert_eq!(key(&mut m, plain(KeyCode::Char('y'))), []);
     assert_eq!(m.dialog, None);
 }
 
@@ -157,10 +165,7 @@ fn alt_enter_adds_line() {
     key(&mut m, KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT));
     type_text(&mut m, "b");
     assert_eq!(dialog(&m).task.text(), "a\nb");
-    assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
-        given("a\nb", RunIn::Directory)
-    );
+    assert_eq!(save(&mut m), given("a\nb", RunIn::Directory));
     assert_eq!(m.dialog, None);
 }
 
@@ -171,10 +176,7 @@ fn run_preset_from_agent_default() {
     assert_eq!(dialog(&m).run, RunIn::NewWorktree);
     assert!(screen_text(&m).contains("agent default: worktree"));
     type_text(&mut m, "go");
-    assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
-        given("go", RunIn::NewWorktree)
-    );
+    assert_eq!(save(&mut m), given("go", RunIn::NewWorktree));
     let mut m = with_worktree_default(stopped_model(), false);
     space(&mut m);
     assert_eq!(dialog(&m).run, RunIn::Directory);
@@ -222,7 +224,7 @@ fn errored_title_shows_errored() {
         text.contains("Give work · billing-api · ✕ errored"),
         "{text}"
     );
-    assert!(text.contains("Starts a fresh session."), "{text}");
+    assert!(text.contains("( ) new worktree"), "{text}");
 }
 
 #[test]
@@ -239,10 +241,7 @@ fn next_turn_variant_shows_where_it_runs() {
         "{text}"
     );
     type_text(&mut m, "more");
-    assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
-        given("more", RunIn::Directory)
-    );
+    assert_eq!(save(&mut m), given("more", RunIn::Directory));
     let mut m = model_in(AgentState::Idle);
     m.agents.get_mut(&n("billing-api")).unwrap().worktree = Some(TaskId("flaky-date".into()));
     space(&mut m);
@@ -263,10 +262,7 @@ fn busy_variant_follows_the_agent() {
         agent: n("billing-api"),
         status: status(AgentState::Idle, mins(0)),
     });
-    assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
-        given("x", RunIn::Directory)
-    );
+    assert_eq!(save(&mut m), given("x", RunIn::Directory));
 }
 
 #[test]
@@ -280,7 +276,7 @@ fn pending_variant_says_still_taking() {
     space(&mut m);
     type_text(&mut m, "x");
     assert!(screen_text(&m).contains("billing-api is still taking the last task"));
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)), []);
+    assert_eq!(save(&mut m), []);
     assert!(m.dialog.is_some());
 }
 
@@ -296,10 +292,10 @@ fn not_taken_reopens_prefilled() {
     assert_eq!(dialog(&m).task.text(), "Fix it\nthen run tests");
     assert_eq!(
         dialog(&m).note.as_deref(),
-        Some("billing-api didn't take the task · enter to try again")
+        Some("billing-api didn't take the task · ctrl+s to try again")
     );
     assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
+        save(&mut m),
         given("Fix it\nthen run tests", RunIn::Directory)
     );
     // Duo's goes to the chat, not a dialog.
@@ -370,7 +366,7 @@ fn give_work_snapshots() {
 fn send(m: &mut UiModel, task: &str) {
     space(m);
     type_text(m, task);
-    assert_eq!(key(m, plain(KeyCode::Enter)).len(), 1);
+    assert_eq!(save(m).len(), 1);
     assert_eq!(m.dialog, None);
 }
 
@@ -451,7 +447,7 @@ fn deferred_reopen_keeps_the_run_choice() {
     key(&mut m, plain(KeyCode::Tab));
     space(&mut m);
     assert_eq!(dialog(&m).run, RunIn::NewWorktree);
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)).len(), 1);
+    assert_eq!(save(&mut m).len(), 1);
     m.dialog = Some(Dialog::Chooser(Chooser::for_selection(&m.org, &m.selected)));
     m.apply(Event::CommandRejected {
         reason: "busy".into(),
@@ -590,18 +586,20 @@ fn role_pick_cycles_free_agents() {
         text.contains("Give work · role Generalist (2 of 3 free)"),
         "{text}"
     );
-    assert!(text.contains("Goes to   squad-3 (finished 10m)"), "{text}");
-    assert!(text.contains("↑↓ pick another"), "{text}");
+    assert!(text.contains("Goes to  squad-3 (finished 10m)"), "{text}");
+    assert!(text.contains("tab to pick another"), "{text}");
+    key(&mut m, plain(KeyCode::Tab));
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(picked(&m), n("squad-2"));
-    assert!(screen_text(&m).contains("Goes to   squad-2 (idle 5m)"));
+    assert!(screen_text(&m).contains("Goes to ▌squad-2 (idle 5m)"));
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(picked(&m), n("squad-3"));
     key(&mut m, plain(KeyCode::Up));
     assert_eq!(picked(&m), n("squad-2"));
+    key(&mut m, plain(KeyCode::BackTab));
     type_text(&mut m, "Fix it");
     assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
+        save(&mut m),
         assigned(generalist(), "Fix it", Some("squad-2"), None)
     );
     // The dialog waits for the engine's answer.
@@ -637,7 +635,9 @@ fn role_run_row_follows_pick() {
         "{text}"
     );
     assert!(!text.contains("new worktree"), "{text}");
-    // A stopped pick: the radios, preset from its own default.
+    // A stopped pick in Goes to: the radios, preset from its own default.
+    key(&mut m, plain(KeyCode::Tab));
+    assert_eq!(dialog(&m).focus, GiveFocus::Pick);
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(picked(&m), n("squad-2"));
     assert_eq!(dialog(&m).run, RunIn::NewWorktree);
@@ -645,17 +645,20 @@ fn role_run_row_follows_pick() {
     assert!(text.contains("(•) new worktree"), "{text}");
     assert!(text.contains("agent default: worktree"), "{text}");
     assert!(!text.contains("next turn"), "{text}");
-    // tab reaches Goes to, then Run; space picks the directory.
-    key(&mut m, plain(KeyCode::Tab));
-    assert_eq!(dialog(&m).focus, GiveFocus::Pick);
+    // tab reaches Run; space picks the directory.
     key(&mut m, plain(KeyCode::Tab));
     assert_eq!(dialog(&m).focus, GiveFocus::Run);
     space(&mut m);
     assert_eq!(dialog(&m).run, RunIn::Directory);
     // Back to the finished pick: Run is no longer a stop.
     key(&mut m, plain(KeyCode::Up));
+    assert_eq!(dialog(&m).focus, GiveFocus::Pick, "arrows leave Run");
+    assert_eq!(picked(&m), n("squad-2"));
+    key(&mut m, plain(KeyCode::Up));
     assert_eq!(picked(&m), n("squad-1"));
-    assert_ne!(dialog(&m).focus, GiveFocus::Run);
+    key(&mut m, plain(KeyCode::Tab));
+    assert_eq!(dialog(&m).focus, GiveFocus::Give);
+    key(&mut m, plain(KeyCode::BackTab));
     // And to the stopped one again: preset afresh.
     key(&mut m, plain(KeyCode::Down));
     assert_eq!(dialog(&m).run, RunIn::NewWorktree);
@@ -663,7 +666,7 @@ fn role_run_row_follows_pick() {
     assert_eq!(dialog(&m).focus, GiveFocus::Task);
     type_text(&mut m, "go");
     assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
+        save(&mut m),
         assigned(
             generalist(),
             "go",
@@ -687,7 +690,7 @@ fn no_free_proposes_clone_card() {
         "{text}"
     );
     assert!(
-        text.contains("Goes to  No free agent · enter proposes one"),
+        text.contains("Goes to  No free agent · ctrl+s proposes one"),
         "{text}"
     );
     assert!(
@@ -695,15 +698,13 @@ fn no_free_proposes_clone_card() {
         "{text}"
     );
     type_text(&mut m, "Add a key");
-    assert_eq!(dialog(&m).hint(), "enter propose one · esc");
-    assert!(screen_text(&m).contains("enter propose one · esc"));
-    assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
-        assigned(backend(), "Add a key", None, None)
-    );
-    // Sent once: a second enter waits for the answer.
+    let text = screen_text(&m);
+    assert!(text.contains("[ Propose one ]"), "{text}");
+    assert!(text.contains("ctrl+s propose one · esc cancel"), "{text}");
+    assert_eq!(save(&mut m), assigned(backend(), "Add a key", None, None));
+    // Sent once: a second try waits for the answer.
     assert!(m.dialog.is_some());
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)), []);
+    assert_eq!(save(&mut m), []);
     m.apply(Event::RoleAssigned {
         role: backend(),
         task: "Add a key".into(),
@@ -721,19 +722,19 @@ fn send_as_message_queues() {
     let mut m = model_in(AgentState::Working);
     space(&mut m);
     // Nothing to send yet.
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)), []);
+    assert_eq!(save(&mut m), []);
     type_text(&mut m, "Also cover");
     let text = screen_text(&m);
     for part in [
         "billing-api is working. Give work when it is at rest, or send this as a",
         "typed in when billing-api is at rest.",
-        "[ Give work ] (disabled)",
-        "[ Send as message instead ]",
+        "[ Send as message instead ]  [ Cancel ]",
+        "ctrl+s send as message · esc cancel",
     ] {
         assert!(text.contains(part), "{part}\n{text}");
     }
     key(&mut m, plain(KeyCode::Tab));
-    assert_eq!(dialog(&m).focus, GiveFocus::SendAsMessage);
+    assert_eq!(dialog(&m).focus, GiveFocus::Give);
     assert!(screen_text(&m).contains("▌[ Send as message instead ]"));
     assert_eq!(
         key(&mut m, plain(KeyCode::Enter)),
@@ -755,7 +756,7 @@ fn pick_not_free_keeps_dialog() {
     ]);
     space(&mut m);
     type_text(&mut m, "x");
-    assert_eq!(key(&mut m, plain(KeyCode::Enter)).len(), 1);
+    assert_eq!(save(&mut m).len(), 1);
     m.apply(Event::AssignRefused {
         role: generalist(),
         task: "x".into(),
@@ -769,7 +770,7 @@ fn pick_not_free_keeps_dialog() {
     assert!(screen_text(&m).contains("squad-2 isn't free any more"));
     // It can be sent again.
     assert_eq!(
-        key(&mut m, plain(KeyCode::Enter)),
+        save(&mut m),
         assigned(generalist(), "x", Some("squad-2"), None)
     );
     // Once closed, a refusal is a footer note.
@@ -814,6 +815,82 @@ fn role_dialog_follows_its_agents() {
     });
     assert!(matches!(dialog(&m).variant, Variant::RoleNoneFree { .. }));
     assert_eq!(dialog(&m).task.text(), "x");
+}
+
+#[test]
+fn give_work_follows_the_mock_ups() {
+    let mock = |title: &str| -> Vec<String> {
+        include_str!("../../../../../docs/ux/ui-spec.md")
+            .lines()
+            .skip_while(|l| !l.starts_with(&format!("┌─ Give work · {title}")))
+            .take_while(|l| !l.starts_with('└'))
+            .map(str::to_owned)
+            .collect()
+    };
+    let mut m = model();
+    for (name, state, age) in [
+        ("pay-qa", AgentState::Stopped, 1),
+        ("squad-1", AgentState::Working, 1),
+        ("squad-2", AgentState::Finished, 3),
+        ("squad-3", AgentState::Working, 5),
+        ("auth-service", AgentState::Working, 2),
+        ("billing-api", AgentState::Waiting, 4),
+    ] {
+        m.agents.insert(n(name), view(status(state, mins(age))));
+    }
+    m.org.teams[0].roles[1].agents[0].fields.directory = Some("~/code/pay-qa".into());
+    m.org.roles[0].agents[1].fields.directory = Some("~/code/my-app".into());
+    m.dirs = SharedDirs(Arc::new(FakeDirs::new(HashMap::from([(
+        PathBuf::from("/home/me/code/pay-qa"),
+        DirStatus::GitRepo,
+    )]))));
+    m.focus.pane = Pane::Org;
+    let in_worktree = |mut m: UiModel| {
+        m.agents.get_mut(&n("squad-2")).unwrap().worktree = Some(TaskId("flaky-date".into()));
+        m
+    };
+    let agent = |name: &str| NodeKey::Agent(n(name));
+    let cases = [
+        (
+            "pay-qa · ○ stopped",
+            m.clone(),
+            agent("pay-qa"),
+            "Add retry cases for PAY-88.\nAC: 3 tries, jitter, no double charge.",
+        ),
+        (
+            "squad-2 · ✓ finished",
+            in_worktree(m.clone()),
+            agent("squad-2"),
+            "Now make the date test run in UTC as well.",
+        ),
+        (
+            "auth-service · ● working",
+            m.clone(),
+            agent("auth-service"),
+            "Also cover the timeout path.",
+        ),
+        (
+            "role Generalist (1 of 3 free)",
+            m.clone(),
+            NodeKey::Role(generalist()),
+            "Fix the flaky date test in billing/time_test.go",
+        ),
+        (
+            "role Payments › Backend (0 of 2 free)",
+            m,
+            NodeKey::Role(backend()),
+            "Add an idempotency key to POST /payments.",
+        ),
+    ];
+    for (title, mut m, selected, task) in cases {
+        m.selected = selected;
+        space(&mut m);
+        paste(&mut m, task);
+        let got = box_rows(&m, 80);
+        let want = mock(title);
+        assert!(want.len() > 5, "{title}: no mock-up");
+        assert_eq!(got, want, "{title}");
+    }
 }
 
 #[test]

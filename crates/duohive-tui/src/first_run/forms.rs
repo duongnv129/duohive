@@ -4,6 +4,7 @@ use duohive_core::cli_kind::CliKind;
 use duohive_core::templates::STARTER_PROMPTS;
 
 use crate::forms::LineEdit;
+use crate::text_editor::TextEditor;
 
 /// Agent Squad's fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,7 +18,7 @@ pub struct SquadForm {
     /// New work runs in its own worktree (on by default).
     pub worktrees: bool,
     /// The Generalist role's prompt.
-    pub prompt: LineEdit,
+    pub prompt: TextEditor,
 }
 
 impl SquadForm {
@@ -28,7 +29,7 @@ impl SquadForm {
             directory: LineEdit::default(),
             cli,
             worktrees: true,
-            prompt: LineEdit::new(STARTER_PROMPTS[0].1),
+            prompt: TextEditor::new(STARTER_PROMPTS[0].1),
         }
     }
 }

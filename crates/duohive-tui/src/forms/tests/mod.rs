@@ -97,13 +97,19 @@ fn typed(f: &mut Form, org: &Org, s: &str) {
 /// Empties the focused field.
 fn clear(f: &mut Form, org: &Org) {
     press(f, org, Action::End);
-    while !f.fields[f.focus].edit.text().is_empty() {
+    while !f.fields[f.focus].content().is_empty() {
         press(f, org, Action::Backspace);
     }
 }
 
+/// Focuses the form's prompt, as if it had opened with `text`.
+fn set_prompt(f: &mut Form, text: &str) {
+    f.focus_field(FieldId::Prompt);
+    f.fields[f.focus].set_prompt(text);
+}
+
 fn text(f: &Form, id: FieldId) -> String {
-    f.field(id).unwrap().edit.text().to_owned()
+    f.field(id).unwrap().content().to_owned()
 }
 
 fn edit_billing(org: &Org, v: &AgentView) -> Form {

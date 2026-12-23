@@ -161,6 +161,7 @@ fn every_action_has_key() {
     let m = {
         let mut m = model_for(duohive_core::testkit::example_org());
         m.dialog = Some(Dialog::KeyMap(KeyMapState::default()));
+        m.keys_reported = true;
         m
     };
     let text = render_lines(&m, &ctx(), 120, 60).join("\n");

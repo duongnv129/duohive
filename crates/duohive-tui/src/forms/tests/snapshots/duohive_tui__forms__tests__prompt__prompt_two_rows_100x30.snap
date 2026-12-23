@@ -1,34 +1,34 @@
 ---
 source: crates/duohive-tui/src/forms/tests/prompt.rs
-expression: screen
+expression: text
 ---
  DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Backend                                    ┃│                                                │
-┃    ○ auth-service   1d                         ┃│                                                │
-┃▌   ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃   ▾ QA  │                                                                              │         │
-┃    ○ pay│  Name        [ billing-api_________ ]                                        │         │
-┃ ▾ Genera│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃  ○ squad│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃  ○ squad│  Model       [ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃    ○ aut│                                                                              │         │
+┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
+┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
+┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
+┃ ▾ Genera│  Model       [ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
 ┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
-┃         │  Worktrees   [ inherit: off ▾ ]                                              │         │
-┃         │                                                                              │         │
+┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
+┃  ○ squad│                                                                              │         │
 ┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
 ┃         │  ┊ Org       Ask before you delete anything.                                 │         │
 ┃         │  ┊ Payments  (none)                                                          │         │
 ┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
-┃         │ ▌[ Own: first line                                             ]             │         │
-┃         │  [      second line                                            ]             │         │
-┣━ Needs y│                                                                              │         │
-┗━━━━━━━━━│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │─────────┘
-┌─ ⬢ Duo ·└──────────────────────────────────────────────────────────────────────────────┘ c hide ─┐
-│                                                                                                  │
+┃         │ ▌┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
+┃         │  │ first line                                                             │  │         │
+┃         │  │ second line                                                            │  │         │
+┃         │  │                                                                        │  │         │
+┣━ Needs y│  └──────────────────────────────────────────────────────── line 2 of 2 ───┘  │         │
+┗━━━━━━━━━│                                                                              │─────────┘
+┌─ ⬢ Duo ·│  enter new line · tab next field · ctrl+s save   [ Save ]  [ Cancel ]        │ c hide ─┐
+│         └──────────────────────────────────────────────────────────────────────────────┘         │
 │                                                                                                  │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- tab next field · ctrl+s save · esc cancel · alt+enter new line
+ enter new line · tab next field · ctrl+s save · esc cancel

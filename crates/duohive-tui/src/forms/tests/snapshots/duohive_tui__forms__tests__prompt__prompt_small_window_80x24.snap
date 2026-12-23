@@ -1,0 +1,28 @@
+---
+source: crates/duohive-tui/src/forms/tests/prompt.rs
+expression: text
+---
+ D┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────┐  
+┏━│  Flags       [ ______________________________ ]                          │─┐
+┃ │  Worktrees   [ inherit: off ▾ ]                                          │ │
+┃ │                                                                          │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                        │ │
+┃ │  ┊ Org       Ask before you delete anything.                             │ │
+┃▌│  ┊ Payments  (none)                                                      │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │ ▌┌─ Own prompt ───────────────────────────────────────────────────────┐  │ │
+┃ │  │ row-21                                                             │  │ │
+┃ │  │ row-22                                                             │  │ │
+┃ │  │ row-23                                                             │  │ │
+┃ │  │ row-24                                                             │  │ │
+┃ │  │ row-25                                                             │  │ │
+┃ │  │ row-26                                                             │  │ │
+┃ │  │ row-27                                                             │  │ │
+┃ │  │ row-28                                                             │  │ │
+┣━│  │ row-29                                                             │  │ │
+┗━│  │ row-30                                                             │  │─┘
+┌─│  └────────────────────────────────────────────────── line 30 of 30 ───┘  │─┐
+│ │                                                                          │ │
+│ │  billing-api is running: changes apply on next start                     │ │
+└─│                                              [ Save ]  [ Cancel ]        │─┘
+ e└──────────────────────────────────────────────────────────────────────────┘
