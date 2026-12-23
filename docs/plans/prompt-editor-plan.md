@@ -1,14 +1,15 @@
 # Text editor for prompts and tasks — Implementation Plan
 
-**State:** Built
+**State:** In progress
 
 **History:** Plan, 2026-12-22. Designed with the author, who chose a full editor view for prompts over a growing field and over `$EDITOR`, text that follows the window's width up to 80 columns, one editor shared with Give work (where `enter` still gives the work), and `shift+enter` as a rebindable new-line key.
+Revised 2026-12-23 after the author tried it: the text is written inside the form instead of over it, and Give work looks and works the same (PE.10 to PE.13).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Prompts and Give work tasks are written in one shared text editor, and `shift+enter`, which the user can rebind, adds a line in every multi-line text.
 
-**Architecture:** `TextEditor` holds a text, its cursor and its scroll, and is told the rectangle it is drawn in on every call. `PromptEditor` wraps it for the full-height view over a form or the first-run wizard; the Give work dialog holds one directly. The new-line key is a binding like the others, and the terminal is asked to report `shift+enter` apart from `enter`.
+**Architecture:** `TextEditor` holds a text, its cursor and its scroll, and is told the rectangle it is drawn in on every call. A form, the Give work dialog and the first-run wizard each hold one and draw it in the same text box. The new-line key is a binding like the others, and the terminal is asked to report `shift+enter` apart from `enter`.
 
 **Tech Stack:** Rust 1.99.0, the pinned Ratatui and crossterm (0.29 has the kitty keyboard flags), insta. No new dependency.
 
@@ -37,6 +38,9 @@
 | PE-D7 | In Give work `enter` gives the work, and `↑↓` move in the task; they pick a role's agent only with "Goes to" focused. |
 | PE-D8 | A terminal that can't report `shift+enter` sends it as `enter`, which in Give work gives a half-written task. DuoHive can't detect that key press, so the hints name `alt+enter` until the terminal has said it supports the protocol. |
 | PE-D9 | The chat input gets the new-line key but stays the one-line view it is: `@` and `/` suggestions own its `↑↓` and `tab`. |
+| PE-D11 | The text is written in a box inside its form; there is no editor over the form, no preview and no Done. Supersedes PE-D1, PE-D2 and PE-D4, and the copy and constants of PE.4 to PE.6 and PE.8. |
+| PE-D12 | `enter` adds a line in a task too, and `ctrl+s` or the button gives the work. Supersedes PE-D7's `enter`; `↑↓` still pick an agent only in "Goes to". PE-D8 no longer matters in Give work. |
+| PE-D13 | Text you wrote is lost only after a yes: `esc` and `Cancel` ask in a form whose prompt changed and in Give work with a task. In first-run setup `esc` goes back a step and keeps the text, so it does not ask. |
 | PE-D10 | Typed to an agent, the new-line key is sent as `C-j`. Checked 2026-12-22 through tmux, without submitting: Claude Code 2.1.355 and OpenCode 2.2.5 both add a line for `C-j` and for `M-Enter`. `C-j` is chosen since it has no `Escape` byte, which could close a CLI's dialog. DuoHive has no input box of its own over the agent's. |
 
 ## Order of work
@@ -45,6 +49,7 @@
 2. **Checkpoint:** stop there for the author to try it (PE.2 step 6). PE.3 starts after their answer.
 3. **PE.3 to PE.8** build the shared editor and move the prompts, Give work and first-run setup to it.
 4. **PE.9** records it and lists the full hand check.
+5. **PE.10 to PE.13** move the text into the forms (PE-D11, PE-D12).
 
 Execution: native, in one session with superpowers:executing-plans and one review of the whole branch at the end, with local commits only.
 
@@ -634,3 +639,72 @@ Expected: PASS.
 - [ ] **Step 1: Docs.** Under `[Unreleased]`: *Added*, `shift+enter` adds a line in the prompt editor, Give work, the chat and an agent's own input box, rebindable as `new_line`, with `alt+enter` still working everywhere; *Changed*, prompts open in a full-height editor, the Give work box grows with the task, and `↑↓` in it move between lines, so a role's agent is picked from "Goes to". In the traceability table, a row for the PRD's text-editor line with tasks PE.1 to PE.8, and the arrow-key clause removed from the DSP row. Set `State` and the status row to **Built**.
 - [ ] **Step 2: Gate.** Run `make check` and `scripts/check-docs.sh`. Expected: both pass. Commit `docs: record the text editor as built`.
 - [ ] **Step 3: Hand check by the author (not an agent),** in iTerm2 at 80×24 and 160×48: write a 30-line prompt, resize while editing, paste a page of text, move by word, scroll with the touchpad, cancel once and save once, then read the prompt in `org.toml`; give a five-line task with `shift+enter`; rebind New line and use it; type a two-line message with `shift+enter` to a running Claude Code and OpenCode agent, and to Duo; open `org.toml` with `o` and come back, then `shift+enter` again; in macOS Terminal, check that the hints say `alt+enter`.
+
+### Task PE.10: The prompt box inside the form
+
+**Files:**
+- Create: `render/text_box.rs`, `render/form_layout.rs` (`Row`, `rows` and `groups` move there from `render/form.rs`), `forms/prompt.rs`, `render/form_prompt_tests.rs` (all under `crates/duohive-tui/src/`)
+- Modify: `text_editor.rs`, `forms/{mod,field,agent,role,org}.rs`, `render/{form,header,mod}.rs`, `input.rs`, `input/mouse.rs`
+- Delete: `forms/prompt_editor.rs`, `render/prompt_editor.rs` and their tests and snapshots (PE.12 removes the last use)
+- Test: `forms/tests/prompt.rs`
+
+**Interfaces:**
+- Produces:
+  - `render::text_box::{MIN_ROWS = 3, FOCUSED_ROWS = 10, TextBox, text_area(frame: Rect) -> Rect, draw(..) -> Option<Position>}`
+  - `TextEditor::{at_rest(area) -> Shown, click_at_rest(at, area), on_first_row(cells) -> bool, on_last_row(cells) -> bool}`
+  - `Field.editor: TextEditor` and `Field.opened: String` (a prompt's text now and when the form opened); `Form.asking: bool`
+  - `render::prompt_area(screen: Rect, f: &Form) -> Option<Rect>`
+
+- [ ] **Step 1: Write the failing tests**
+
+- `typing_goes_straight_into_the_prompt`: typing, `enter`, the new-line key and a paste change the focused prompt, and `ctrl+s` saves it, line breaks included.
+- `arrows_leave_the_prompt_at_its_ends`: `↑` on the first row focuses Worktrees and `↓` on the last Save; inside the text they move the cursor.
+- `esc_asks_before_a_changed_prompt_is_dropped`, from any field and from Cancel; an unchanged one closes at once; only `y`, `n` and `esc` answer.
+- `the_box_grows_then_scrolls`, and `a_small_window_keeps_ten_rows_and_the_buttons` at 80×24 with three stacked prompts and 30 lines.
+- `the_fields_come_back_when_the_prompt_is_left`.
+- `a_click_puts_the_cursor_in_the_text_from_any_field`, with an open popup over the box too (the popup takes the click), and `the_wheel_scrolls_the_focused_prompt`.
+- `a_prompt_elsewhere_shows_its_start_and_counts_the_rest`.
+- `forms_draw_at_every_size`: widths 1 to 100 and heights 1 to 30, every field focused, no panic and the cursor on the screen.
+- The UI §4.4.1 mock-ups still follow (`follows_mock`).
+
+- [ ] **Step 2: Run them to see them fail:** `cargo test -p duohive-tui --lib forms`
+- [ ] **Step 3: Implement.** Expected after it: the same command passes.
+- [ ] **Step 4: Read the changed form snapshots against UI §4.4.1, then commit** `feat(tui): write prompts inside their form`
+
+### Task PE.11: Give work as the same form
+
+**Files:**
+- Modify: `forms/give_work.rs`, `render/{give_work,dialog,header}.rs`, `input.rs`, `input/mouse.rs`, `model.rs` (`ctrl+s to try again`)
+- Test: `forms/tests/give_work.rs`, `forms/tests/give_work/task_editor.rs`, `render/give_work_tests.rs`
+
+**Interfaces:**
+- Consumes: `render::text_box`.
+- Produces: `GiveFocus::{Task, Pick, Run, Give, Cancel}`; `GiveWork::{hint() -> String, give_label() -> &'static str}`.
+
+- [ ] **Step 1: Write the failing tests**
+
+- `enter_adds_a_line_and_ctrl_s_gives`; `enter` on Run moves on, on `Give work` gives and on `Cancel` cancels.
+- `down_on_the_last_line_leaves_the_task` and `up_on_the_first_line_stays`.
+- `the_buttons_and_the_run_choice_take_clicks`.
+- `cancel_asks_like_esc`.
+- `give_work_follows_the_mock_ups`: the five mock-ups of UI §4.5, row by row.
+
+- [ ] **Step 2: Run them to see them fail:** `cargo test -p duohive-tui --lib give_work`
+- [ ] **Step 3: Implement.** Expected after it: the same command passes.
+- [ ] **Step 4: Commit** `feat(tui): make Give work look and work like a form`
+
+### Task PE.12: The first-run Role prompt in its step
+
+**Files:**
+- Modify: `first_run/{mod,forms,steps}.rs`, `render/first_run.rs`, `input.rs`, `input/mouse.rs`
+- Test: `first_run/prompt_tests.rs`
+
+- [ ] **Step 1: Write the failing tests:** typing, pasting, `enter`, the arrows at the ends, a click from any field and the wheel work in the step; `ctrl+s` creates the org; `esc` goes back and the text is still there on return; `q` and `ctrl+c` do not quit; the step fits 80×24 with a 40-line prompt.
+- [ ] **Step 2: Run them to see them fail:** `cargo test -p duohive-tui --lib first_run`
+- [ ] **Step 3: Implement.** Expected after it: the same command passes, and nothing names `PromptEditor`.
+- [ ] **Step 4: Commit** `feat(tui): write the first-run role prompt in its step`
+
+### Task PE.13: Docs and the hand check
+
+- [ ] **Step 1:** `CHANGELOG.md`, `v1-traceability.md`, `status.md` and this plan's `State`; run `make check` and `scripts/check-docs.sh`; commit `docs: record the inline text box as built`.
+- [ ] **Step 2: Hand check by the author (not an agent),** in place of PE.9 step 3, in iTerm2 at 80×24 and 160×48: write a 30-line prompt in an agent's form, resize while writing, paste a page, move by word, scroll with the touchpad, leave the box with `tab` and with the arrows, cancel once and save once, then read `org.toml`; give a five-line task with `ctrl+s`, one with the button, and one to a role; rebind New line and use it; type a two-line message with `shift+enter` to a running Claude Code and OpenCode agent, and to Duo; open `org.toml` with `o` and come back, then `shift+enter` again; in macOS Terminal, check that the hints say `alt+enter`.

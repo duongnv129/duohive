@@ -74,11 +74,10 @@ Dependencies point inward only:
   - **Text** is a `LineEdit`: `wrap(cells) -> Vec<Range<usize>>` gives the grapheme ranges of the rows (breaking at `\n` and at the last space that fits, else mid-word), and the vertical, line and click moves work over those rows.
     The cursor is a grapheme index, so a new width moves nothing in the text.
   - **Scroll** is the first row shown, clamped on every action and every draw so that the cursor's row is in view.
-  - **Prompt host:** `PromptEditor` adds the title, the stacked prompts, the original text and the question about discarding.
-    `Form.editor` and the first-run wizard hold one while it is open: it then takes every key, paste and mouse event of its host and is drawn instead of it.
-    The field changes only on Done, and `org.toml` only when the form is saved.
-    The form's preview draws the first 4 rows of the same `wrap`, and the layout asks the field for its height (`Field::height`).
-  - **Give work host:** `GiveWork.task` is a `TextEditor`; the dialog's layout gives it the rows its text needs, up to what the screen leaves.
+  - **The box** (`render/text_box.rs`) draws the border, title, counter and text the same way for every host, and says which cells hold the text.
+  - **Hosts:** a form's prompt field, `GiveWork.task` and first-run setup's Role prompt each hold a `TextEditor` and keep `tab`, `esc`, `ctrl+s` and the question about discarding to themselves.
+    Each host has one layout function, which gives the box the rows its text needs up to what the screen leaves; drawing, keys and the mouse all call it.
+  - **A form taller than the screen** (`render/form_layout.rs`) shows a window of its rows that contains the focused field, with the button row pinned under it; it has no scroll state of its own.
 - **The new-line key.**
   `ActionId::NewLine` (`new_line` in `[keys]`, default `shift+enter`) has a context of its own, and `alt+enter` is read as the same action always.
   A terminal reports `shift+enter` apart from `enter` only when asked: DuoHive pushes the kitty protocol's `DISAMBIGUATE_ESCAPE_CODES` and `REPORT_ALTERNATE_KEYS` (the shifted character, so `alt+?` reaches an agent as typed) with its other input modes and pops it wherever it turns them off (exit, panic, `$EDITOR`).
