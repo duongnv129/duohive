@@ -118,7 +118,8 @@ jobs:
       - name: Tests on the latest tmux
         if: ${{ !cancelled() && needs.changes.outputs.code == 'true' }}
         run: |
-          export PATH="$HOME/.local/tmux-$(cat .github/tmux-latest)/bin:$PATH"
+          latest="$(cat .github/tmux-latest)"
+          export PATH="$HOME/.local/tmux-$latest/bin:$PATH"
           tmux -V
           cargo test --workspace --all-features --locked
 
