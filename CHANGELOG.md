@@ -8,12 +8,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
-- **`shift+enter` adds a line** in the prompt editor, Give work, the Duo chat and an agent's own input box, rebindable as `new_line`. `alt+enter` still works everywhere, and the hints name it in a terminal that can't tell `shift+enter` from `enter`.
+- **`shift+enter` adds a line** in a prompt, a task, the Duo chat and an agent's own input box, rebindable as `new_line`. `alt+enter` still works everywhere, and the hints name it in a terminal that can't tell `shift+enter` from `enter`.
 
 ### Changed
 
-- **Prompts open in a full-height editor.** `enter` or a click on a prompt in a form, or on the Role prompt of first-run setup, opens it over the form: the text wraps to the window (at most 80 columns), scrolls, and moves by line, word and screen. `ctrl+s` takes the text back to the form and `esc` cancels, asking first when there are changes. The form shows the prompt's first four rows.
-- **The Give work box grows with the task** until the dialog fills the screen, then scrolls. `↑` `↓` in it move between lines, so a role's agent is picked from *Goes to* (`tab` moves there). `esc` asks before it drops a task you wrote.
+- **Prompts are written in a text box in their form**, and the Role prompt in its step of first-run setup. Type or paste straight into it: `enter` adds a line, the text wraps to the form, and the box grows until the form fills the screen, then scrolls. `↑` on the first line and `↓` on the last leave it, `ctrl+s` saves the form, and `esc` asks before it drops a prompt you changed.
+- **Give work looks and works like a form.** The task has the same text box, with *Give work* and *Cancel* buttons under it. `enter` now adds a line, and `ctrl+s` or the button gives the work. A role's agent is picked from *Goes to* (`tab` moves there), and `esc` asks before it drops a task you wrote.
 - **A key binding on a reserved key is ignored** when `settings.toml` is read, with a notice, and the action keeps its default key. Before, a hand-edited one was accepted.
 
 ## [0.1.0-alpha.8] - 2026-12-21

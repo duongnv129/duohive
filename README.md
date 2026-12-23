@@ -74,7 +74,7 @@ duohive
 
 On first run it checks for tmux and for Claude Code or OpenCode, then offers a template. Pick one, choose the CLI and directories, and select *Create org*.
 
-**3. Give work.** Select an agent and press `space`. Watch it in the agent pane (`enter` types into it, `ctrl+q` stops typing, `z` zooms). When an agent needs you, it shows up in *Needs you*; ask Duo what is blocked.
+**3. Give work.** Select an agent, press `space`, write the task and press `ctrl+s`. Watch it in the agent pane (`enter` types into it, `ctrl+q` stops typing, `z` zooms). When an agent needs you, it shows up in *Needs you*; ask Duo what is blocked.
 
 New here? The [user guide](docs/guide.md) covers the screen, the daily loop and the common use cases on one page.
 
