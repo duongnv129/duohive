@@ -1,6 +1,6 @@
 # Text editor for prompts and tasks — Implementation Plan
 
-**State:** Built · the hand check (PE.13 step 2) is open
+**State:** Shipped in 0.1.0-alpha.9 (#102) · the hand check (PE.13 step 2) is open
 
 **History:** Plan, 2026-12-22. Designed with the author, who chose a full editor view for prompts over a growing field and over `$EDITOR`, text that follows the window's width up to 80 columns, one editor shared with Give work (where `enter` still gives the work), and `shift+enter` as a rebindable new-line key.
 Revised 2026-12-23 after the author tried it: the text is written inside the form instead of over it, and Give work looks and works the same (PE.10 to PE.13).

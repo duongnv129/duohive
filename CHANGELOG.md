@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.9] - 2026-12-23
+
 ### Added
 
 - **`shift+enter` adds a line** in a prompt, a task, the Duo chat and an agent's own input box, rebindable as `new_line`. `alt+enter` still works everywhere, and the hints name it in a terminal that can't tell `shift+enter` from `enter`.
@@ -15,6 +17,14 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **Prompts are written in a text box in their form**, and the Role prompt in its step of first-run setup. Type or paste straight into it: `enter` adds a line, the text wraps to the form, and the box grows until the form fills the screen, then scrolls. `↑` on the first line and `↓` on the last leave it, `ctrl+s` saves the form, and `esc` asks before it drops a prompt you changed.
 - **Give work looks and works like a form.** The task has the same text box, with *Give work* and *Cancel* buttons under it. `enter` now adds a line, and `ctrl+s` or the button gives the work. A role's agent is picked from *Goes to* (`tab` moves there), and `esc` asks before it drops a task you wrote.
 - **A key binding on a reserved key is ignored** when `settings.toml` is read, with a notice, and the action keeps its default key. Before, a hand-edited one was accepted.
+
+### Fixed
+
+- **A function key and the same key with `shift` are two keys.** An action bound to `shift+f2` no longer runs on `f2`, nor the other way round.
+
+### Known issues
+
+- In a terminal that reports its keys (the kitty keyboard protocol), `ctrl` shortcuts such as `ctrl+s` and `ctrl+q` may do nothing on a non-Latin keyboard layout. Switch to a Latin layout, or use the buttons and the mouse.
 
 ## [0.1.0-alpha.8] - 2026-12-21
 
