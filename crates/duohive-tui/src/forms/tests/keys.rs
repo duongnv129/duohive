@@ -112,9 +112,7 @@ fn paste_keeps_newlines_only_in_prompts() {
     paste(&mut m, "--a\r\n--b\n");
     assert_eq!(text(form(&m), FieldId::Flags), "--a --b ");
     form_mut(&mut m).focus_field(FieldId::Prompt);
-    update(&mut m, Action::DialogEnter);
     paste(&mut m, "\r\nline 2\r\nline\t3");
-    update(&mut m, Action::Save);
     assert_eq!(
         text(form(&m), FieldId::Prompt),
         format!("{OWN_PROMPT}\nline 2\nline 3")
@@ -202,14 +200,12 @@ fn prompt_field_merge_then_newline() {
     update(&mut m, Action::Edit);
     form_mut(&mut m).focus_field(FieldId::Prompt);
     let f = form_mut(&mut m);
-    f.fields[f.focus].edit = LineEdit::default();
-    update(&mut m, Action::DialogEnter);
+    f.fields[f.focus].set_prompt("");
     paste(&mut m, "\u{200D}👩");
     update(&mut m, Action::Home);
     update(&mut m, Action::Char('👩'));
     update(&mut m, Action::NewLine);
-    let e = form(&m).editor.as_ref().unwrap();
-    assert_eq!(e.text_editor().text(), "👩\u{200D}👩\n");
+    assert_eq!(text(form(&m), FieldId::Prompt), "👩\u{200D}👩\n");
 }
 
 #[test]
@@ -221,7 +217,7 @@ fn footer_shows_the_open_dialog_keys() {
     form_mut(&mut m).focus_field(FieldId::Prompt);
     assert_eq!(
         footer(&m),
-        " enter edit prompt · tab next field · ctrl+s save · esc cancel"
+        " enter new line · tab next field · ctrl+s save · esc cancel"
     );
     update(&mut m, Action::Esc);
     update(&mut m, Action::New);

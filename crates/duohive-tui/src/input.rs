@@ -265,12 +265,9 @@ fn writing_key(m: &UiModel, d: &Dialog, k: KeyEvent) -> Option<Action> {
     if m.keymap.is_new_line(&k) {
         return Some(Action::NewLine);
     }
-    match (d, k.code) {
-        // `tab` moves between the rows of Give work; the rest is the task's (UI §4.5).
-        (Dialog::GiveWork(_), KeyCode::Tab | KeyCode::BackTab) => form_key(k),
-        (Dialog::GiveWork(_), _) => editor_key(k),
-        (Dialog::Form(f), _) if f.editor.is_some() => editor_key(k),
-        _ => form_key(k),
+    match d {
+        Dialog::Form(f) if !f.on_prompt() => form_key(k),
+        _ => editor_key(k),
     }
 }
 
@@ -366,7 +363,7 @@ fn mapped(id: ActionId) -> Action {
     }
 }
 
-/// Keys in the prompt editor: a form's, and moves by word and by screen; `tab` does nothing.
+/// Keys in a text box: a form's, and moves by word and by screen.
 pub(super) fn editor_key(k: KeyEvent) -> Option<Action> {
     let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
     let alt = k.modifiers.contains(KeyModifiers::ALT);
@@ -377,7 +374,6 @@ pub(super) fn editor_key(k: KeyEvent) -> Option<Action> {
         KeyCode::Char('f') if alt => Some(Action::WordRight),
         KeyCode::PageUp => Some(Action::PageUp),
         KeyCode::PageDown => Some(Action::PageDown),
-        KeyCode::Tab | KeyCode::BackTab => None,
         _ => form_key(k),
     }
 }

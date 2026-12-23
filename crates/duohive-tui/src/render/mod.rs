@@ -8,6 +8,7 @@ pub(crate) mod chat_pane;
 mod dialog;
 mod first_run;
 mod form;
+mod form_layout;
 mod give_work;
 mod header;
 mod help;
@@ -18,6 +19,7 @@ mod move_to;
 mod needs_you;
 mod org_pane;
 mod prompt_editor;
+mod text_box;
 pub(crate) use org_pane::OrgHit;
 mod resume;
 mod screens;
@@ -35,6 +37,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
 
+pub(crate) use form_layout::prompt_area;
 pub(crate) use give_work::task_area;
 pub(crate) use hits::keys_at;
 pub use screens::{BlockingScreen, render_blocking};
@@ -520,8 +523,6 @@ mod pane_tests;
 mod popup_tests;
 #[cfg(test)]
 mod prelaunch_tests;
-#[cfg(test)]
-mod prompt_editor_tests;
 #[cfg(test)]
 mod resume_tests;
 #[cfg(test)]

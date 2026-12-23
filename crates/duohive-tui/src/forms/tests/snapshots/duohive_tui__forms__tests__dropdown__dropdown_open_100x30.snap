@@ -6,27 +6,27 @@ expression: "screen_text_at(ui, 100, 30)"
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Backend                                    ┃│                                                │
-┃    ○ auth-service   1d                         ┃│                                                │
-┃▌   ● bil┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃   ▾ QA  │                                                                              │         │
-┃    ○ pay│  Name        [ billing-api_________ ]                                        │         │
-┃ ▾ Genera│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃  ○ squad│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃  ○ squad│  Model      ▌[ inherit: sonnet_ ▴ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃    ○ aut│                                                                              │         │
+┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
+┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
+┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
+┃ ▾ Genera│  Model      ▌[ inherit: sonnet_ ▴ ]         Effort  [ inherit: high___ ▾ ]   │         │
 ┃  ○ squad│  Flags       ┌──────────────────────────┐____ ]                              │         │
-┃         │  Worktrees   │▌inherit: sonnet          │                                    │         │
-┃         │              │ sonnet                   │                                    │         │
+┃  ○ squad│  Worktrees   │▌inherit: sonnet          │                                    │         │
+┃  ○ squad│              │ sonnet                   │                                    │         │
 ┃         │  Prompt  (sta│ opus                     │Backend)                            │         │
 ┃         │  ┊ Org       │ haiku                    │ng.                                 │         │
 ┃         │  ┊ Payments  └──────────────────────────┘                                    │         │
 ┃         │  ┊ Backend   type to filter · ↑↓ · enter choose · esc close                  │         │
-┃         │  [ Own: Owns the billing service; invoices and retries.        ]             │         │
-┃         │                                                                              │         │
-┣━ Needs y│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
-┗━━━━━━━━━└──────────────────────────────────────────────────────────────────────────────┘─────────┘
-┌─ ⬢ Duo · ◦ idle ──────────────────────────────────────────────────────────────────────── c hide ─┐
-│                                                                                                  │
+┃         │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
+┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
+┃         │  │                                                                        │  │         │
+┃         │  │                                                                        │  │         │
+┣━ Needs y│  └────────────────────────────────────────────────────────────────────────┘  │         │
+┗━━━━━━━━━│                                                                              │─────────┘
+┌─ ⬢ Duo ·│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │ c hide ─┐
+│         └──────────────────────────────────────────────────────────────────────────────┘         │
 │                                                                                                  │
 │                                                                                                  │
 │ ❯                                                                                                │

@@ -17,10 +17,9 @@ use duohive_core::worktree::{RunIn, TaskId};
 
 use ratatui::layout::{Position, Rect};
 
-use super::DISCARD_QUESTION;
 use crate::input::Action;
 use crate::render::task_area;
-use crate::text_editor::TextEditor;
+use crate::text_editor::{DISCARD_QUESTION, TextEditor};
 
 /// A role with no free agent's (UI §4.5).
 const HINT_PROPOSE: &str = "enter propose one · esc";

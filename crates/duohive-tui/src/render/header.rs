@@ -8,13 +8,14 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
-use super::form::{CHOOSER_HINT, HINT};
+use super::form::{CHOOSER_HINT, HINT, PROMPT_HINT};
 use super::{RenderCtx, fg, put};
 use crate::focus::Pane;
 use crate::format::{truncate_end, width, wrap_capped};
-use crate::forms::{FieldKind, SettingsRow, SettingsState};
+use crate::forms::{SettingsRow, SettingsState};
 use crate::keymap::{ActionId, Keymap};
 use crate::model::{DUO_LINE_MS, Dialog, SPACE_RETRY, UiModel};
+use crate::text_editor::DISCARD_QUESTION;
 use crate::theme::Palette;
 
 /// Continuation lines of a banner start under its text, past ` ✕ `.
@@ -182,18 +183,9 @@ pub(super) fn draw_footer(
         }
         (Some(note), _) => format!(" {note}"),
         // A form is typing: its keys, never the tree's (`q` types there).
-        (None, Some(Dialog::Form(f))) if f.editor.is_some() => {
-            let hint = f.editor.as_ref().map_or("", super::prompt_editor::hint);
-            format!(" {hint}")
-        }
-        (None, Some(Dialog::Form(f))) => {
-            let prompt = f
-                .fields
-                .get(f.focus)
-                .is_some_and(|x| x.kind == FieldKind::Prompt);
-            let open = if prompt { "enter edit prompt · " } else { "" };
-            format!(" {open}{HINT}")
-        }
+        (None, Some(Dialog::Form(f))) if f.asking => format!(" {DISCARD_QUESTION}"),
+        (None, Some(Dialog::Form(f))) if f.on_prompt() => format!(" {PROMPT_HINT} · esc cancel"),
+        (None, Some(Dialog::Form(_))) => format!(" {HINT}"),
         (None, Some(Dialog::Chooser(_))) => format!(" {CHOOSER_HINT}"),
         // The picker draws its own hint.
         (None, Some(Dialog::Resume(_))) => String::new(),

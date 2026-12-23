@@ -107,9 +107,6 @@ fn build(
     let prompt_look = Look {
         heading: Some(format!("Prompt  (stacks under: {})", levels.join(SEP))),
         blank_before: true,
-        indent: INDENT,
-        inner: 59,
-        label_inside: true,
         ..Look::default()
     };
     let effort_look = Look {
@@ -140,7 +137,7 @@ fn build(
         Field::text(FieldId::Flags, "Flags", own.flags.as_deref(), look(30))
             .with_placeholder(placeholder(inherited.flags.as_ref())),
         worktree_choice(&inherited, own.worktree, look(0)),
-        Field::prompt("Own", own.prompt.as_deref(), prompt_look),
+        Field::prompt("Own prompt", own.prompt.as_deref(), prompt_look),
     ];
     let mut f = Form::build(title, target, fields, WIDTH);
     f.stacked = inherited.prompts.clone();

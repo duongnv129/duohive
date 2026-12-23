@@ -69,11 +69,6 @@ impl Form {
             heading: Some("Defaults for every agent".to_owned()),
             ..look(0)
         };
-        let prompt_look = Look {
-            indent: 2,
-            label_w: LABEL + 2,
-            ..look(46)
-        };
         let worktrees = Field::choices(
             FieldId::Worktrees,
             "Worktrees",
@@ -103,7 +98,7 @@ impl Form {
                 inline("Effort", 6),
             ),
             worktrees,
-            Field::prompt("Org prompt", d.prompt.as_deref(), prompt_look),
+            Field::prompt("Org prompt", d.prompt.as_deref(), Look::default()),
         ];
         let target = Target::Org {
             duo_state: duo.status.state,

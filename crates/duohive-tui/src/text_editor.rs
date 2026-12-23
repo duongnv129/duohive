@@ -10,6 +10,9 @@ use ratatui::layout::{Position, Rect};
 use crate::forms::{LineEdit, clean_prompt};
 use crate::input::Action;
 
+/// Asked before written text is dropped.
+pub(crate) const DISCARD_QUESTION: &str = "Discard your changes?  y discard · n keep editing";
+
 /// Text being edited, and how far it is scrolled.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TextEditor {
@@ -137,6 +140,36 @@ impl TextEditor {
             line: row + 1,
             total: self.total_rows(cells),
         }
+    }
+
+    /// What to draw in `area` while the cursor is elsewhere: the text from its start.
+    pub fn at_rest(&self, area: Rect) -> Shown {
+        let (cells, rows) = size(area);
+        Shown {
+            rows: self.edit.rows_from(cells, 0, rows),
+            ..self.shown(area)
+        }
+    }
+
+    /// As [`Self::click`], on the text as [`Self::at_rest`] shows it.
+    pub fn click_at_rest(&mut self, at: Position, area: Rect) {
+        if !area.contains(at) {
+            return;
+        }
+        let row = usize::from(at.y - area.y);
+        self.edit
+            .place(size(area).0, row, usize::from(at.x - area.x));
+        self.top = 0;
+    }
+
+    /// The cursor is on the first row of the text, wrapped at `cells`.
+    pub fn on_first_row(&self, cells: usize) -> bool {
+        self.edit.cursor_at(cells.max(1)).0 == 0
+    }
+
+    /// The cursor is on the last row of the text, wrapped at `cells`.
+    pub fn on_last_row(&self, cells: usize) -> bool {
+        self.edit.cursor_at(cells.max(1)).0 + 1 >= self.total_rows(cells)
     }
 
     /// The first row in view for a box of this size: the kept one, moved as little as shows

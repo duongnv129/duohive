@@ -142,7 +142,7 @@ pub(super) fn group_fields(
         )
         .with_placeholder(placeholder(inherited.flags.as_ref())),
         worktree_choice(&inherited, own.worktree, default_look(0)),
-        Field::prompt(prompt_label, own.prompt.as_deref(), top(48)),
+        Field::prompt(prompt_label, own.prompt.as_deref(), Look::default()),
     ];
     if let Some(c) = colour {
         fields.insert(1, colour_field(c));

@@ -6,9 +6,9 @@ use ratatui::layout::{Position, Rect};
 use super::form::{Line, draw_stacked, panel};
 use super::{fg, hits, put};
 use crate::format::width;
-use crate::forms::{DISCARD_QUESTION, PromptEditor, editor_layout};
+use crate::forms::{PromptEditor, editor_layout};
 use crate::input::Action;
-use crate::text_editor::TextEditor;
+use crate::text_editor::{DISCARD_QUESTION, TextEditor};
 use crate::theme::Palette;
 
 /// The editor's keys.

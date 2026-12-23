@@ -77,3 +77,23 @@ fn a_taller_view_fills_with_the_lines_above() {
     e.handle(Action::Left, Rect::new(2, 2, 20, 2));
     assert_eq!(e.shown(area()).rows, ["2", "3", "4", "5", "6"]);
 }
+
+#[test]
+fn at_rest_it_shows_its_start_and_a_click_lands_there() {
+    let area = Rect::new(0, 0, 20, 3);
+    let mut e = TextEditor::new("1\n2\n3\n4\n5\n6");
+    assert_eq!(e.at_rest(area).rows, ["1", "2", "3"]);
+    assert_eq!(e.at_rest(area).total, 6);
+    e.click_at_rest(Position::new(0, 1), area);
+    assert_eq!(e.shown(area).line, 2);
+}
+
+#[test]
+fn it_knows_its_first_and_last_row() {
+    let mut e = TextEditor::new("one two");
+    // Wrapped in five cells: `one` and `two`.
+    assert!(e.on_last_row(5) && !e.on_first_row(5));
+    assert!(e.on_last_row(20) && e.on_first_row(20));
+    e.handle(Action::Up, Rect::new(0, 0, 5, 3));
+    assert!(e.on_first_row(5) && !e.on_last_row(5));
+}

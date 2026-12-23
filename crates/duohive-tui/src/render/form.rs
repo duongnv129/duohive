@@ -4,22 +4,24 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 
+use super::form_layout::{PromptBox, Row, layout};
+use super::text_box::{self, TextBox};
 use super::{LIGHT, draw_box, fg, put};
 use crate::dir_suggest::DirSuggest;
 use crate::format::{one_line, pad_right, truncate_end, width};
-use crate::forms::{
-    COLOUR_NAMES_PER_ROW, Chooser, Field, FieldId, FieldKind, Form, PROMPT_MAX_ROWS, VISIBLE_ROWS,
-};
+use crate::forms::{COLOUR_NAMES_PER_ROW, Chooser, Field, FieldId, FieldKind, Form, VISIBLE_ROWS};
 use crate::input::Action;
 use crate::theme::Palette;
 
 const MARGIN: u16 = 4;
 /// Headings, footers and stacked prompts start this far in.
-const TEXT_X: u16 = 2;
+pub(super) const TEXT_X: u16 = 2;
 /// Cells between a control and the next one on its line.
 const ROW_GAP: u16 = 3;
 const FOCUS: &str = "▌";
 pub(super) const HINT: &str = "tab next field · ctrl+s save · esc cancel";
+/// The same with the cursor in a prompt; the footer adds `esc cancel`.
+pub(super) const PROMPT_HINT: &str = "enter new line · tab next field · ctrl+s save";
 const CHOOSER_WIDTH: u16 = 40;
 pub(super) const CHOOSER_HINT: &str = "↑↓ choose · enter open form · esc";
 const INHERIT: &str = "inherit: ";
@@ -30,17 +32,6 @@ const SUGGEST_HINT: &str = "↑↓ · enter pick · tab into · esc close";
 const GIT_TAIL: &str = "   git";
 /// The popup is at least this wide inside its border.
 const POPUP_MIN: usize = 24;
-
-/// One line inside a form.
-enum Row<'a> {
-    Blank,
-    Text(u16, String, Color),
-    Stacked(&'a str, Option<&'a str>, usize),
-    Fields(Vec<usize>),
-    /// Row `k` (1 or more) of the prompt preview of field `i`.
-    Cont(usize, usize),
-    Buttons,
-}
 
 /// The box: centred, at most the form's width, as tall as its rows (clipped to the screen).
 pub(super) fn frame_box(
@@ -83,23 +74,18 @@ pub(super) fn panel(buf: &mut Buffer, r: Rect, title: &str, p: &Palette) {
 
 /// Draws a form; returns where the terminal cursor goes (the focused text field).
 pub(super) fn draw_form(buf: &mut Buffer, area: Rect, f: &Form, p: &Palette) -> Option<Position> {
-    if let Some(e) = &f.editor {
-        return super::prompt_editor::draw(buf, area, &f.stacked, e, p);
-    }
-    let rows = rows(f, p);
-    let r = frame_box(buf, area, f.width, rows.len(), &f.title, p);
+    let layout = layout(area, f, p);
+    let r = layout.frame;
+    panel(buf, r, &f.title, p);
     let x0 = r.x + 1;
     let right = r.right().saturating_sub(1);
     let mut cursor = None;
     let mut popup: Option<(u16, u16, &Field)> = None;
-    for (i, row) in rows.iter().enumerate() {
-        let y = r.y + 1 + u16::try_from(i).unwrap_or(u16::MAX);
-        if y >= r.bottom().saturating_sub(1) {
-            break;
-        }
+    for (row, y) in layout.shown() {
         let line = Line { x0, y, right };
         match row {
-            Row::Blank => {}
+            // The box is drawn whole, below.
+            Row::Blank | Row::Prompt => {}
             Row::Text(x, text, color) => {
                 line.put(x0 + x, text, fg(*color), buf);
             }
@@ -111,20 +97,43 @@ pub(super) fn draw_form(buf: &mut Buffer, area: Rect, f: &Form, p: &Palette) -> 
                     cursor = Some(c);
                 }
             }
-            Row::Cont(i, k) if f.fields.get(*i).is_some_and(|x| x.id == FieldId::Colour) => {
+            Row::Colours(i) => {
                 if let Some(fld) = f.fields.get(*i) {
                     let x = line.x0 + fld.look.indent + fld.look.label_w;
-                    draw_colours(buf, line, x, (f, *i), *k, p);
+                    draw_colours(buf, line, x, (f, *i), 1, p);
                 }
             }
-            Row::Cont(i, k) => draw_prompt_row(buf, line, (f, *i, *k), p),
+            Row::Buttons if f.asking => {
+                let at = Position::new(x0 + TEXT_X, y);
+                text_box::draw_question(buf, at, usize::from(right.saturating_sub(at.x)), p);
+            }
             Row::Buttons => draw_buttons(buf, line, f, p),
         }
+    }
+    if let Some(b) = &layout.prompt
+        && let Some(at) = draw_prompt(buf, b, f, p)
+    {
+        cursor = Some(at);
     }
     if let Some((x, y, fld)) = popup {
         draw_popup(buf, area, (x, y), fld, right, p);
     }
-    cursor
+    cursor.filter(|at| !f.asking && r.contains(*at))
+}
+
+/// The prompt's box; a click on it anywhere but on the text moves focus there.
+fn draw_prompt(buf: &mut Buffer, b: &PromptBox, f: &Form, p: &Palette) -> Option<Position> {
+    let fld = f.fields.get(b.field)?;
+    if !f.asking {
+        let keys = after_popup(f, vec![Action::Tab; f.tabs_to(b.field)]);
+        super::hits::record(b.part.cells, keys);
+    }
+    let shown = TextBox {
+        title: &fld.label,
+        editor: &fld.editor,
+        focused: f.focus == b.field,
+    };
+    text_box::draw(buf, b.part, &shown, p)
 }
 
 /// Where a row goes: its first inner cell, its line and the border's column.
@@ -144,71 +153,6 @@ impl Line {
         }
         put(buf, x, self.y, s, room, style)
     }
-}
-
-/// The rows of a form, top to bottom.
-fn rows<'a>(f: &'a Form, p: &Palette) -> Vec<Row<'a>> {
-    let mut out = vec![Row::Blank];
-    for group in groups(f) {
-        let Some(first) = group.first().and_then(|i| f.fields.get(*i)) else {
-            continue;
-        };
-        if first.look.blank_before {
-            out.push(Row::Blank);
-        }
-        if let Some(h) = &first.look.heading {
-            out.push(Row::Text(TEXT_X, h.clone(), p.fg));
-        }
-        if first.id == FieldId::Prompt {
-            let level_w = f.stacked.iter().map(|(l, _)| width(l)).max().unwrap_or(0);
-            out.extend(
-                f.stacked
-                    .iter()
-                    .map(|(l, t)| Row::Stacked(l.as_str(), t.as_deref(), level_w)),
-            );
-        }
-        let under = first.look.indent + first.look.label_w;
-        let lines: Vec<Row<'a>> = group
-            .iter()
-            .filter_map(|i| f.fields.get(*i))
-            .filter_map(|fld| match (&fld.error, &fld.note) {
-                (Some(e), _) => Some(Row::Text(under, format!("✕ {e}"), p.error)),
-                (None, Some(n)) => Some(Row::Text(under, n.clone(), p.fg_muted)),
-                (None, None) => None,
-            })
-            .collect();
-        let extra: Vec<Row<'a>> = group
-            .iter()
-            .flat_map(|&i| {
-                let h = f.fields.get(i).map_or(1, |x| usize::from(x.height()));
-                (1..h).map(move |k| Row::Cont(i, k))
-            })
-            .collect();
-        out.push(Row::Fields(group.clone()));
-        out.extend(extra);
-        out.extend(lines);
-    }
-    out.push(Row::Blank);
-    if let Some(note) = &f.footer {
-        out.push(Row::Text(TEXT_X, note.clone(), p.fg));
-    }
-    if let Some(r) = &f.rejected {
-        out.push(Row::Text(TEXT_X, format!("✕ {r}"), p.error));
-    }
-    out.push(Row::Buttons);
-    out
-}
-
-/// Field indexes by line: a field drawn on the previous one's line joins its group.
-fn groups(f: &Form) -> Vec<Vec<usize>> {
-    let mut out: Vec<Vec<usize>> = Vec::new();
-    for (i, fld) in f.fields.iter().enumerate() {
-        match out.last_mut() {
-            Some(g) if fld.look.same_row => g.push(i),
-            _ => out.push(vec![i]),
-        }
-    }
-    out
 }
 
 /// `┊ Payments  (none)`: one level the agent's prompt stacks under, read-only.
@@ -251,14 +195,12 @@ fn draw_fields<'a>(
             (_, Some(col)) => line.x0 + col,
             (_, None) => x + ROW_GAP,
         };
-        if !look.label_inside {
-            cx = line.put(
-                cx,
-                &pad_right(&fld.label, usize::from(look.label_w)),
-                fg(p.fg),
-                buf,
-            );
-        }
+        cx = line.put(
+            cx,
+            &pad_right(&fld.label, usize::from(look.label_w)),
+            fg(p.fg),
+            buf,
+        );
         let focused = f.focus == i;
         if focused {
             line.put(cx.saturating_sub(1), FOCUS, fg(p.border_focus), buf);
@@ -298,8 +240,7 @@ fn after_popup(f: &Form, mut keys: Vec<Action>) -> Vec<Action> {
     keys
 }
 
-/// A click on a field focuses it; on a choice it also steps it, on a dropdown or a prompt it
-/// opens it.
+/// A click on a field focuses it; on a choice it also steps it, on a dropdown it opens it.
 fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
     if fld.locked || fld.kind == FieldKind::ReadOnly || to <= from {
         return;
@@ -308,7 +249,6 @@ fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
     match fld.kind {
         FieldKind::Choice(_) => keys.push(Action::Right),
         FieldKind::Dropdown if !fld.drop.open => keys.push(Action::DialogEnter),
-        FieldKind::Prompt => keys.push(Action::DialogEnter),
         _ => {}
     }
     if fld.drop.open && f.focus == i {
@@ -405,23 +345,12 @@ fn draw_control(
     if let FieldKind::Choice(_) = &fld.kind {
         return (draw_choice(buf, line, x, fld, bracket, p), None);
     }
-    let prefix = if fld.look.label_inside {
-        format!("{}: ", fld.label)
-    } else {
-        String::new()
-    };
     let arrow = fld.kind == FieldKind::Dropdown;
-    let avail = control_avail(fld, width(&prefix));
-    let x = line.put(x, &prefix, fg(p.fg), buf);
-    let fill = if fld.kind == FieldKind::Prompt {
-        " "
-    } else {
-        "_"
-    };
+    let avail = control_avail(fld);
     let text = control_text(fld, avail, p);
     let text_x = x;
     let x = line.put(x, &text.shown, fg(text.color), buf);
-    let pad = fill.repeat(avail.saturating_sub(width(&text.shown)));
+    let pad = "_".repeat(avail.saturating_sub(width(&text.shown)));
     let x = line.put(x, &pad, fg(p.fg_muted), buf);
     let x = if arrow {
         let mark = if fld.drop.open { " ▴" } else { " ▾" };
@@ -429,9 +358,7 @@ fn draw_control(
     } else {
         x
     };
-    // A prompt's preview takes no typing, so it has no cursor.
-    let typed = !read_only && fld.kind != FieldKind::Prompt;
-    let cursor = (focused && typed).then(|| Position {
+    let cursor = (focused && !read_only).then(|| Position {
         x: text_x + u16::try_from(text.col).unwrap_or(0),
         y: line.y,
     });
@@ -468,8 +395,8 @@ fn draw_choice(
     line.put(x, " ]", bracket, buf)
 }
 
-/// The cells a text control's text may use inside its brackets, after a label inside them.
-fn control_avail(fld: &Field, prefix_w: usize) -> usize {
+/// The cells a text control's text may use inside its brackets.
+fn control_avail(fld: &Field) -> usize {
     let inner = match fld.kind {
         FieldKind::Count => width(fld.edit.text()).max(1),
         _ => usize::from(fld.look.inner),
@@ -480,7 +407,7 @@ fn control_avail(fld: &Field, prefix_w: usize) -> usize {
     } else {
         0
     };
-    inner.saturating_sub(prefix_w).saturating_sub(arrow)
+    inner.saturating_sub(arrow)
 }
 
 /// What a text control shows on its first row: the text, its colour and the cursor's column.
@@ -506,11 +433,6 @@ fn control_text(fld: &Field, avail: usize, p: &Palette) -> ControlText {
         // A count is short and shown whole; the cursor may sit on the space after it.
         _ if fld.kind == FieldKind::Count => {
             at(fld.edit.text().to_owned(), p.fg, fld.edit.cursor())
-        }
-        _ if fld.kind == FieldKind::Prompt => {
-            // The preview's first row; the rest follow (UI §4.4.1).
-            let first = fld.edit.rows_from(avail, 0, 1);
-            at(first.into_iter().next().unwrap_or_default(), own, 0)
         }
         _ => {
             let (vis, col) = fld.edit.window(avail);
@@ -694,43 +616,11 @@ fn draw_popup_row(
     }
 }
 
-/// Row `k` of a prompt's preview (UI §4.4.1): the brackets, a blank where `Own: ` stood, the
-/// row's text; past the rows it shows, how many more there are.
-fn draw_prompt_row(buf: &mut Buffer, line: Line, (f, i, k): (&Form, usize, usize), p: &Palette) {
-    let Some(fld) = f.fields.get(i) else {
-        return;
-    };
-    let bracket = bracket_style(f.focus == i, false, p);
-    let avail = fld.prompt_cells();
-    let label_w = usize::from(fld.look.inner).saturating_sub(avail);
-    // A label outside the box (the role and team forms) takes the same room on every row.
-    let label_outside = if fld.look.label_inside {
-        0
-    } else {
-        fld.look.label_w
-    };
-    let from = line.x0 + fld.look.indent + label_outside;
-    let counts = k == PROMPT_MAX_ROWS;
-    let (open, close) = if counts { ("  ", "") } else { ("[ ", " ]") };
-    let (shown, color) = if counts {
-        let n = fld.prompt_rows_hidden();
-        let lines = if n == 1 { "line" } else { "lines" };
-        (format!("… +{n} {lines}"), p.fg_muted)
-    } else {
-        let row = fld.edit.rows_from(avail, k, 1);
-        (row.into_iter().next().unwrap_or_default(), p.fg)
-    };
-    let x = line.put(from, open, bracket, buf);
-    let x = line.put(x, &" ".repeat(label_w), fg(p.fg), buf);
-    let x = line.put(x, &pad_right(&shown, avail), fg(color), buf);
-    let end = line.put(x, close, bracket, buf);
-    record_field(f, i, fld, from, end, line.y);
-}
-
 /// `fix N errors to save` or the key hint, then `[ Save ]  [ Cancel ]` at the right.
 fn draw_buttons(buf: &mut Buffer, line: Line, f: &Form, p: &Palette) {
     let errors = f.error_count();
     let (left, color) = match errors {
+        0 if f.on_prompt() => (PROMPT_HINT.to_owned(), p.fg_muted),
         0 => (HINT.to_owned(), p.fg_muted),
         1 => ("fix 1 error to save".to_owned(), p.error),
         n => (format!("fix {n} errors to save"), p.error),

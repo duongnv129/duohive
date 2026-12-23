@@ -14,7 +14,6 @@ use super::{UiEffect, agent, agent_of, drag, menu, panes, select};
 use crate::chat;
 use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
-use crate::forms::PromptEditor;
 use crate::model::{ClickIntent, Dialog, UiModel};
 use crate::render::{
     PaneAreas, chat_extra_limit, chat_hide_at, chat_hint_at, header_count_at, needs_you_item_at,
@@ -141,7 +140,7 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
             return super::update(m, a);
         }
     }
-    if on_editor(m, ev.kind, at) {
+    if on_text(m, ev.kind, at) {
         return Vec::new();
     }
     if ev.kind != MouseEventKind::Down(MouseButton::Left) {
@@ -153,9 +152,9 @@ fn on_dialog(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
     keys.into_iter().flat_map(|k| super::update(m, k)).collect()
 }
 
-/// The mouse in a prompt editor or Give work's task: a press in the text moves the cursor,
+/// The mouse in a prompt or Give work's task: a press in the text moves the cursor,
 /// and the wheel scrolls it wherever the pointer is. `false` leaves the event to the dialog.
-fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
+fn on_text(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
     let lines = usize::from(WHEEL_LINES);
     let wheel = match kind {
         MouseEventKind::ScrollUp => Some(true),
@@ -173,7 +172,22 @@ fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
             None => g.click(at),
         };
     }
-    let Some((e, text)) = open_editor(m) else {
+    if let Some(Dialog::Form(f)) = &mut m.dialog {
+        f.screen = m.screen;
+        return match wheel {
+            Some(up) => {
+                f.prompt_wheel(up, lines);
+                true
+            }
+            None => f.prompt_click(at),
+        };
+    }
+    let Some(w) = m.wizard.as_mut().filter(|_| m.dialog.is_none()) else {
+        return false;
+    };
+    w.screen = m.screen;
+    let text = w.editor_text_area();
+    let Some(e) = w.editor.as_mut() else {
         return false;
     };
     match wheel {
@@ -182,23 +196,6 @@ fn on_editor(m: &mut UiModel, kind: MouseEventKind, at: Position) -> bool {
         None => return false,
     }
     true
-}
-
-/// The open prompt editor, a form's or the first-run wizard's, and where its text is drawn.
-fn open_editor(m: &mut UiModel) -> Option<(&mut PromptEditor, Rect)> {
-    match (&mut m.dialog, &mut m.wizard) {
-        (Some(Dialog::Form(f)), _) => {
-            f.screen = m.screen;
-            let text = f.editor_text_area()?;
-            Some((f.editor.as_mut()?, text))
-        }
-        (None, Some(w)) => {
-            w.screen = m.screen;
-            let text = w.editor_text_area();
-            Some((w.editor.as_mut()?, text))
-        }
-        _ => None,
-    }
 }
 
 /// A left press on the main screen: a header count sets the filter, the chat's top edge

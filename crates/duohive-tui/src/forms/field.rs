@@ -1,11 +1,8 @@
 //! One form field: what it holds, how keys and pastes change it, and where it is drawn.
 
-use crate::format::width;
 use crate::forms::line_edit::LineEdit;
 use crate::input::Action;
-
-/// Rows of a prompt its preview shows; past them it counts the rest (UI §4.4.1).
-pub const PROMPT_MAX_ROWS: usize = 4;
+use crate::text_editor::TextEditor;
 
 /// Lines of the Colour row: eight names, [`COLOUR_NAMES_PER_ROW`] to a line (UI §4.4.1).
 pub const COLOUR_ROWS: u16 = 2;
@@ -47,7 +44,7 @@ pub enum FieldKind {
     Text,
     /// One of these, cycled with ←→; the first is `inherit: <value>` where the field inherits.
     Choice(Vec<String>),
-    /// A prompt: a read-only preview that opens the prompt editor (UI §4.4.3).
+    /// A prompt, written in its text box (UI §4.4.3).
     Prompt,
     /// Digits only.
     Count,
@@ -74,8 +71,6 @@ pub struct Look {
     pub same_row: bool,
     /// On a shared line: the label's cell; `None` follows the previous control.
     pub col: Option<u16>,
-    /// The label is written inside the brackets (`[ Own: … ]`).
-    pub label_inside: bool,
     /// Spaces between the control and its suffix.
     pub suffix_gap: u16,
 }
@@ -89,8 +84,12 @@ pub struct Field {
     pub label: String,
     /// How it is edited.
     pub kind: FieldKind,
-    /// Its text (empty for choices).
+    /// Its text (empty for choices, and for a prompt, whose text is in `editor`).
     pub edit: LineEdit,
+    /// A prompt's text.
+    pub editor: TextEditor,
+    /// The prompt the form opened with.
+    pub opened: String,
     /// What is wrong with it, shown as `✕ <error>` under it.
     pub error: Option<String>,
     /// A muted line under it (why it is read-only, why a choice is disabled).
@@ -139,6 +138,8 @@ impl Field {
             label: label.to_owned(),
             kind,
             edit: LineEdit::default(),
+            editor: TextEditor::default(),
+            opened: String::new(),
             error: None,
             note: None,
             placeholder: None,
@@ -169,9 +170,22 @@ impl Field {
 
     /// A multi-line prompt field.
     pub fn prompt(label: &str, value: Option<&str>, look: Look) -> Self {
-        Self {
-            edit: LineEdit::new(value.unwrap_or_default()),
-            ..Self::new(FieldId::Prompt, label, FieldKind::Prompt, look)
+        let mut f = Self::new(FieldId::Prompt, label, FieldKind::Prompt, look);
+        f.set_prompt(value.unwrap_or_default());
+        f
+    }
+
+    /// Makes `text` the prompt the form opened with.
+    pub fn set_prompt(&mut self, text: &str) {
+        self.editor = TextEditor::new(text);
+        text.clone_into(&mut self.opened);
+    }
+
+    /// Its text; empty for choices.
+    pub fn content(&self) -> &str {
+        match self.kind {
+            FieldKind::Prompt => self.editor.text(),
+            _ => self.edit.text(),
         }
     }
 
@@ -220,35 +234,14 @@ impl Field {
         (!t.is_empty()).then(|| t.to_owned())
     }
 
-    /// The cells a prompt's text wraps at: the box's inner width less its `Own: ` label.
-    pub fn prompt_cells(&self) -> usize {
-        let label = if self.look.label_inside {
-            width(&format!("{}: ", self.label))
-        } else {
-            0
-        };
-        usize::from(self.look.inner).saturating_sub(label)
-    }
-
-    /// Rows the field takes: one, except the Colour row, which takes [`COLOUR_ROWS`] for its
-    /// eight names, and a prompt, which shows up to [`PROMPT_MAX_ROWS`] and then a line
-    /// counting the rest (UI §4.4.1).
+    /// Rows the field takes on its own line and below: one, except the Colour row, which takes
+    /// [`COLOUR_ROWS`] for its eight names. A prompt's box is sized by the form's layout.
     pub fn height(&self) -> u16 {
         if self.id == FieldId::Colour {
-            return COLOUR_ROWS;
+            COLOUR_ROWS
+        } else {
+            1
         }
-        if self.kind != FieldKind::Prompt {
-            return 1;
-        }
-        let shown = PROMPT_MAX_ROWS + usize::from(self.prompt_rows_hidden() > 0);
-        let rows = self.edit.wrap(self.prompt_cells()).len();
-        u16::try_from(rows.clamp(1, shown)).unwrap_or(1)
-    }
-
-    /// Rows of the prompt its preview leaves out.
-    pub fn prompt_rows_hidden(&self) -> usize {
-        let rows = self.edit.wrap(self.prompt_cells()).len();
-        rows.saturating_sub(PROMPT_MAX_ROWS)
     }
 
     /// Whether tab stops here.
@@ -256,7 +249,7 @@ impl Field {
         self.kind != FieldKind::ReadOnly && !self.locked
     }
 
-    /// Whether it holds text typed in place (a prompt is written in its editor).
+    /// Whether it holds text typed in place on one line.
     fn is_text(&self) -> bool {
         matches!(
             self.kind,
