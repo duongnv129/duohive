@@ -170,8 +170,8 @@ fn interrupt(&self) -> Interrupt;
 
 | | `goal_signal` | `ScreenSignal.goal` |
 |---|---|---|
-| Claude Code | `busy` whose `prompt` starts with `/goal ` or `Goal set: ` → `Active` (G1 saw both) | only when the state is `AtRest`: footer with `/goal active` → `Active`, with `/goal paused` → `Paused`; else the last `✔ Goal achieved` line → `Met`; else the recorded give-up line → `Ended` with that line; else `None` |
-| OpenCode | event `goal` with `status`: `active` → `Active`, `paused` → `Paused`, `complete` → `Met`, no goal → `Cleared`, any other → `Ended` with `reason` (or the status when it has none) | `None` |
+| Claude Code | `busy` whose `prompt` starts with `/goal ` or `Goal set: ` → `Active` (G1 saw both) | only when the state is `AtRest`: footer with `/goal active` → `Active`, with `/goal paused` → `Paused`; else the last `✔ Goal achieved` line → `Met`; else the last `✘ Goal couldn't be achieved` line → `Ended` with the indented text below it; else `None` |
+| OpenCode | event `goal` with `status`: `active` → `Active`, `paused` with the reason `Stopped by the user` (or none) → `Paused`, `paused` with another reason → `Ended`, `complete` → `Met`, no goal → `Cleared`, any other → `Ended` with `reason` (or the status when it has none) | `None` |
 
 The plugin sends `goal` with `{status, reason}` on `rpc.opencode.goal.changed`, only when the status changes, `reason` cut as its other texts are, and never for a child session. `parse_hook` ignores the event.
 

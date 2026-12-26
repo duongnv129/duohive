@@ -1,0 +1,20 @@
+{
+  "id": "evt_goal",
+  "created": 1798291687605,
+  "type": "rpc.opencode.goal.changed",
+  "location": {
+    "directory": "/private/tmp/goal"
+  },
+  "data": {
+    "sessionID": "ses_goal",
+    "goal": {
+      "id": "goal-1",
+      "objective": "the file /nonexistent/x exists, and never create it",
+      "status": "paused",
+      "reason": "The goal is self-contradictory: evidence shows /nonexistent/x and /nonexistent do not exist (stat: No such file or directory; test -e returns false), and the constraint forbids creating the file. Making it exist would require creating it, so the two clauses cannot both be satisfied.",
+      "rounds": 0,
+      "maxRounds": 50,
+      "updatedAt": 1798291687605
+    }
+  }
+}

@@ -1035,4 +1035,18 @@ Text was pasted as DuoHive does (`load-buffer`, `paste-buffer -d -p`, then `Ente
 
 [Claude Code's documentation](https://code.claude.com/docs/en/goal) adds: at most 4,000 characters, unavailable with `disableAllHooks`, and an active goal comes back on `--resume`.
 
-**Not covered, for the plan's first task:** a goal after `--resume` and `--session`; the records and events for a goal given up on; a goal set while an approval is open; and Claude Code under `"editorMode": "vim"`.
+Goals after a resume, goals given up on and vim mode are in [G2](#g2-session-goal-edge-cases).
+
+## G2 Session goal edge cases
+
+Run on 2026-12-26 with the versions and setup of G1. Each check ran once; the screens and events are fixtures in `crates/duohive-cli/tests/fixtures/{claude,opencode}/goal/`.
+
+| Check | Claude Code | OpenCode |
+|---|---|---|
+| Window killed mid-goal, then resumed | The goal is active (`◎ /goal active` in the footer), at rest; no turn starts by itself. The next message goes on with it | `◎ goal paused`, at rest; no turn starts by itself |
+| A goal given up on | After one turn: `✘ Goal couldn't be achieved (…)`, the reason indented below it, and no goal in the footer | Event with `status: "paused"` and the check's `reason`. A pause by `Escape` has the reason `Stopped by the user` |
+| `/goal clear` while working | Works (G1) | Works: event with `goal: null` at once; the turn goes on |
+| `"editorMode": "vim"` | One `Escape` only leaves insert mode. The new goal still replaces the old one, but its message is queued until the running command ends | Not applicable |
+| Goal in the footer | At 80 and 160 columns; at 80 on the line below the mode line. Also while `running Stop hooks…` | Not needed: the event says it |
+
+A second `Escape` for vim mode is not worth it: on an agent that has just come to rest, two open Claude Code's rewind menu.

@@ -1,0 +1,40 @@
+ ▐▛███▛█   Claude Code v2.1.355
+▝▜██████▀  Haiku 5.5 · Claude Pro
+ ▝▝   ▝▝   /private/tmp/goal
+
+
+❯ /goal Run: sleep 20; echo ALPHA. Met when ALPHA is shown.
+  ⎿  Goal set: Run: sleep 20; echo ALPHA. Met when ALPHA is shown.
+
+⏺ Bash(sleep 20; echo ALPHA)
+  ⎿  Interrupted · What should Claude do instead?
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on · ? for shortcuts · ← for agents                                                                   ◐ medium · /effort · ◎ /goal active (5s)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
