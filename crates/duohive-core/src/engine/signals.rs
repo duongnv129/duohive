@@ -1,7 +1,7 @@
 //! Hook signals, screen reads and exits (TD §4.2, §5.5, §6.1; D2, D17, D21).
 
 use super::{Engine, ExitPending};
-use crate::adapter::{HookCoverage, HookSignal, ScreenState};
+use crate::adapter::{GoalSignal, HookCoverage, HookSignal, ScreenState};
 use crate::event::Event;
 use crate::hook::HookMessage;
 use crate::inherit::resolve;
@@ -50,14 +50,15 @@ impl Engine {
             );
             return Vec::new();
         };
-        let (signal, session_id) = self
+        let (signal, session_id, goal) = self
             .with_running_adapter(&agent, |a| {
                 (
                     a.parse_hook(&message.event, &message.payload),
                     a.cli_session_id(&message.event, &message.payload),
+                    a.goal_signal(&message.event, &message.payload),
                 )
             })
-            .unwrap_or((None, None));
+            .unwrap_or((None, None, None));
         let recorded = self.record_cli_session_id(&agent, session_id);
         let now = self.ports.clock.now();
         let rt = self.rt_mut(&agent);
@@ -73,6 +74,10 @@ impl Engine {
             rt.last_hook_sent_at = sent;
         }
         let mut out = Vec::new();
+        // A goal's sign counts even late: only what came before it can overtake it.
+        if let Some(goal) = goal.filter(|g| !stale || *g == GoalSignal::Active) {
+            self.on_goal_signal(&agent, &goal, false, &mut out);
+        }
         let moved = match signal {
             Some(HookSignal::SessionEnded) => self.on_end_hook(&agent, &mut out),
             Some(signal) if stale => {
@@ -123,6 +128,9 @@ impl Engine {
     /// Ready, busy, needs-input and turn-end hooks. Returns whether the agent moved.
     fn apply_hook(&mut self, agent: &AgentName, signal: HookSignal, out: &mut Vec<Event>) -> bool {
         let state = self.state_of(agent);
+        if signal == HookSignal::Ready {
+            self.goal_cli_ready(agent, out);
+        }
         let is_duo = self.org.is_duo(agent);
         let task_at_launch = self.rt_mut(agent).task_at_launch;
         let mut error = None;
@@ -152,6 +160,10 @@ impl Engine {
             }
             HookSignal::SessionEnded => return false,
         };
+        if matches!(trigger, Trigger::TurnEnded { .. }) && self.holds_turn_end(agent) {
+            self.hold_turn_end(agent, reply, out);
+            return false;
+        }
         if transition(state, &trigger).is_none() {
             return false;
         }
@@ -207,7 +219,7 @@ impl Engine {
     }
 
     /// Sets the last reply; the event to emit when it changed.
-    fn take_reply(&mut self, agent: &AgentName, reply: Option<String>) -> Option<Event> {
+    pub(super) fn take_reply(&mut self, agent: &AgentName, reply: Option<String>) -> Option<Event> {
         let reply = reply?;
         let rt = self.rt_mut(agent);
         if rt.last_reply.as_deref() == Some(reply.as_str()) {
@@ -231,6 +243,10 @@ impl Engine {
         else {
             return Vec::new();
         };
+        let mut goal_out = Vec::new();
+        if let Some(goal) = signal.goal {
+            self.on_goal_signal(agent, &goal, true, &mut goal_out);
+        }
         let is_duo = self.org.is_duo(agent);
         let task_at_launch = self.rt_mut(agent).task_at_launch;
         let trigger = signal
@@ -243,7 +259,7 @@ impl Engine {
         };
         let had_reply = reply_event.is_some();
         // The reply goes out before the state change it came with (P2-D8).
-        let mut out: Vec<Event> = reply_event.into_iter().collect();
+        let mut out: Vec<Event> = reply_event.into_iter().chain(goal_out).collect();
         let asks = signal.state == Some(ScreenState::NeedsInput);
         let waiting_on = signal.waiting_on.filter(|_| asks);
         let moved =

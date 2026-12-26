@@ -64,6 +64,11 @@ impl Engine {
         let old = std::mem::replace(&mut self.org, org);
         let mut follow = Vec::new();
         self.follow_edit(&old, edit, &mut follow);
+        self.drop_goals_of(&old, &mut follow);
+        if let OrgEdit::EditAgent { draft, .. } = edit {
+            self.retry_goal(&draft.name, &mut follow);
+        }
+        self.sync_goals(true, &mut follow);
         out.push(self.org_changed(&old));
         out.extend(follow);
         Ok(())
@@ -112,6 +117,8 @@ impl Engine {
             self.mark_last_good(&mut out);
         }
         out.extend(fine);
+        self.drop_goals_of(&old, &mut out);
+        self.sync_goals(false, &mut out);
         out
     }
 
@@ -261,6 +268,7 @@ impl Engine {
         }
         if let Some(rt) = self.agents.remove(from) {
             self.agents.insert(to.clone(), rt);
+            self.move_goal(from, to, out);
         }
     }
 

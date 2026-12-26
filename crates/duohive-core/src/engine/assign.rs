@@ -123,7 +123,7 @@ impl Engine {
         matches!(
             rt.status.state,
             AgentState::Stopped | AgentState::Finished | AgentState::Idle
-        ) && rt.delivery.is_none()
+        ) && !rt.is_pending()
             && rt.creating.is_none()
             && !rt.stopping
     }

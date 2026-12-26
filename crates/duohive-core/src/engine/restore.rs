@@ -183,13 +183,17 @@ impl Engine {
         self.refresh_notice(agent, out);
     }
 
-    /// Shows the version notice and the restore note together under the row (RR-D3).
+    /// Shows the version notice, the restore note and the goal's note together under the row (RR-D3).
     pub(super) fn refresh_notice(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
         let rt = self.rt_mut(agent);
-        let parts: Vec<&str> = [rt.version_notice.as_deref(), rt.restore_note.as_deref()]
-            .into_iter()
-            .flatten()
-            .collect();
+        let parts: Vec<&str> = [
+            rt.version_notice.as_deref(),
+            rt.restore_note.as_deref(),
+            rt.goal.note(rt.status.state),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         let shown = (!parts.is_empty()).then(|| parts.join(" \u{b7} "));
         if rt.notice != shown {
             rt.notice.clone_from(&shown);

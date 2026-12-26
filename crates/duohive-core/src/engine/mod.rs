@@ -8,6 +8,7 @@ mod chat;
 mod create_org;
 mod driver;
 mod duo;
+mod goal;
 #[cfg(test)]
 mod harness;
 mod inbox;
@@ -222,6 +223,8 @@ struct AgentRt {
     closed_task: Option<TaskRow>,
     /// The hash of the stacked prompt the current launch used.
     prompt_version: Option<String>,
+    /// Its session goal (TD §5.9).
+    goal: goal::GoalRt,
 }
 
 impl AgentRt {
@@ -267,7 +270,14 @@ impl AgentRt {
             open_task: None,
             closed_task: None,
             prompt_version: None,
+            goal: goal::GoalRt::default(),
         }
+    }
+
+    /// Whether something typed in is waiting for a sign that the agent took it: a task or
+    /// message (P2-D11), or a goal (TD §5.9).
+    fn is_pending(&self) -> bool {
+        self.delivery.is_some() || self.goal.is_typed()
     }
 }
 
@@ -603,7 +613,7 @@ impl Engine {
                     notice: rt.and_then(|r| r.notice.clone()),
                     problem: problems.remove(&name),
                     worktree: rt.and_then(|r| r.worktree.clone()),
-                    delivery_pending: rt.is_some_and(|r| r.delivery.is_some()),
+                    delivery_pending: rt.is_some_and(AgentRt::is_pending),
                     inbox: self.waiting(&name),
                 };
                 (name, view)
@@ -733,7 +743,10 @@ impl Engine {
             agent: agent.clone(),
             status,
         });
-        if note_cleared {
+        if !to.is_running() {
+            self.goal_session_over(agent);
+        }
+        if note_cleared || self.rt_mut(agent).goal.row.is_some() {
             self.refresh_notice(agent, out);
         }
         self.alert_after(agent, &before, out);
@@ -768,6 +781,10 @@ impl Engine {
         if to.is_at_rest() {
             self.deliver_next(agent, out);
         }
+        // TD §5.9: a goal held while the agent waited on you.
+        if before.state == AgentState::Waiting && to == AgentState::Working {
+            self.deliver_goal(agent, out);
+        }
         true
     }
 
@@ -780,9 +797,9 @@ impl Engine {
         f: impl FnOnce(&mut AgentRt),
     ) {
         let rt = self.rt_mut(agent);
-        let before = (rt.worktree.clone(), rt.delivery.is_some());
+        let before = (rt.worktree.clone(), rt.is_pending());
         f(rt);
-        let after = (rt.worktree.clone(), rt.delivery.is_some());
+        let after = (rt.worktree.clone(), rt.is_pending());
         if after.0 != before.0 {
             self.worktrees_stale = true;
         }

@@ -6,8 +6,8 @@
 
 use std::time::Duration;
 
-use super::Engine;
 use super::lifecycle::{GiveRefusal, getting_ready, typing_into};
+use super::{AgentRt, Engine};
 use crate::card::{CardChange, CardSource};
 use crate::event::Event;
 use crate::inherit::resolve;
@@ -155,10 +155,7 @@ impl Engine {
     /// it must wait (P3-D23).
     fn settled(&self, agent: &AgentName) -> Option<WaitOutcome> {
         let pending = self.creating_worktree(agent)
-            || self
-                .agents
-                .get(agent)
-                .is_some_and(|rt| rt.delivery.is_some());
+            || self.agents.get(agent).is_some_and(AgentRt::is_pending);
         match self.state_of(agent) {
             _ if pending => None,
             AgentState::Stopped => Some(WaitOutcome::Stopped),

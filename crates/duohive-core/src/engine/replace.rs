@@ -139,6 +139,8 @@ impl Engine {
         }
         self.sync_agents();
         self.close_for_removed(&removed, now, out);
+        self.drop_goals_of(&old, out);
+        self.sync_goals(false, out);
         out.push(self.org_changed(&old));
         out.push(Event::OrgReplaced);
     }

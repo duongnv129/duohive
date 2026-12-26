@@ -79,6 +79,8 @@ impl Engine {
             rows.into_iter().partition(|r| self.knows(&r.agent));
         let running = known.iter().filter(|r| r.status.state.is_running()).count();
         let restored = known.into_iter().map(|row| self.restore(row)).collect();
+        // Before the replay, whose hooks may say how a goal went.
+        self.load_goals(&mut out);
         self.usage_start_up(&mut out);
         // With rows for agents the org no longer names, the inventory decides.
         if orphans.is_empty() && self.org_error.is_none() {
@@ -196,6 +198,7 @@ impl Engine {
         // Orphan sessions no longer hold their worktrees in use.
         self.worktrees_stale = true;
         out.push(Event::Reconnected);
+        self.sync_goals(false, out);
         self.run_closed_calls(out);
         self.deliver_all(out);
     }
@@ -366,6 +369,7 @@ impl Engine {
         let old = std::mem::replace(&mut self.org, org);
         self.sync_agents();
         let restored = rows.into_iter().map(|row| self.restore(row)).collect();
+        self.load_goals(out);
         out.push(self.org_changed(&old));
         self.org_error = Some(e.clone());
         out.push(Event::OrgFileError(Some(e)));
