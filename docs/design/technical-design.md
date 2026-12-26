@@ -164,7 +164,7 @@ OpenCode reports the answer (`permission.replied`, spike S2), where the exceptio
 | working | The CLI asks for approval or input | waiting |
 | waiting | The user answers | working |
 | waiting | The turn ends after the user declines | finished (idle for Duo) |
-| working | Turn ends (any agent but Duo) | finished |
+| working | Turn ends (any agent but Duo), with no session goal active (§5.9) | finished |
 | working | Turn ends (Duo) | idle |
 | finished | The user selects the agent (`ViewAgent`) | idle |
 | finished, idle | New work taken: a `busy` or prompt-submit hook after a task or message is typed in as the next turn, or a `~` busy read where the CLI has no busy hook. The paste alone moves nothing: the agent stays at rest, with the delivery pending, for at most 5 s. Where the adapter has a dialog check (OpenCode, §5.5), a dialog that stays open or opens during the paste fails the paste, nothing is submitted, and the task is reported not taken | working |
@@ -225,14 +225,14 @@ The same path serves you, Duo, and a task given to a role. Giving work depends o
 A fresh launch:
 
 1. **Resolve settings:**
-   - **Prompt:** stacked as org, then team, then role, then agent, each under a heading naming its level.
+   - **Prompt:** stacked as org, then team, then role, then agent, each under a heading naming its level. An agent's own prompt used as its session goal is left out of the stack (§5.9).
    - **Directory, CLI, flags, model, effort, worktree default:** the nearest value up the tree wins, ending at the org defaults in `org.toml`.
 2. **Choose where it runs:** the agent's directory, or a new worktree (§5.3).
    A new worktree needs the agent's directory to be in a git repo (`new worktree needs a git repo; <dir> isn't one`); the launch waits for git to create it, then runs there (`LaunchSpec.cwd`), and the session row records the worktree's task so a restart still knows it is in use.
 3. **Build the command:** `CliAdapter::launch(spec)` produces the command line and environment:
    - the standing instructions, the hooks, the MCP config and the model and effort;
    - any extra flags (the Claude Code adapter refuses a spec whose flags hold `--dangerously-skip-permissions` or `--allow-dangerously-skip-permissions`: `LaunchError::Invalid`, and the agent ends errored with that reason);
-   - the task as the first prompt, if there is one (starting by hand gives none);
+   - the task as the first prompt, if there is one (starting by hand gives none, or the agent's session goal, §5.9);
    - `DUOHIVE_TOKEN=<per-launch secret>` (§6.1).
 4. **Start the window:** `Runtime::start` opens the agent's window on `tmux -L duohive`, a server DuoHive starts with `-f /dev/null` and `default-shell /bin/sh`, so the user's tmux config (hooks, `destroy-unattached`) and a non-POSIX login shell can't break replies or the launch script (the cost: attaching users get stock key bindings);
    the agent becomes `starting`, and its first hook moves it on.
@@ -553,6 +553,44 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
   A review you approve shows the digest to Duo's model, so it reaches that CLI's model provider like anything else Duo reads.
 - **Settings.** `settings.toml`: `record_usage` (default `true`), `offer_reviews` (`true`), `show_chat` (`false`), `usage_raw_days` (14) and `usage_summary_days` (183) (§7).
 
+### 5.9 Session goal (v1.1)
+
+The design for the PRD's *Session goal*. DuoHive uses each CLI's own `/goal`: it types the command and follows the result, and never judges a goal itself.
+Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-goals).
+
+- **The field.** `goal` (boolean, default false) on `[[team.role.agent]]` and `[[role.agent]]` only; elsewhere it fails to parse like any unknown key.
+  It is a field of `AgentDef`, not of `Fields`, so it is never inherited.
+- **Splitting the prompt.** With `goal` on and a non-empty own prompt, the resolved prompt stacks org, team and role only, and the own prompt, trimmed, becomes `ResolvedAgent.goal`.
+  With it off, or with an empty prompt, nothing changes from §5.1.
+- **Validation** (forms, `propose_org_change` and the org file): at most 4,000 characters, Claude Code's limit, for both CLIs; and not a word `/goal` reads as a command (UI §4.4.1).
+- **Saved state.** `goals(agent PRIMARY KEY, hash, state, reason)` in `state.db`, a new migration.
+  `hash` is the goal text's, so a changed text is a new goal; `state` is `pending`, `active` or `ended`.
+  `ended` covers met and given up, and is the only state that keeps a goal from being set again. Stopping the agent returns an `active` goal to `pending`.
+  A rename moves the row, and deleting the agent removes it.
+- **Setting it.** A save that adds or changes a goal makes it `pending`; the engine then acts on the agent's state:
+  - **stopped, errored:** nothing until the next launch. A launch with no task passes `/goal <text>` as the first prompt, where a task would go; a launch with a task passes the task, and the goal stays `pending`.
+  - **finished, idle:** `/goal <text>` is pasted and submitted through the task path (§5.1), with the same 5 s sign.
+  - **starting:** at the first rest, as a queued message is.
+  - **working:** interrupt, wait for the input box, then paste as above. The interrupt is the adapter's `interrupt_keys`: one `Escape` for Claude Code, two 300 ms apart for OpenCode, whose first only asks for the second.
+  - **waiting:** held; a key could answer the open prompt. It is set once the agent leaves `waiting`.
+  - **you are typing into it:** held until you stop, as for any delivery (§6.3).
+- **Order:** a pending goal is delivered before queued messages.
+  Nothing else interrupts a turn: tasks and messages still wait for rest.
+- **Clearing it:** turning `goal` off, or emptying the prompt, takes the same path with `/goal clear` when the goal is `active`, and deletes the row.
+- **Resume and restart (§5.6, §5.7):** the launch passes no goal.
+  An `active` goal is left to the CLI, which brings its own back; a `pending` one is set at the first rest.
+- **Following it.** `CliAdapter` reports `GoalSignal::{Active, Paused, Met, Ended { reason }, Cleared}`:
+  - **Claude Code:** the `goal_status` records of the transcript at `transcript_path`, read when a `Stop` or `UserPromptSubmit` hook arrives.
+  - **OpenCode:** the `rpc.opencode.goal.changed` event, whose `goal` holds `status` and `reason`; the plugin passes them on as a new `goal` hook event.
+- **Status (§4.2).** Claude Code fires `Stop` after every goal turn and goes on about 3 s later with no `UserPromptSubmit`, so a turn end alone would read as finished.
+  While a goal is `active`, a turn end leaves the agent `working`, and `Met`, `Ended`, `Paused` or `Cleared` moves it to finished.
+  If neither a signal nor a busy hook comes within `GOAL_HOLD` (30 s) and a screen read finds the agent at rest, it becomes finished and its goal stays `active`: Claude Code hands control back this way after several turns without a tool.
+  OpenCode runs all of a goal's turns as one execution, so its turn end already comes last.
+- **Failures.** With no sign within 5 s, or a CLI that has no `/goal` or has it off (Claude Code's `disableAllHooks`), the goal stays `pending`, the row says `couldn't set the goal · <reason>`, and it is tried again at the next save or start, never in a loop.
+- **Clones (§5.4):** an agent cloned from a role's first agent takes neither `goal` nor a prompt used as a goal.
+- **Duo:** `propose_org_change` takes `goal` for an agent; approving the card is the same save as yours.
+- **Learn from use (§5.8):** a goal run is one task, since the agent stays `working`; `prompt_version` is the hash of the instructions, without the goal.
+
 ## 6. Messaging, Duo and MCP
 
 ### 6.1 Identity
@@ -765,6 +803,8 @@ prompt = "API URLs use hyphens."
 [[team.role.agent]]
 name = "auth-service"
 directory = "~/code/auth"
+prompt = "Tokens rotate daily. Done when make test passes, or stop after 20 turns."
+goal = true                 # optional, agents only: the prompt is the session goal (§5.9)
 
 [[role]]                    # roles directly under Duo
 name = "Generalist"
@@ -878,6 +918,7 @@ Errors are shown where they apply, never only in a log.
 | 4. Scale and polish | Performance targets at 100 agents on the release benchmark, silencing and activity-poll tuning, first-run setup with templates, model and effort picker, key and mouse completeness, the key-binding editor, the accessibility re-check. Built 2026-10-22; the gate run is done in CI and the one-hour run and the screen walk by the author (2026-10-25); the author's approvals and the sign-off are open ([phase-4-plan](../plans/phase-4-plan.md#open-items-carried-to-the-end-of-the-phase)) |
 | v1.1. Resume an old session | §5.6; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The `SessionCatalog` port in `duohive-core`, its readers in `duohive-cli` and the runner in `duohive`, `sessions.cli_session_id` in `duohive-store`, the picker in `duohive-tui`; the three spikes (R1 to R3) ran first. Tests: adapter snapshot tests of the resume launch commands, parsing of recorded session files and `opencode session list` output, core tests for the in-use refusal, the errored-agent kill and the worktree re-mark, and a TUI snapshot of the picker |
 | v1.1. Learn from your own use, chat hidden by default | §5.8; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The digest and `Feature` in `duohive-core`, the tables in `duohive-store` (migrations 10 and 11), `read_stats` in `duohive-mcp`, the stats command in `duohive`, the review card, Settings rows and `c` key in `duohive-tui` |
+| v1.1. Session goal | §5.9; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md) |
 | 5. Open-source launch | The pre-launch UX check, CI release gate, release builds for macOS and Linux (`release-binaries.yml`; `cargo-dist` is not used by any workflow), docs. Alpha pre-releases are published from CI; the crates.io and Homebrew release is open ([status board](../plans/status.md)) |
 
 ## 13. Risks
@@ -892,6 +933,8 @@ Errors are shown where they apply, never only in a log.
 | The settle mechanism doesn't work as planned: the one-a-second `list-windows` activity query for all agents (chosen by spike S0 over format subscriptions) reports too slowly or costs too much at 100 windows | Spike S0 measured it before `duohive-tmux` (median delay 0.48–0.53 s, reader about 0.2–0.3 % of a core at 100 windows); the basic `bench` re-measures it in phase 1 |
 | Silencing (`no-output`, chosen by spike S0) does not quiet busy panes enough at 100 agents | Measured by the basic `bench` in phase 1; fallback: pause unselected panes harder and read on settle only |
 | v1.1: a review nudges prompts toward a figure (fewer stops) that is not quality, and the changes pile up | Every change is a card you approve; at most 3 per review; the digest shows the version before and after, so a bad change shows in the next review; rejected changes are not repeated (§5.8) |
+| v1.1: a session goal that can't be met keeps an agent working and spending tokens | The form asks for an end and a limit; the CLI's own check can give up; stopping the agent or clearing the goal ends it (§5.9) |
+| v1.1: goal signals are not a documented API (Claude Code's `goal_status` records, OpenCode's `rpc.opencode.goal.changed`) | Verified on 2.1.355 and 2.2.5 (spike G1); without a signal the 30 s hold falls back to a screen read (§5.9) |
 | Ratatui pre-1.0 breaking changes | Pinned version, deliberate upgrades |
 | Users whose agents run on Codex can't use DuoHive for them in v1 | Codex is deferred to after v1, not ruled out: it is one more adapter and spike behind the same `CliAdapter` port |
 | Single process: work pauses while DuoHive is closed | Accepted for v1; the command/event boundary makes a background service a later move |

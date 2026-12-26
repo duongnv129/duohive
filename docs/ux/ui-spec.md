@@ -703,7 +703,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
   A new team or top-level role starts on the next colour no sibling uses.
   A role inside a team has no `Colour` row: it takes its team's.
   Changing it takes effect when the form is saved, and the Org pane redraws.
-- **Running agents:** edits are saved now and apply on the agent's next start.
+- **Running agents:** edits are saved now and apply on the agent's next start; a session goal applies at once (below).
 
 ```
 ┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐
@@ -730,6 +730,43 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+**Session goal (v1.1).** The agent form has a checkbox under its prompt, `Use as session goal`, off by default; no other form has it.
+
+```
+│  Prompt  (stacks under: Org › Payments › Backend)                            │
+│  ┊ Org       Ask before you delete anything.                                 │
+│  ┊ Payments  One repo; make test must pass before every commit.              │
+│  ┊ Backend   You are the backend engineer. Write the test first.             │
+│  ┌─ Session goal ─────────────────────────────────────────────────────────┐  │
+│  │ Failed payments retry up to 3 times. Done when the retry tests and     │  │
+│  │ make test pass, or stop after 20 turns.                                │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│  [x] Use as session goal                                                     │
+│      say when it is done, and a limit: "or stop after 20 turns"              │
+│                                                                              │
+│  billing-api is working: saving stops its turn and sets this goal            │
+│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
+```
+
+- **Toggling:** `space` or a click. The box's title changes at once between `Own prompt` and `Session goal`; its text stays. The hint under the checkbox shows only while it is checked.
+- **The stacked prompts above** are the agent's instructions; the goal is not added to them.
+- **What saving does** is said on the line above the buttons when the goal is new, changed or cleared:
+
+| The agent is | Line |
+|---|---|
+| stopped, errored | `<agent> starts on this goal at its next start` |
+| finished, idle | `<agent> is idle: saving starts it on this goal` (`finished` when finished) |
+| starting | `<agent> is starting: this goal is set when it is ready` |
+| working | `<agent> is working: saving stops its turn and sets this goal` |
+| waiting | `<agent> is waiting on you: this goal is set after you answer` |
+| running, and the goal was turned off or emptied | `saving clears <agent>'s goal` |
+
+  When other fields changed too, `other changes apply on next start` follows on its own line.
+- **Errors under the box:** `a goal has at most 4000 characters (<n>)`, and `"<word>" is a /goal command, not a goal` for a text that is only `clear`, `stop`, `off`, `reset`, `none`, `cancel`, `pause` or `resume`.
+- **While a goal is active** the agent shows `●` working, also between turns; the CLI shows the goal in its own pane.
+- **Row notes** (the line under the agent's row, §4.1.5): `goal waits for your answer`, `goal ended · <reason>` when the CLI gave up on it, and `couldn't set the goal · <reason>`. A goal that is met leaves no note: the agent is `✓` finished.
+- **On a card** (§4.6) the checkbox is one more field: `+ session goal: on`, or `~ session goal: off → on`.
 
 **Model and effort dropdown (phase 4).** The closed field is `[ inherit: sonnet ▾ ]`; `enter` or a click opens a popup under it.
 
@@ -947,7 +984,7 @@ It is part of the form it is in; nothing opens over the form.
 
 (Shortened: the form's other fields are in §4.4.1.)
 
-- **Title:** what the text is: `Own prompt`, `Role prompt`, `Team prompt`, `Org prompt` or `Task`.
+- **Title:** what the text is: `Own prompt` (`Session goal` when it is used as one, §4.4.1), `Role prompt`, `Team prompt`, `Org prompt` or `Task`.
 - **Width:** the text wraps at the box's width, at word boundaries; a word wider than the box breaks at its edge.
   The box follows the form, which narrows with the terminal, and resizing keeps the cursor at the same place in the text.
   Wrapping is display only: the text holds only the line breaks you typed.

@@ -1017,3 +1017,22 @@ For each of Claude Code and OpenCode:
 - [ ] 80x24: the picker, the confirmation and the footer fit and read well.
 - [ ] 160x48: the same.
 - [ ] Claude Code only: compare the picker's titles for one directory against Claude Code's own `/resume` list for the same directory (5 to 10 sessions) and report any title that differs.
+
+## G1 Session goals
+
+Run on 2026-12-26 with Claude Code **2.1.355** (Haiku 5.5, `--setting-sources project`, manual permission mode, a hook recorder in `--settings`) and OpenCode **2.2.5** (`--standalone`, `OPENCODE_CONFIG`), each in a new folder under `/tmp`, in tmux 3.8 on a throwaway socket.
+Text was pasted as DuoHive does (`load-buffer`, `paste-buffer -d -p`, then `Enter`). Each check ran once.
+
+| Check | Claude Code | OpenCode |
+|---|---|---|
+| Multi-line `/goal` as the first prompt | Works (`-- "/goal …"`); starts a turn at once | Works (`--prompt=/goal …`); starts a turn at once |
+| Goes on by itself when not met | Yes; `Stop` fired after each turn, the next `PreToolUse` 3 s later, no `UserPromptSubmit` | Yes; the turns are one execution, with one `session.execution.succeeded` at the end |
+| Interrupt a turn | One `Escape`; the input box is empty after it and the goal still active | Two `Escape`s, 300 ms apart (`esc again to interrupt` after the first); the goal shows `goal paused` |
+| New `/goal` after the interrupt | Replaces the old one | Replaces the old one |
+| New `/goal` typed while working, no interrupt | The goal changes at once, but the running command finishes first | Not tried |
+| `/goal clear` | Works at rest and while working; the turn itself goes on | Works at rest |
+| Sign that it is met | Transcript record `{"type":"goal_status","met":true,"condition":…,"reason":…}` | Event `rpc.opencode.goal.changed` with `status: "complete"` and `reason`; `active`, `rounds` and `maxRounds: 50` before that |
+
+[Claude Code's documentation](https://code.claude.com/docs/en/goal) adds: at most 4,000 characters, unavailable with `disableAllHooks`, and an active goal comes back on `--resume`.
+
+**Not covered, for the plan's first task:** a goal after `--resume` and `--session`; the records and events for a goal given up on; a goal set while an approval is open; and Claude Code under `"editorMode": "vim"`.

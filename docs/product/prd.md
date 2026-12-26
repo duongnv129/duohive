@@ -150,6 +150,7 @@ Phases 1–4 deliver them. Should and Could items ship if they fit; they don't b
 | **v1.1** | Pick up where you left off: after a reboot, DuoHive resumes the agents that were working, waiting or starting, in their own sessions, and the org pane comes back as you left it (folds and selection) | A reboot or crash costs no working context, and the org looks as you left it |
 | **v1.1** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context | Finish work started outside DuoHive, or earlier, without re-briefing the agent |
 | **v1.1** | Learn from your own use: DuoHive records tasks and feature use on your machine; a review card makes Duo study the figures and propose prompt and org changes you approve | Prompts and the org get tuned from evidence about this user, not by feel |
+| **v1.1** | Session goal: an agent's own prompt can be its goal, which it works toward turn after turn until it is met; saving a new one replaces it in the running session | The role says how to work and the agent what to achieve, without retyping it or restarting |
 | **v1.1** | The Duo chat pane is hidden by default (`c` shows it) | More room for the agent; Duo is still one `enter` away |
 | **Won't (v1)** | Delegation chains, Jira, revive or fork (resume comes in v1.1), diff review, shared tasks and locks, nested terminals, Codex (deferred to after v1), custom CLIs | See *What We're NOT Building* |
 
@@ -157,8 +158,8 @@ Phases 1–4 deliver them. Should and Could items ship if they fit; they don't b
 
 ```
 You (the manager)                ← root; your manager agent, Duo, lives here
-├── Team: Payments               ← optional grouping (team or project)
-│   ├── Role: Backend            ← a role holds one or more agents
+├── Team: Payments               ← optional grouping, usually one project
+│   ├── Role: Backend            ← a position, with the full prompt for its work
 │   │   ├── auth-service         ← agent (standing teammate)
 │   │   └── billing-api
 │   └── Role: QA
@@ -173,7 +174,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 - **Levels:** three fixed levels under you: team → role → agent.
   - Teams are optional: a role can sit directly under you.
   - Agents never sit under other agents.
-- **Standing agent:** a named teammate with **at most one live session at a time**. To do more in parallel, add another agent to the role.
+- **Standing agent:** a named teammate with **at most one live session at a time**. To do more in parallel, add another agent to the role: a role works on as many tasks at once as it has agents.
 
 | Agent field | Meaning |
 |---|---|
@@ -181,7 +182,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 | CLI | Claude Code or OpenCode |
 | Flags | Extra options passed to the CLI |
 | Directory | Where it works |
-| Prompt | Its standing instructions |
+| Prompt | Its standing instructions, or its session goal (v1.1, *Session goal*) |
 | Model, effort | Chosen from what the CLI offers |
 | Worktree default | Whether new work runs in a fresh git worktree (on/off); you can change it each time you give work |
 | Status (live) | stopped · starting · working · waiting on you · finished · idle · errored, plus **quiet** as an overlay. Rows say "waiting"; definitions say "waiting on you". A `~` before the state (`~● working`) means DuoHive is reading the screen rather than hearing it from the CLI |
@@ -398,6 +399,54 @@ DuoHive sees every task, so it can show which roles and prompts work for this us
 
 **Not in scope:** any upload, account or comparison between users; a change made without a card; reading what agents wrote; a review that starts by itself.
 
+### Session goal (v1.1)
+
+**Why:** a role's prompt says how to work, but what one agent should achieve is retyped as a task, and the agent stops after each turn whether or not the work is done.
+Claude Code and OpenCode can both hold a goal for a session: after each turn a check decides whether it is met, and the agent goes on until it is.
+
+**How it works:**
+- **One checkbox.** An agent's own prompt can be used as its session goal. It is off by default, and only agents have it, not the org, a team or a role.
+- **What the agent gets:**
+
+  | | Instructions (how to work) | Goal (what to achieve) |
+  |---|---|---|
+  | **Off** | org + team + role + the agent's own prompt | none |
+  | **On** | org + team + role | the agent's own prompt, and nothing else |
+
+  For example, with the goal on:
+
+  ```
+  Instructions   Org             Ask before you delete anything.
+                 Team: Payments  One repo; make test must pass before every commit.
+                 Role: Backend   You are the backend engineer. Write the test first.
+
+  Goal           Failed payments retry up to 3 times. Done when the retry tests
+                 and make test pass, or stop after 20 turns.
+  ```
+
+  The two are never combined: a standing rule such as "ask before you delete" is never finished, so a goal holding it could not be met.
+  Agents of one role share its instructions while each has its own goal.
+- **When the goal is set:**
+
+  | The agent is | Saving a new or changed goal |
+  |---|---|
+  | stopped or errored | It is set at the next start, and the agent starts working on it |
+  | finished or idle | It is set now, and the agent starts working |
+  | starting | It is set as soon as the agent is ready |
+  | working | The current turn is interrupted and the goal replaced; a half-finished step may be cut off |
+  | waiting on you | It is replaced once you have answered, so nothing is typed onto the question |
+
+  Edits to the org, team or role prompt still apply on the next start.
+- **Clearing it:** turning the checkbox off, or emptying the prompt, clears the goal in the running session.
+- **With a task:** an agent started with a task does the task first; its goal is set when that turn ends.
+- **While a goal is active** the agent counts as working between turns, so it raises no "finished" alert and messages to it wait until the goal ends.
+- **When it ends:** a goal that is met, or that the CLI gives up on, is not set again until you change it, so a restart never repeats finished work.
+  A goal cut short by stopping the agent is set again at its next start.
+- **Approvals are unchanged:** the agent still waits for you wherever its CLI asks.
+- **Cost:** a goal keeps an agent working, and spending tokens, until it is met. The form says to give it an end and a limit.
+
+**Not in scope:** a goal on a role, a team or Duo; several goals at once; a goal history; and DuoHive judging whether a goal is met.
+
 ### UX principles
 
 Every screen is checked against these before it ships.
@@ -504,6 +553,7 @@ None. All were resolved on 2026-10-03; each answer is in the Decisions Log. Inte
 | Org pane shape | One inline tree, team → role → agent, one line per row, folded with `▾` `▸`: a colour per team from a fixed palette of four, a rule in it after each team's name, the agent's state glyph first, then name, time and last reply on one line; a `▌` bar and wash for the selected row, a solid row for the agent typed into; Duo as the first row; no setting (decided 2026-11-29, superseding the boxes of 2026-11-16 to 2026-11-18) | The grouped boxes with a Manager card (shipped in #79, replaced because its frames cost width and height, its selected agent's second line made the rows jump, and the state icon sat far from the name); keeping the classic connector tree beside the new one as a choice; a divider row above each team; the reply on the selected agent only | Fewer lines and no frames keep more agents and more of each line on screen; a state that opens a second line makes the list jump; the colour per team and the fixed palette stand from the earlier decision; one layout is less to build, test and explain than a setting; a rule that carries the team's name costs no extra row |
 | Learning from use | v1.1: tasks and feature use are recorded locally; a review card (after 20 tasks) starts Duo on a review of the figures; Duo proposes at most 3 changes as ordinary cards with a `Why` (decided 2026-12-15) | A report you act on yourself; changes applied without a card, as Hermes Agent edits its own skills; a separate analyst agent on a schedule | Reuses cards and Duo, so every change is still yours to approve; an agent editing its own instructions can drift; no scheduler and no new network code |
 | Usage data | Recorded on this machine only, erasable (decided 2026-12-15) | An opt-in upload to a server | Keeps the private promise; tuning for one user needs only that user's data |
+| Session goal | A checkbox makes the agent's own prompt its goal, through each CLI's own `/goal`; saving a changed goal interrupts the turn and replaces it (decided 2026-12-26) | A separate goal field; DuoHive running its own goal loop; sending the goal as an ordinary message; waiting for a pause | One text to keep; the CLIs already check the goal after each turn; you get what you just saved |
 | Chat pane | Hidden by default, `c` toggles; Duo is reached by `enter` on its row (decided 2026-12-15) | Keep it shown; remove it | Cards already live in Needs you; the feature counts will show whether the pane earns its space |
 | Skipping permission prompts | Never allowed: `--dangerously-skip-permissions` and `--allow-dangerously-skip-permissions` are refused everywhere (decided 2026-10-18) | Allow per agent | Every risky action stays behind the CLI's own prompts and DuoHive's approvals |
 | Launch name checks | The trademark, domain and organisation name checks are not part of the launch (decided 2026-10-25) | Run them before launch | The name is the author's personal brand; they would block nothing the author is willing to change |

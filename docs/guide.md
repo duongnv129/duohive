@@ -57,6 +57,26 @@ In the Duo pane (`c` shows it), `@auth-service run the tests again` goes straigh
 
 Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`enter`**. If the agent has no sessions to continue, it starts a new one at once and no picker appears. Otherwise pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
 
+### Give an agent a goal (v1.1, not released yet)
+
+A task is one turn; a goal keeps an agent working, turn after turn, until it is met. Set the org up like this:
+
+| Level | Write | Example |
+|---|---|---|
+| **Team** | one project: its repo and rules | One repo; `make test` must pass before every commit. |
+| **Role** | a position: the full prompt for how it works | You are the backend engineer. Write the test first. |
+| **Agent** | what this one should achieve | Failed payments retry up to 3 times. Done when the retry tests and `make test` pass, or stop after 20 turns. |
+
+1. Select the agent, press `e`, and write the goal in its prompt.
+2. Check **Use as session goal** (`space`) and save. The org, team and role prompts stay its instructions; only its own prompt is the goal.
+3. A stopped agent starts on the goal when you press `enter`. An idle one starts at once.
+
+To change the goal, edit it and save: a working agent stops its current turn and takes the new goal. Uncheck the box to clear it.
+
+- **Give it an end and a limit.** "You are a backend engineer" is never finished, so the agent would keep going and spend tokens. Say how it proves it is done, and add "or stop after 20 turns".
+- **It still asks you** for whatever its CLI needs approval for, in **Needs you**.
+- **More work at once:** a role does as many tasks as it has agents, so add an agent to the role and give it its own goal.
+
 ### Learn from your own use
 
 DuoHive records, on this machine only, how each agent's tasks end (finished, stopped by you, errored) and which features you use. Raw rows are kept 14 days and daily summaries about six months. Nothing is sent anywhere.
