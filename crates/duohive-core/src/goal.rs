@@ -65,10 +65,17 @@ pub fn set_command(goal: &str) -> String {
     format!("/goal {}", goal.trim())
 }
 
+/// Whether `/goal <text>` would be read as a command instead of a goal.
+pub fn is_command_word(text: &str) -> bool {
+    COMMAND_WORDS
+        .iter()
+        .any(|w| text.trim().eq_ignore_ascii_case(w))
+}
+
 /// Why `goal` can't be a session goal (UI §4.4.1).
 pub fn goal_text_error(goal: &str) -> Option<String> {
     let goal = goal.trim();
-    if COMMAND_WORDS.iter().any(|w| goal.eq_ignore_ascii_case(w)) {
+    if is_command_word(goal) {
         return Some(format!("\"{goal}\" is a /goal command, not a goal"));
     }
     let n = goal.chars().count();

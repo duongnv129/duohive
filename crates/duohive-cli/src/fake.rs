@@ -176,6 +176,7 @@ impl CliAdapter for FakeCliAdapter {
             state,
             last_reply,
             waiting_on: None,
+            goal: None,
         }
     }
 

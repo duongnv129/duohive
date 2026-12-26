@@ -337,6 +337,8 @@ fn check_scenarios(log_dir: &Path, results: &Value, instructions: &str) {
         ]
     );
     check_trimmed(log_dir);
+    goal_changes_are_sent_once_per_status(log_dir);
+    a_subagents_goal_is_ignored(log_dir);
     let row = |s: &str| -> Value { s.split_whitespace().collect() };
     // edit, shell, read, grep, webfetch, question, subagent, bash, write × allow, ask, deny.
     assert_eq!(
@@ -375,6 +377,38 @@ fn evaluate_allows_only_duohive_tools(results: &Value) {
         results["evaluateDuohive"],
         json!(["allow", "allow", "deny", "ask", "ask", "ask"])
     );
+}
+
+/// A new round of the same goal says nothing; a new goal does, whatever its status.
+fn goal_changes_are_sent_once_per_status(log_dir: &Path) {
+    let sent: Vec<(String, Value)> = raw_deliveries(log_dir, "goal")
+        .into_iter()
+        .map(|(event, payload)| {
+            let status = payload.get("status").cloned().unwrap_or_default();
+            (event, status)
+        })
+        .collect();
+    let want = [
+        ("session-start", Value::Null),
+        ("goal", json!("active")),
+        ("busy", Value::Null),
+        ("goal", json!("active")),
+        ("goal", json!("complete")),
+        ("turn-end", Value::Null),
+        ("goal", Value::Null),
+        ("session-end", Value::Null),
+    ];
+    assert_eq!(sent, want.map(|(e, s)| (e.to_owned(), s)));
+    let complete = &raw_deliveries(log_dir, "goal")[4].1;
+    assert_eq!(
+        *complete,
+        json!({"status": "complete", "reason": "x".repeat(500)})
+    );
+}
+
+fn a_subagents_goal_is_ignored(log_dir: &Path) {
+    let got = events(log_dir, "goal-child");
+    assert_eq!(got, ["session-start", "busy", "session-end"]);
 }
 
 /// Payloads carry only what DuoHive reads, cut to 10 resources of 500 characters.

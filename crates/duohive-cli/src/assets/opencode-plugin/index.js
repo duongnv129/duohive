@@ -27,6 +27,9 @@
 //                  and `.interrupted`, with `duohive_last_reply`: the text
 //                  parts (`session.text.ended`) of the turn's last assistant
 //                  message, in ordinal order
+//   goal           `rpc.opencode.goal.changed`, with the goal's `status` and
+//                  `reason` (neither once it is cleared); sent only for a new
+//                  goal or status
 //   session-end    the cleanup function `setup` returns (it runs at shutdown,
 //                  also after a kill -9 of the TUI)
 //
@@ -140,6 +143,8 @@ async function setup(ctx) {
   const replies = new Map();
   // Open approval requests, by id: their action and "Always allow" patterns.
   const asked = new Map();
+  // The goal last reported, as `id status`.
+  let lastGoal;
   // What the user approved with "Always allow": { action, patterns }.
   const always = [];
 
@@ -235,6 +240,15 @@ async function setup(ctx) {
     deliver("turn-end", payload);
   }
 
+  // Its rounds and timestamps change often; only a new goal or status is told.
+  function goalChanged(goal) {
+    const g = isObject(goal) ? goal : {};
+    const key = `${g.id} ${g.status}`;
+    if (key === lastGoal) return;
+    lastGoal = key;
+    deliver("goal", { status: cut(g.status), reason: cut(g.reason) });
+  }
+
   function onEvent(ev) {
     if (!isObject(ev) || typeof ev.type !== "string") return;
     const type = ev.type;
@@ -301,6 +315,9 @@ async function setup(ctx) {
       }
       case "form.replied":
         markBusy({ type, sessionID });
+        break;
+      case "rpc.opencode.goal.changed":
+        goalChanged(d.goal);
         break;
       default:
         if (TURN_ENDS.has(type)) turnEnd(type, d);

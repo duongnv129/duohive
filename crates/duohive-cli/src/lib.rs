@@ -1,6 +1,7 @@
 //! The CLI adapters: Claude Code and OpenCode.
 
 pub mod claude;
+mod claude_goal;
 pub mod claude_sessions;
 pub mod detect;
 pub mod fake;

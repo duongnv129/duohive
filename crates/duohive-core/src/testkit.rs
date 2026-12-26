@@ -1,8 +1,8 @@
 //! Test-only fixtures and fakes shared across crates.
 
 use crate::adapter::{
-    CliAdapter, CliPresence, DialogCheck, HookCoverage, HookSignal, LaunchError, ModelList,
-    ModelListError, ScreenSignal, ScreenState,
+    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, LaunchError,
+    ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use crate::alert::Alert;
 use crate::card::{Card, CardId};
@@ -723,6 +723,21 @@ impl StubAdapter {
     }
 }
 
+/// `active`, `paused`, `met`, `cleared`, or `ended <reason>`.
+fn stub_goal(text: &str) -> Option<GoalSignal> {
+    match text.trim() {
+        "active" => Some(GoalSignal::Active),
+        "paused" => Some(GoalSignal::Paused),
+        "met" => Some(GoalSignal::Met),
+        "cleared" => Some(GoalSignal::Cleared),
+        other => other
+            .strip_prefix("ended ")
+            .map(|reason| GoalSignal::Ended {
+                reason: reason.to_owned(),
+            }),
+    }
+}
+
 impl CliAdapter for StubAdapter {
     fn list_models(&self) -> Result<ModelList, ModelListError> {
         *self.list_calls.lock().unwrap() += 1;
@@ -765,6 +780,10 @@ impl CliAdapter for StubAdapter {
             files: Vec::new(),
         })
     }
+    /// Any event whose payload has a string `goal`, as [`stub_goal`] reads it.
+    fn goal_signal(&self, _event: &str, payload: &serde_json::Value) -> Option<GoalSignal> {
+        payload["goal"].as_str().and_then(stub_goal)
+    }
     /// Any event whose payload has a string `session_id`.
     fn cli_session_id(&self, _event: &str, payload: &serde_json::Value) -> Option<String> {
         payload["session_id"].as_str().map(str::to_owned)
@@ -791,8 +810,17 @@ impl CliAdapter for StubAdapter {
     }
     /// The last non-blank line names the state (`BUSY`, `ASK`, `REST`, or `TRUST`
     /// for a trust dialog); at rest, the non-blank line above it is the last reply.
+    /// A `GOAL <word>` line anywhere is the goal, as [`stub_goal`] reads it.
     fn read_screen(&self, screen: &str) -> ScreenSignal {
-        let mut lines = screen.lines().rev().filter(|l| !l.trim().is_empty());
+        let goal = screen
+            .lines()
+            .rev()
+            .find_map(|l| l.trim().strip_prefix("GOAL "))
+            .and_then(stub_goal);
+        let mut lines = screen
+            .lines()
+            .rev()
+            .filter(|l| !l.trim().is_empty() && !l.trim().starts_with("GOAL "));
         let last = lines.next().map(str::trim_end);
         let waiting_on = (last == Some("TRUST")).then_some(WaitingOn::TrustFolder);
         let state = match last {
@@ -809,6 +837,7 @@ impl CliAdapter for StubAdapter {
             state,
             last_reply,
             waiting_on,
+            goal,
         }
     }
     fn quit_keys(&self) -> Vec<Key> {
