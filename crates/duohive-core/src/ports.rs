@@ -9,6 +9,7 @@ use crate::adapter::DialogCheck;
 use crate::alert::Alert;
 use crate::card::Card;
 use crate::chat::ChatEntry;
+use crate::goal::GoalRow;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId};
 use crate::launch::{Key, LaunchCommand, Token, WindowId};
@@ -247,6 +248,12 @@ pub trait Store: Send {
     fn save_session(&mut self, row: &SessionRow) -> Result<(), StoreError>;
     /// Removes an agent's session row.
     fn delete_session(&mut self, agent: &AgentName) -> Result<(), StoreError>;
+    /// Every agent's goal, by agent.
+    fn load_goals(&mut self) -> Result<Vec<GoalRow>, StoreError>;
+    /// Inserts or replaces an agent's goal.
+    fn save_goal(&mut self, row: &GoalRow) -> Result<(), StoreError>;
+    /// Removes an agent's goal; one that is not there is fine.
+    fn delete_goal(&mut self, agent: &AgentName) -> Result<(), StoreError>;
     /// All worktree rows.
     fn load_worktrees(&mut self) -> Result<Vec<WorktreeRow>, StoreError>;
     /// Inserts or replaces a worktree row, keyed by agent and task.

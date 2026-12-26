@@ -4,6 +4,7 @@ mod cards;
 mod chat;
 pub mod closed;
 pub mod db;
+mod goals;
 mod messages;
 pub mod model_cache;
 pub mod org_file;

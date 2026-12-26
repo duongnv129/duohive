@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use duohive_core::card::Card;
 use duohive_core::chat::ChatEntry;
+use duohive_core::goal::GoalRow;
 use duohive_core::hook::HookMessage;
 use duohive_core::inbox::{Message, MessageId};
 use duohive_core::launch::{Token, WindowId};
@@ -20,7 +21,7 @@ use rusqlite::{Connection, Row};
 
 use crate::db::{db_err, insert_pending_hook, open_db, take_pending, to_i64};
 use crate::paths::Paths;
-use crate::{cards, chat, messages, org_file, settings_file, usage};
+use crate::{cards, chat, goals, messages, org_file, settings_file, usage};
 
 /// How long the app waits on a locked database.
 const APP_BUSY_TIMEOUT: Duration = Duration::from_millis(1000);
@@ -289,6 +290,18 @@ impl Store for SqliteStore {
             .execute("DELETE FROM sessions WHERE agent = ?1", [agent.as_str()])
             .map(drop)
             .map_err(|e| db_err("cannot delete session", &e))
+    }
+
+    fn load_goals(&mut self) -> Result<Vec<GoalRow>, StoreError> {
+        goals::load(&self.conn)
+    }
+
+    fn save_goal(&mut self, row: &GoalRow) -> Result<(), StoreError> {
+        goals::save(&self.conn, row)
+    }
+
+    fn delete_goal(&mut self, agent: &AgentName) -> Result<(), StoreError> {
+        goals::delete(&self.conn, agent)
     }
 
     fn load_worktrees(&mut self) -> Result<Vec<WorktreeRow>, StoreError> {

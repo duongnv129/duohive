@@ -89,6 +89,9 @@ DROP TABLE tasks;
 ALTER TABLE tasks_new RENAME TO tasks;
 CREATE INDEX tasks_started ON tasks(started_at);
 CREATE TABLE usage_erased(at INTEGER NOT NULL);
+", "
+-- Session goals (TD 5.9). state 'pending' | 'active' | 'ended'; reason: why the CLI gave up on it.
+CREATE TABLE goals(agent TEXT PRIMARY KEY, hash TEXT NOT NULL, state TEXT NOT NULL, reason TEXT);
 "];
 
 pub(crate) fn db_err(what: &str, e: &impl std::fmt::Display) -> StoreError {

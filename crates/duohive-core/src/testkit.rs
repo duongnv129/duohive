@@ -8,6 +8,7 @@ use crate::alert::Alert;
 use crate::card::{Card, CardId};
 use crate::chat::{ChatEntry, ChatKind};
 use crate::cli_kind::CliKind;
+use crate::goal::GoalRow;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId, MessageStatus};
 use crate::inherit::expand_home;
@@ -274,6 +275,8 @@ pub struct FakeStoreState {
     pub deleted_sessions: Vec<AgentName>,
     /// Worktree rows by agent and task.
     pub worktrees: BTreeMap<(AgentName, TaskId), WorktreeRow>,
+    /// Goals by agent.
+    pub goals: BTreeMap<AgentName, GoalRow>,
     /// Queued hooks, oldest first.
     pub pending: Vec<HookMessage>,
     /// Tool calls queued while closed, oldest first.
@@ -315,6 +318,7 @@ impl Default for FakeStoreState {
             sessions: BTreeMap::new(),
             deleted_sessions: Vec::new(),
             worktrees: BTreeMap::new(),
+            goals: BTreeMap::new(),
             pending: Vec::new(),
             queued_tool_calls: Vec::new(),
             messages: BTreeMap::new(),
@@ -421,6 +425,19 @@ impl Store for FakeStore {
         let mut st = self.state.lock().unwrap();
         st.sessions.remove(agent);
         st.deleted_sessions.push(agent.clone());
+        Ok(())
+    }
+    fn load_goals(&mut self) -> Result<Vec<GoalRow>, StoreError> {
+        Ok(self.state.lock().unwrap().goals.values().cloned().collect())
+    }
+    fn save_goal(&mut self, row: &GoalRow) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_save(&mut st)?;
+        st.goals.insert(row.agent.clone(), row.clone());
+        Ok(())
+    }
+    fn delete_goal(&mut self, agent: &AgentName) -> Result<(), StoreError> {
+        self.state.lock().unwrap().goals.remove(agent);
         Ok(())
     }
     fn load_worktrees(&mut self) -> Result<Vec<WorktreeRow>, StoreError> {

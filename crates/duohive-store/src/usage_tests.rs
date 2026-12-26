@@ -117,12 +117,12 @@ fn migration_10_is_appended_and_old_databases_upgrade() {
         old.execute("INSERT INTO ui_state(key, value) VALUES ('keep', 'me')", [])
             .unwrap();
     }
-    assert_eq!(MIGRATIONS.len(), 11);
+    assert_eq!(MIGRATIONS.len(), 12);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 11);
+    assert_eq!(version, 12);
     for table in [
         "tasks",
         "task_daily",

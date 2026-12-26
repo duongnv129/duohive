@@ -1,5 +1,51 @@
 //! Session goals (TD §5.9): an agent's own prompt, handed to its CLI's `/goal`.
 
+use serde::{Deserialize, Serialize};
+
+use crate::names::AgentName;
+
+/// How far an agent's goal is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GoalState {
+    /// To be set in the session.
+    Pending,
+    /// Set, and not known to be over.
+    Active,
+    /// Met or given up on: not set again until its text changes.
+    Ended,
+}
+
+impl GoalState {
+    /// Its stable stored word.
+    pub fn word(self) -> &'static str {
+        match self {
+            GoalState::Pending => "pending",
+            GoalState::Active => "active",
+            GoalState::Ended => "ended",
+        }
+    }
+
+    /// The state a stored word names.
+    pub fn parse(word: &str) -> Option<GoalState> {
+        [GoalState::Pending, GoalState::Active, GoalState::Ended]
+            .into_iter()
+            .find(|s| s.word() == word)
+    }
+}
+
+/// An agent's goal as saved in `state.db` (TD §5.9).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GoalRow {
+    /// Whose goal.
+    pub agent: AgentName,
+    /// The hash of its text, so a changed text is a new goal.
+    pub hash: String,
+    /// How far it is.
+    pub state: GoalState,
+    /// Why the CLI gave up on it.
+    pub reason: Option<String>,
+}
+
 /// Most characters a goal may have, for both CLIs: Claude Code's limit.
 pub const GOAL_MAX_CHARS: usize = 4000;
 /// What removes a session's goal.
