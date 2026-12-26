@@ -12,6 +12,7 @@ mod support;
 use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, Instant};
 
+use duohive_core::adapter::Interrupt;
 use duohive_core::launch::{Key, LaunchFile, WindowId};
 use duohive_core::ports::{LiveWindow, Runtime, RuntimeEvent};
 use duohive_tmux::runtime::{TmuxError, TmuxRuntime, tmux_version};
@@ -791,4 +792,63 @@ async fn reattach_reports_a_window_killed_while_detached() {
     let gone: Vec<_> = got.iter().filter(|e| is_window_gone(e, &w)).collect();
     assert_eq!(gone.len(), 1, "{got:?}");
     assert!(!srv.window_ids().contains(&w.0));
+}
+
+/// Logs each byte the pane reads as `<ms> <byte>`, in raw mode.
+const LOG_BYTES: &str = "stty raw -echo; echo up > ready; exec perl -MTime::HiRes=time -e \
+     'open(my $o, \">\", \"out\"); $o->autoflush(1); \
+     while (sysread(STDIN, my $b, 1)) { printf $o \"%d %d\\n\", time * 1000, ord $b }'";
+
+/// The presses come first, `gap` apart, then the text, then `Enter` (TD §5.9).
+#[tokio::test]
+async fn presses_come_first_then_the_paste_then_enter() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, LOG_BYTES).await;
+    let interrupt = Interrupt {
+        key: Key::Escape,
+        presses: 2,
+        gap: Duration::from_millis(300),
+    };
+    rt.interrupt_and_paste(&a, interrupt, None, "go".into(), vec![Key::Enter]);
+    let out = srv.path("out");
+    let deadline = Instant::now() + SECS(5);
+    let read: Vec<(u64, u8)> = loop {
+        let log = std::fs::read_to_string(&out).unwrap_or_default();
+        if log.lines().count() >= 5 {
+            break log
+                .lines()
+                .map(|l| {
+                    let (at, byte) = l.split_once(' ').unwrap();
+                    (at.parse().unwrap(), byte.parse().unwrap())
+                })
+                .collect();
+        }
+        assert!(Instant::now() < deadline, "{log:?}; events {:?}", ev.seen);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    };
+    let bytes: Vec<u8> = read.iter().map(|(_, b)| *b).collect();
+    assert_eq!(bytes, *b"\x1b\x1bgo\r");
+    assert!(read[1].0 - read[0].0 >= 250, "{read:?}");
+    assert!(read[2].0 - read[1].0 >= 450, "{read:?}");
+}
+
+#[tokio::test]
+async fn interrupting_a_closed_window_reports_paste_failed() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let interrupt = Interrupt {
+        key: Key::Escape,
+        presses: 1,
+        gap: Duration::ZERO,
+    };
+    rt.interrupt_and_paste(&agent("a"), interrupt, None, "go".into(), vec![Key::Enter]);
+    let got = ev
+        .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
+        .await;
+    assert!(
+        matches!(got, Some(RuntimeEvent::PasteFailed { .. })),
+        "{:?}",
+        ev.seen
+    );
 }

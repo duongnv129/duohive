@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::adapter::DialogCheck;
+use crate::adapter::{DialogCheck, Interrupt};
 use crate::alert::Alert;
 use crate::card::Card;
 use crate::chat::ChatEntry;
@@ -53,6 +53,16 @@ pub trait Runtime: Send {
         &mut self,
         agent: &AgentName,
         before: Vec<Key>,
+        dialog: Option<DialogCheck>,
+        text: String,
+        submit: Vec<Key>,
+    );
+    /// Interrupts the agent's turn, waits for its input box, then pastes and submits as
+    /// `paste` does with no `before` keys. A failure is `PasteFailed`.
+    fn interrupt_and_paste(
+        &mut self,
+        agent: &AgentName,
+        interrupt: Interrupt,
         dialog: Option<DialogCheck>,
         text: String,
         submit: Vec<Key>,

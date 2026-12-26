@@ -1,8 +1,8 @@
 //! Test-only fixtures and fakes shared across crates.
 
 use crate::adapter::{
-    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, LaunchError,
-    ModelList, ModelListError, ScreenSignal, ScreenState,
+    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, Interrupt,
+    LaunchError, ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use crate::alert::Alert;
 use crate::card::{Card, CardId};
@@ -200,6 +200,8 @@ pub enum RuntimeCall {
     Kill(AgentName, WindowId),
     /// `paste`: agent, before keys, text, submit keys.
     Paste(AgentName, Vec<Key>, String, Vec<Key>),
+    /// `interrupt_and_paste`: agent, interrupt, text, submit keys.
+    InterruptPaste(AgentName, Interrupt, String, Vec<Key>),
     /// `capture`.
     Capture(AgentName),
     /// `inventory`.
@@ -241,6 +243,22 @@ impl Runtime for FakeRuntime {
     ) {
         self.dialog_checks.lock().unwrap().push(dialog);
         self.record(RuntimeCall::Paste(agent.clone(), before, text, submit));
+    }
+    fn interrupt_and_paste(
+        &mut self,
+        agent: &AgentName,
+        interrupt: Interrupt,
+        dialog: Option<DialogCheck>,
+        text: String,
+        submit: Vec<Key>,
+    ) {
+        self.dialog_checks.lock().unwrap().push(dialog);
+        self.record(RuntimeCall::InterruptPaste(
+            agent.clone(),
+            interrupt,
+            text,
+            submit,
+        ));
     }
     fn capture(&mut self, agent: &AgentName) {
         self.record(RuntimeCall::Capture(agent.clone()));
