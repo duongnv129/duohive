@@ -571,16 +571,17 @@ Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-go
   - **stopped, errored:** nothing until the next launch. A launch with no task passes `/goal <text>` as the first prompt, where a task would go; a launch with a task passes the task, and the goal stays `pending`.
   - **finished, idle:** `/goal <text>` is pasted and submitted through the task path (§5.1), with the same 5 s sign.
   - **starting:** at the first rest, as a queued message is.
-  - **working:** interrupt, wait for the input box, then paste as above. The interrupt is the adapter's `interrupt_keys`: one `Escape` for Claude Code, two 300 ms apart for OpenCode, whose first only asks for the second.
+  - **working:** interrupt, wait for the input box, then paste as above. The interrupt is the adapter's: one `Escape` for Claude Code, two 300 ms apart for OpenCode, whose first only asks for the second.
   - **waiting:** held; a key could answer the open prompt. It is set once the agent leaves `waiting`.
   - **you are typing into it:** held until you stop, as for any delivery (§6.3).
 - **Order:** a pending goal is delivered before queued messages.
-  Nothing else interrupts a turn: tasks and messages still wait for rest.
-- **Clearing it:** turning `goal` off, or emptying the prompt, takes the same path with `/goal clear` when the goal is `active`, and deletes the row.
+  Only a goal saved in DuoHive, or by an approved card, interrupts a turn: tasks, messages and a goal edited by hand in `org.toml` wait for rest.
+- **Clearing it:** turning `goal` off, or emptying the prompt, types `/goal clear` when the goal is `active`, without an interrupt, and deletes the row. The turn then ends by itself.
 - **Resume and restart (§5.6, §5.7):** the launch passes no goal.
   An `active` goal is left to the CLI, which brings its own back; a `pending` one is set at the first rest.
 - **Following it.** `CliAdapter` reports `GoalSignal::{Active, Paused, Met, Ended { reason }, Cleared}`:
-  - **Claude Code:** the `goal_status` records of the transcript at `transcript_path`, read when a `Stop` or `UserPromptSubmit` hook arrives.
+  - **Claude Code:** set, from the `UserPromptSubmit` hook, whose `prompt` is the `/goal` command.
+    Its end, from the screen: the verdict comes about 1.5 s after `Stop` and fires no hook, so after a turn end the agent gets settle reads (§4.1) whatever its hook coverage, and at rest the footer (`/goal active`, `/goal paused`) and the last goal line (`✔ Goal achieved`) say what happened.
   - **OpenCode:** the `rpc.opencode.goal.changed` event, whose `goal` holds `status` and `reason`; the plugin passes them on as a new `goal` hook event.
 - **Status (§4.2).** Claude Code fires `Stop` after every goal turn and goes on about 3 s later with no `UserPromptSubmit`, so a turn end alone would read as finished.
   While a goal is `active`, a turn end leaves the agent `working`, and `Met`, `Ended`, `Paused` or `Cleared` moves it to finished.
@@ -934,7 +935,7 @@ Errors are shown where they apply, never only in a log.
 | Silencing (`no-output`, chosen by spike S0) does not quiet busy panes enough at 100 agents | Measured by the basic `bench` in phase 1; fallback: pause unselected panes harder and read on settle only |
 | v1.1: a review nudges prompts toward a figure (fewer stops) that is not quality, and the changes pile up | Every change is a card you approve; at most 3 per review; the digest shows the version before and after, so a bad change shows in the next review; rejected changes are not repeated (§5.8) |
 | v1.1: a session goal that can't be met keeps an agent working and spending tokens | The form asks for an end and a limit; the CLI's own check can give up; stopping the agent or clearing the goal ends it (§5.9) |
-| v1.1: goal signals are not a documented API (Claude Code's `goal_status` records, OpenCode's `rpc.opencode.goal.changed`) | Verified on 2.1.355 and 2.2.5 (spike G1); without a signal the 30 s hold falls back to a screen read (§5.9) |
+| v1.1: goal signals are not a documented API (Claude Code's goal lines on the screen, OpenCode's `rpc.opencode.goal.changed`) | Verified on 2.1.355 and 2.2.5 (spike G1); without a signal the 30 s hold falls back to a screen read (§5.9) |
 | Ratatui pre-1.0 breaking changes | Pinned version, deliberate upgrades |
 | Users whose agents run on Codex can't use DuoHive for them in v1 | Codex is deferred to after v1, not ruled out: it is one more adapter and spike behind the same `CliAdapter` port |
 | Single process: work pauses while DuoHive is closed | Accepted for v1; the command/event boundary makes a background service a later move |

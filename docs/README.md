@@ -62,6 +62,7 @@ Task checkboxes are kept only while a plan is being built; after it ships, its `
 | [Restart resume plan](plans/restart-resume-plan.md) | Pick up where you left off |
 | [Enter start plan](plans/enter-start-plan.md) | `enter` starts or resumes a stopped agent |
 | [Prompt editor plan](plans/prompt-editor-plan.md) | A shared text editor for prompts and tasks, and the `shift+enter` new-line key |
+| [Session goal plan](plans/session-goal-plan.md) | An agent's own prompt as its session goal |
 | [Learn from use plan](plans/learn-from-use-plan.md) | Record tasks and feature use locally, a review card, the chat hidden by default |
 
 ## Research

@@ -1031,7 +1031,7 @@ Text was pasted as DuoHive does (`load-buffer`, `paste-buffer -d -p`, then `Ente
 | New `/goal` after the interrupt | Replaces the old one | Replaces the old one |
 | New `/goal` typed while working, no interrupt | The goal changes at once, but the running command finishes first | Not tried |
 | `/goal clear` | Works at rest and while working; the turn itself goes on | Works at rest |
-| Sign that it is met | Transcript record `{"type":"goal_status","met":true,"condition":…,"reason":…}` | Event `rpc.opencode.goal.changed` with `status: "complete"` and `reason`; `active`, `rounds` and `maxRounds: 50` before that |
+| Sign that it is met | Screen line `✔ Goal achieved (…)`, and no `/goal active` in the footer; transcript record `goal_status` with `met: true` and a `reason`. Both come about 1.5 s after the `Stop` hook (the check ran 1.3 to 1.5 s), and no hook follows | Event `rpc.opencode.goal.changed` with `status: "complete"` and `reason`; `active`, `rounds` and `maxRounds: 50` before that |
 
 [Claude Code's documentation](https://code.claude.com/docs/en/goal) adds: at most 4,000 characters, unavailable with `disableAllHooks`, and an active goal comes back on `--resume`.
 
