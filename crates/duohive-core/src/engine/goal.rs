@@ -12,13 +12,16 @@ use crate::inherit::resolve;
 use crate::names::AgentName;
 use crate::org::Org;
 use crate::ports::StoreError;
-use crate::status::AgentState;
+use crate::status::{AgentState, Trigger};
 use crate::time::Millis;
 use crate::usage::prompt_hash;
 
 /// How long a goal passed at launch waits, once the CLI is up, for its sign: the CLI may
 /// still be loading before it takes its first prompt.
 const LAUNCH_GOAL_WAIT: Duration = Duration::from_secs(15);
+
+/// How long an agent stays working after a turn end when nothing more is heard of its goal.
+const GOAL_HOLD: Duration = Duration::from_secs(30);
 
 /// A goal given to the CLI, waiting for its sign.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,6 +51,12 @@ pub(super) struct GoalRt {
     live: bool,
     /// The session's goal is to be cleared.
     clear: bool,
+    /// The CLI paused it: the next turn end is the end of the work.
+    paused: bool,
+    /// When a turn ended that the goal held back: the agent is working between turns.
+    turn_over: Option<Millis>,
+    /// Nothing more was heard of the goal: a screen at rest ends the work.
+    last_look: bool,
     /// Why it couldn't be set, or how it ended.
     note: Option<String>,
 }
@@ -61,6 +70,33 @@ impl GoalRt {
     /// When the wait for a typed goal's sign ends.
     pub(super) fn due(&self) -> Option<Millis> {
         self.paste.as_ref().map(|p| p.due)
+    }
+
+    /// When a turn end held back is looked at once more. A typed goal's own wait goes first.
+    pub(super) fn hold_due(&self) -> Option<Millis> {
+        let since = self.turn_over.filter(|_| self.paste.is_none())?;
+        Some(since + GOAL_HOLD)
+    }
+
+    /// Whether the agent is between turns, so its screen may say how the goal went (SG-D2).
+    pub(super) fn is_between_turns(&self) -> bool {
+        self.turn_over.is_some()
+    }
+
+    /// Whether a screen at rest ends the work.
+    pub(super) fn ends_at_rest(&self) -> bool {
+        self.last_look
+    }
+
+    /// The agent goes on, or its work is over: no turn end is held back.
+    pub(super) fn clear_hold(&mut self) {
+        self.turn_over = None;
+        self.last_look = false;
+    }
+
+    /// A busy screen: the work is not over yet.
+    pub(super) fn seen_busy(&mut self) {
+        self.last_look = false;
     }
 
     fn is(&self, state: GoalState) -> bool {
@@ -132,7 +168,12 @@ impl Engine {
             reason: None,
         });
         self.save_goal_row(agent, out);
-        self.deliver_goal(agent, out);
+        let typed = self.deliver_goal(agent, out);
+        let goal = &self.rt_mut(agent).goal;
+        // The goal that held the last turn end is gone. A new one you saved goes in soon.
+        if goal.turn_over.is_some() && !typed && !goal.urgent {
+            self.release(agent, out);
+        }
         self.refresh_notice(agent, out);
     }
 
@@ -245,23 +286,37 @@ impl Engine {
         if current.is_some() && tried.is_none_or(|p| Some(p.hash) == current) {
             goal.failed = true;
             goal.note = Some(format!("couldn't set the goal \u{b7} {reason}"));
-            // It may have been taken all the same, or its turn may be over.
-            self.ports.runtime.capture(agent);
             self.refresh_notice(agent, out);
         }
         self.deliver_next(agent, out);
+        if self.rt_mut(agent).goal.paste.is_none() {
+            // It may have been taken all the same, or its turn may be over.
+            self.look_at_goal(agent);
+        }
         // Nothing changed state, so waits held by the paste end here (P3-D23).
         self.recheck_waits(agent, out);
     }
 
-    /// Whether a turn end is not the end of the agent's work.
-    pub(super) fn holds_turn_end(&self, agent: &AgentName) -> bool {
-        self.agents
-            .get(agent)
-            .is_some_and(|rt| rt.goal.paste.is_some())
+    /// Reads the screen once more: at rest, the agent's work is over.
+    pub(super) fn look_at_goal(&mut self, agent: &AgentName) {
+        if self.state_of(agent) == AgentState::Working {
+            let now = self.ports.clock.now();
+            let goal = &mut self.rt_mut(agent).goal;
+            goal.turn_over = Some(now);
+            goal.last_look = true;
+        }
+        self.ports.runtime.capture(agent);
     }
 
-    /// A turn ended and the agent goes on: only its reply is kept.
+    /// Whether a turn end is not the end of the agent's work.
+    pub(super) fn holds_turn_end(&self, agent: &AgentName) -> bool {
+        self.agents.get(agent).is_some_and(|rt| {
+            rt.goal.paste.is_some() || (rt.goal.is(GoalState::Active) && !rt.goal.paused)
+        })
+    }
+
+    /// A turn ended and the agent goes on: its reply is kept, and its screen is read for the
+    /// goal's verdict.
     pub(super) fn hold_turn_end(
         &mut self,
         agent: &AgentName,
@@ -271,6 +326,42 @@ impl Engine {
         if let Some(event) = self.take_reply(agent, reply) {
             self.save_row(agent, out);
             out.push(event);
+        }
+        if self.state_of(agent) == AgentState::Waiting {
+            // A declined prompt ended the turn.
+            self.change(agent, &Trigger::Answered, None, out);
+        }
+        self.wait_for_verdict(agent);
+    }
+
+    /// A working agent is between turns: its screen is read soon.
+    fn wait_for_verdict(&mut self, agent: &AgentName) {
+        if self.state_of(agent) != AgentState::Working {
+            return;
+        }
+        let now = self.ports.clock.now();
+        let settle_due = now + self.cfg.settle_after;
+        let rt = self.rt_mut(agent);
+        rt.goal.turn_over = Some(now);
+        rt.goal.last_look = false;
+        rt.settle_due = Some(settle_due);
+    }
+
+    /// The turn end held back was the end of the work.
+    pub(super) fn release(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
+        self.rt_mut(agent).goal.clear_hold();
+        if self.state_of(agent) == AgentState::Working {
+            let is_duo = self.org.is_duo(agent);
+            self.change(agent, &Trigger::TurnEnded { is_duo }, None, out);
+        }
+    }
+
+    /// After a restart: a goal may have ended while DuoHive was closed.
+    pub(super) fn recheck_goals(&mut self) {
+        for agent in self.agent_names() {
+            if self.rt_mut(&agent).goal.live {
+                self.wait_for_verdict(&agent);
+            }
         }
     }
 
@@ -286,10 +377,30 @@ impl Engine {
             GoalSignal::Active => self.goal_active(agent, from_screen, out),
             // About the goal being replaced, or one you set yourself.
             _ if self.rt_mut(agent).goal.paste.is_some() => {}
-            GoalSignal::Paused => {}
-            GoalSignal::Met | GoalSignal::Ended { .. } | GoalSignal::Cleared => {
-                self.rt_mut(agent).goal.live = false;
+            GoalSignal::Paused => {
+                self.rt_mut(agent).goal.paused = true;
+                self.release_if_held(agent, out);
             }
+            GoalSignal::Met | GoalSignal::Cleared => self.goal_over(agent, None, out),
+            GoalSignal::Ended { reason } => self.goal_over(agent, Some(reason), out),
+        }
+    }
+
+    /// The goal ended; `reason` is why the CLI gave up on it.
+    fn goal_over(&mut self, agent: &AgentName, reason: Option<&String>, out: &mut Vec<Event>) {
+        let goal = &mut self.rt_mut(agent).goal;
+        goal.live = false;
+        if goal.is(GoalState::Active) {
+            goal.note = reason.map(|r| format!("goal ended \u{b7} {r}"));
+            self.set_goal_state(agent, GoalState::Ended, reason.cloned(), out);
+            self.refresh_notice(agent, out);
+        }
+        self.release_if_held(agent, out);
+    }
+
+    fn release_if_held(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
+        if self.rt_mut(agent).goal.turn_over.is_some() {
+            self.release(agent, out);
         }
     }
 
@@ -304,7 +415,11 @@ impl Engine {
         self.update_run(agent, out, |rt| taken = rt.goal.paste.take());
         let goal = &mut self.rt_mut(agent).goal;
         goal.live = true;
+        goal.paused = false;
         goal.launched = None;
+        if !from_screen {
+            goal.clear_hold();
+        }
         let current = goal.row.as_ref().map(|r| r.hash.clone());
         if taken.is_some_and(|p| Some(p.hash) != current) {
             // The text changed while the old one went in.
@@ -360,14 +475,26 @@ impl Engine {
         }
     }
 
-    /// The session is over: nothing typed into it matters any more.
-    pub(super) fn goal_session_over(&mut self, agent: &AgentName) {
-        let goal = &mut self.rt_mut(agent).goal;
-        goal.paste = None;
-        goal.launched = None;
-        goal.urgent = false;
-        goal.live = false;
-        goal.clear = false;
+    /// The session is over: nothing typed into it matters any more. An agent about to be
+    /// resumed after a restart keeps its active goal.
+    pub(super) fn goal_session_over(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
+        let rt = self.rt_mut(agent);
+        rt.goal = GoalRt {
+            row: rt.goal.row.take(),
+            failed: rt.goal.failed,
+            note: rt.goal.note.take(),
+            ..GoalRt::default()
+        };
+        if rt.interrupted_from.is_none() {
+            self.goal_lost(agent, out);
+        }
+    }
+
+    /// The session with the goal is gone: it is set again at the next start.
+    pub(super) fn goal_lost(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
+        if self.rt_mut(agent).goal.is(GoalState::Active) {
+            self.set_goal_state(agent, GoalState::Pending, None, out);
+        }
     }
 
     /// Moves a renamed agent's row to its new name.

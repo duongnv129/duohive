@@ -177,6 +177,7 @@ impl Engine {
         let rt = self.rt_mut(agent);
         rt.interrupted_from = None;
         rt.restore_note = Some(format!("couldn't resume \u{b7} {reason}"));
+        self.goal_lost(agent, out);
         // It no longer holds the worktree its session ran in.
         self.update_run(agent, out, |rt| rt.worktree = None);
         self.delete_row(agent, out);

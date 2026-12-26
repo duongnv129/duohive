@@ -299,6 +299,9 @@ impl Engine {
         let (worktree, cwd) = worktree.unzip();
         let resumed_id = resume.as_ref().map(|r| r.session_id.clone());
         let stacked_prompt = r.prompt.clone();
+        if resume.is_none() {
+            self.goal_lost(agent, &mut out);
+        }
         let goal = (task.is_none() && resume.is_none())
             .then(|| self.launch_goal(agent))
             .flatten();

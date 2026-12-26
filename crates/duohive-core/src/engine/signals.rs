@@ -128,8 +128,13 @@ impl Engine {
     /// Ready, busy, needs-input and turn-end hooks. Returns whether the agent moved.
     fn apply_hook(&mut self, agent: &AgentName, signal: HookSignal, out: &mut Vec<Event>) -> bool {
         let state = self.state_of(agent);
-        if signal == HookSignal::Ready {
-            self.goal_cli_ready(agent, out);
+        match &signal {
+            HookSignal::Ready => self.goal_cli_ready(agent, out),
+            // The goal goes on.
+            HookSignal::Busy | HookSignal::NeedsInput { .. } => {
+                self.rt_mut(agent).goal.clear_hold();
+            }
+            _ => {}
         }
         let is_duo = self.org.is_duo(agent);
         let task_at_launch = self.rt_mut(agent).task_at_launch;
@@ -247,6 +252,8 @@ impl Engine {
         if let Some(goal) = signal.goal {
             self.on_goal_signal(agent, &goal, true, &mut goal_out);
         }
+        // The goal's end may have moved it.
+        let state = self.state_of(agent);
         let is_duo = self.org.is_duo(agent);
         let task_at_launch = self.rt_mut(agent).task_at_launch;
         let trigger = signal
@@ -262,8 +269,24 @@ impl Engine {
         let mut out: Vec<Event> = reply_event.into_iter().chain(goal_out).collect();
         let asks = signal.state == Some(ScreenState::NeedsInput);
         let waiting_on = signal.waiting_on.filter(|_| asks);
-        let moved =
-            trigger.is_some_and(|t| self.change_with(agent, &t, None, true, waiting_on, &mut out));
+        let goal = &mut self.rt_mut(agent).goal;
+        let work_over = signal.state == Some(ScreenState::AtRest) && goal.ends_at_rest();
+        if signal.state == Some(ScreenState::Busy) {
+            goal.seen_busy();
+        }
+        let ends_turn = matches!(trigger, Some(Trigger::TurnEnded { .. }));
+        let moved = if work_over {
+            self.release(agent, &mut out);
+            true
+        } else if ends_turn && self.holds_turn_end(agent) {
+            // Each read at rest says it again: only the first one starts the hold.
+            if !self.rt_mut(agent).goal.is_between_turns() {
+                self.hold_turn_end(agent, None, &mut out);
+            }
+            false
+        } else {
+            trigger.is_some_and(|t| self.change_with(agent, &t, None, true, waiting_on, &mut out))
+        };
         if !moved && had_reply {
             self.save_row(agent, &mut out);
         }

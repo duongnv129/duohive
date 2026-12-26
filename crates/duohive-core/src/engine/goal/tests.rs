@@ -1,5 +1,7 @@
 //! Tests for session goals (TD §5.9).
 
+mod follow;
+
 use std::time::Duration;
 
 use serde_json::{Value, json};

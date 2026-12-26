@@ -720,6 +720,9 @@ impl Engine {
         if to != AgentState::Waiting {
             rt.waiting_prompt = None;
         }
+        if to != AgentState::Working {
+            rt.goal.clear_hold();
+        }
         // What the restart did to the agent is said until it is launched again or starts a turn.
         let note_cleared = (matches!(trigger, Trigger::Launch) || to == AgentState::Working)
             && rt.restore_note.take().is_some();
@@ -744,7 +747,7 @@ impl Engine {
             status,
         });
         if !to.is_running() {
-            self.goal_session_over(agent);
+            self.goal_session_over(agent, out);
         }
         if note_cleared || self.rt_mut(agent).goal.row.is_some() {
             self.refresh_notice(agent, out);

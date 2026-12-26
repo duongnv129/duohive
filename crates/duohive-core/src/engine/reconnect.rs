@@ -199,6 +199,7 @@ impl Engine {
         self.worktrees_stale = true;
         out.push(Event::Reconnected);
         self.sync_goals(false, out);
+        self.recheck_goals();
         self.run_closed_calls(out);
         self.deliver_all(out);
     }
