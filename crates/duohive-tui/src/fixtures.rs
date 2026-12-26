@@ -160,6 +160,7 @@ pub fn five_agent_org() -> UiModel {
             .map(|a| duohive_core::org::AgentDef {
                 name: n(a),
                 fields: Fields::default(),
+                goal: false,
             })
             .collect(),
         color: None,
@@ -398,6 +399,7 @@ pub fn add_agent_card(id: u64, at: Millis) -> Card {
             worktree: Some(true),
             ..Fields::default()
         },
+        goal: false,
     };
     let edit = OrgEdit::AddAgent {
         role: qa_role(),
@@ -427,6 +429,7 @@ pub fn new_agent_card(id: u64, at: Millis) -> Card {
                 directory: Some("~/code/api".to_owned()),
                 ..Fields::default()
             },
+            goal: false,
         },
         task: "PAY-88d docs: retry guide\nwith examples".to_owned(),
         run: RunIn::Directory,

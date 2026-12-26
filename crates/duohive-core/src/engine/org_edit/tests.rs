@@ -98,6 +98,7 @@ fn agent_edit(key: &str, name: &str, fields: Fields) -> OrgEdit {
         draft: AgentDraft {
             name: n(name),
             fields,
+            goal: false,
         },
     }
 }
@@ -158,6 +159,7 @@ fn add_agent_saves_org_and_emits_org_changed() {
             agent: AgentDraft {
                 name: n("pay-qa-2"),
                 fields,
+                goal: false,
             },
         },
     );
@@ -233,6 +235,7 @@ fn duplicate_agent_name_rejected() {
             agent: AgentDraft {
                 name: n("auth-service"),
                 fields: Fields::default(),
+                goal: false,
             },
         },
     );

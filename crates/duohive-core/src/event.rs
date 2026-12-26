@@ -348,6 +348,7 @@ mod tests {
         let agent = AgentDraft {
             name: n("a-1"),
             fields: Fields::default(),
+            goal: false,
         };
         let duo: DuoConfig = org.duo.clone();
         vec![

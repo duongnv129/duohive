@@ -337,6 +337,7 @@ fn rename_and_delete_refused_during_creation() {
         draft: AgentDraft {
             name: n("pay-qa-2"),
             fields,
+            goal: false,
         },
     };
     let nn = |s: &str| NodeName::parse(s).unwrap();

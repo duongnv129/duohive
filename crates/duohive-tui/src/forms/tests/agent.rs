@@ -209,6 +209,7 @@ fn ctrl_s_on_valid_agent_form_sends_edit() {
                 prompt: Some(OWN_PROMPT.into()),
                 ..Fields::default()
             },
+            goal: false,
         },
     });
     assert_eq!(update(&mut m, Action::Save), [UiEffect::Send(want)]);

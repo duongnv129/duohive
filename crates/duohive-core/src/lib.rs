@@ -10,6 +10,7 @@ pub mod command;
 pub mod duo;
 pub mod engine;
 pub mod event;
+pub mod goal;
 pub mod hook;
 pub mod inbox;
 pub mod inherit;

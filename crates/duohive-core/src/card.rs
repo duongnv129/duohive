@@ -265,6 +265,7 @@ mod tests {
         let draft = AgentDraft {
             name: n("pay-web"),
             fields: Fields::default(),
+            goal: false,
         };
         let stop = CardChange::Stop { agent: n("api") };
         assert_eq!(
@@ -304,6 +305,7 @@ mod tests {
         let draft = AgentDraft {
             name: n("pay-web"),
             fields: Fields::default(),
+            goal: false,
         };
         let cases = [
             (

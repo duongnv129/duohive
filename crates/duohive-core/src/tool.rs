@@ -675,6 +675,7 @@ fn parse_change(v: &Value) -> Result<OrgEdit, ToolError> {
             agent: AgentDraft {
                 name: c.agent("name").map_err(prefixed)?,
                 fields: c.fields().map_err(prefixed)?,
+                goal: false,
             },
         },
         "edit_team" => OrgEdit::EditTeam {
@@ -698,6 +699,7 @@ fn parse_change(v: &Value) -> Result<OrgEdit, ToolError> {
             draft: AgentDraft {
                 name: c.agent("name").map_err(prefixed)?,
                 fields: c.fields().map_err(prefixed)?,
+                goal: false,
             },
         },
         "move" => {

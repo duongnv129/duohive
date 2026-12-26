@@ -276,6 +276,7 @@ fn flags_change_is_shown_and_marked() {
                 flags: Some(flags.to_owned()),
                 ..Fields::default()
             },
+            goal: false,
         },
     });
     let m = with_card(c.clone());
@@ -303,6 +304,7 @@ fn flags_change_is_shown_and_marked() {
                 flags: Some(long.clone()),
                 ..Fields::default()
             },
+            goal: false,
         },
     });
     let rows = card_body(&c, &m, m.now, BODY, usize::MAX, &p);
@@ -374,6 +376,7 @@ fn add_agent_card_lists_all_set_fields() {
                 worktree: Some(false),
                 prompt: Some("Test the web app.\nAll of it.".to_owned()),
             },
+            goal: false,
         },
     });
     assert_eq!(
@@ -394,6 +397,7 @@ fn add_agent_card_lists_all_set_fields() {
         agent: AgentDraft {
             name: n("pay-web"),
             fields: Fields::default(),
+            goal: false,
         },
     });
     assert_eq!(

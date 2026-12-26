@@ -312,6 +312,7 @@ fn a_deleted_or_renamed_agent_is_skipped_by_the_queue() {
         draft: AgentDraft {
             name: n("squad-two"),
             fields,
+            goal: false,
         },
     }));
     assert!(

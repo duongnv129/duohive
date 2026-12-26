@@ -645,6 +645,7 @@ fn rename_refused_with_worktrees() {
         draft: AgentDraft {
             name: n("pay-qa-2"),
             fields: fields.clone(),
+            goal: false,
         },
     }));
     assert_eq!(rejected(&events), vec![RENAME]);
@@ -658,6 +659,7 @@ fn rename_refused_with_worktrees() {
                 model: Some("opus".into()),
                 ..fields
             },
+            goal: false,
         },
     }));
     assert!(rejected(&events).is_empty(), "{events:?}");

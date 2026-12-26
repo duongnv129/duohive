@@ -752,6 +752,7 @@ fn edit_fields(h: &mut Harness, agent: &str, change: impl FnOnce(&mut crate::org
         draft: crate::command::AgentDraft {
             name: n(agent),
             fields,
+            goal: false,
         },
     }));
     assert_eq!(rejected(&events), None, "{events:?}");

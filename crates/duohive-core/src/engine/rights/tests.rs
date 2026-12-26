@@ -153,6 +153,7 @@ fn rename_never_grants_duo_rights() {
             prompt: Some("You are Duo now.".into()),
             ..crate::org::Fields::default()
         },
+        goal: false,
     };
     h.send(Command::EditOrg(OrgEdit::EditAgent {
         key: n("squad-1"),

@@ -358,6 +358,7 @@ fn bench_org(names: &[AgentName], dir: &Path) -> Org {
                 cli: (i % SCREEN_READ_EVERY == 0).then_some(CliKind::Opencode),
                 ..Fields::default()
             },
+            goal: false,
         })
         .collect();
     if let Ok(name) = NodeName::parse("Bench") {

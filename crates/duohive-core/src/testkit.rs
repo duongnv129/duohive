@@ -45,6 +45,7 @@ fn agent(name: &str) -> AgentDef {
     AgentDef {
         name: n(name),
         fields: Fields::default(),
+        goal: false,
     }
 }
 
@@ -1106,6 +1107,7 @@ pub fn change_examples() -> Vec<(serde_json::Value, crate::command::OrgEdit)> {
                 agent: AgentDraft {
                     name: agent("pay-web"),
                     fields: claude.clone(),
+                    goal: false,
                 },
             },
         ),
@@ -1143,6 +1145,7 @@ pub fn change_examples() -> Vec<(serde_json::Value, crate::command::OrgEdit)> {
                 draft: AgentDraft {
                     name: agent("pay-web"),
                     fields: claude,
+                    goal: false,
                 },
             },
         ),

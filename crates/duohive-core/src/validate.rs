@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use std::fmt;
 use std::path::Path;
 
+use crate::goal::{goal_of, goal_text_error};
 use crate::inherit::ResolvedAgent;
 use crate::names::{AgentName, NodeName};
 use crate::org::{Fields, Org, Role};
@@ -149,6 +150,10 @@ fn check_roles(
             let apath = format!("{path}.agent[{}]", agent.name);
             check_agent_name(&apath, &agent.name, seen, out);
             check_flags(&apath, &agent.fields, out);
+            let goal = goal_of(agent.goal, agent.fields.prompt.as_deref());
+            if let Some(message) = goal.and_then(goal_text_error) {
+                out.push(err(format!("{apath}.prompt"), message));
+            }
         }
     }
 }
@@ -312,6 +317,7 @@ mod tests {
                 .map(|a| AgentDef {
                     name: n(a),
                     fields: Fields::default(),
+                    goal: false,
                 })
                 .collect(),
             color: None,
@@ -325,6 +331,25 @@ mod tests {
             roles,
             color: None,
         }
+    }
+
+    #[test]
+    fn a_bad_goal_is_an_error_on_the_agents_prompt() {
+        let mut org = example_org();
+        let billing = &mut org.teams[0].roles[0].agents[1];
+        billing.fields.prompt = Some("x".repeat(4001));
+        assert_eq!(validate(&org), []);
+        let path = "team[Payments].role[Backend].agent[billing-api].prompt";
+        org.teams[0].roles[0].agents[1].goal = true;
+        assert_eq!(
+            validate(&org),
+            [fe(path, "a goal has at most 4000 characters (4001)")]
+        );
+        org.teams[0].roles[0].agents[1].fields.prompt = Some("clear".into());
+        assert_eq!(
+            validate(&org),
+            [fe(path, "\"clear\" is a /goal command, not a goal")]
+        );
     }
 
     #[test]

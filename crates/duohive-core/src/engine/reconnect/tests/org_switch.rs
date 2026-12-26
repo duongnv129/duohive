@@ -13,6 +13,7 @@ fn org_naming_gone_agent() -> Org {
     org.roles[0].agents.push(AgentDef {
         name: n("gone-agent"),
         fields: Fields::default(),
+        goal: false,
     });
     org
 }

@@ -433,6 +433,7 @@ fn apply(org: &mut Org, edit: &OrgEdit) -> Result<(), String> {
         OrgEdit::AddAgent { role, agent } => role_mut(org, role)?.agents.push(AgentDef {
             name: agent.name.clone(),
             fields: agent.fields.clone(),
+            goal: agent.goal,
         }),
         OrgEdit::EditTeam { key, draft } => {
             let team = team_mut(org, key)?;
@@ -450,6 +451,7 @@ fn apply(org: &mut Org, edit: &OrgEdit) -> Result<(), String> {
             let agent = agent_mut(org, key)?;
             agent.name = draft.name.clone();
             agent.fields = draft.fields.clone();
+            agent.goal = draft.goal;
         }
         OrgEdit::EditOrgDefaults { defaults, duo } => {
             org.defaults = defaults.clone();
@@ -470,6 +472,7 @@ fn new_role(org: &Org, team: Option<&NodeName>, draft: &RoleDraft, count: u8) ->
             .map(|name| AgentDef {
                 name,
                 fields: Fields::default(),
+                goal: false,
             })
             .collect(),
         // An add into a team keeps what the draft says, so `validate` can refuse it.

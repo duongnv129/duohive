@@ -190,6 +190,7 @@ fn org(agents: &[&str], cli: CliKind, duo_cli: CliKind, dir: &Path) -> Org {
             .map(|a| AgentDef {
                 name: n(a),
                 fields: Fields::default(),
+                goal: false,
             })
             .collect(),
         color: None,

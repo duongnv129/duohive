@@ -151,6 +151,7 @@ pub(super) fn edit(f: &Form) -> Option<OrgEdit> {
     let draft = AgentDraft {
         name,
         fields: f.fields_value(),
+        goal: false,
     };
     Some(match &f.target {
         Target::NewAgent(role) => OrgEdit::AddAgent {

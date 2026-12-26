@@ -145,6 +145,7 @@ fn errors_on_rows_match_spec_4_12() {
     org.teams[0].roles[0].agents.push(AgentDef {
         name: n("pay-api"),
         fields: Fields::default(),
+        goal: false,
     });
     let mut m = model_for(org);
     let set = |m: &mut UiModel, name: &str, f: &dyn Fn(&mut duohive_core::event::AgentView)| {
@@ -285,6 +286,7 @@ fn long_errors_wrap_to_three_lines_and_stay_in_view() {
         org.roles[0].agents.push(AgentDef {
             name: n(name),
             fields: Fields::default(),
+            goal: false,
         });
     }
     let mut m = crate::fixtures::model_for(org);

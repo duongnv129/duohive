@@ -130,6 +130,7 @@ fn add_web() -> OrgEdit {
         agent: AgentDraft {
             name: n("pay-web"),
             fields: Fields::default(),
+            goal: false,
         },
     }
 }
@@ -143,6 +144,7 @@ fn add_web_in(dir: &str) -> OrgEdit {
                 directory: Some(dir.into()),
                 ..Fields::default()
             },
+            goal: false,
         },
     }
 }
@@ -261,6 +263,7 @@ fn propose_invalid_change_refused() {
         agent: AgentDraft {
             name: n("auth-service"),
             fields: Fields::default(),
+            goal: false,
         },
     };
     let (result, events) = propose(&mut h, dup);
@@ -287,6 +290,7 @@ fn add_web_with_flags(flags: &str) -> OrgEdit {
                 flags: Some(flags.into()),
                 ..Fields::default()
             },
+            goal: false,
         },
     }
 }
@@ -373,6 +377,7 @@ fn edited_card_with_dangerous_flags_refused() {
             agent: AgentDraft {
                 name: n("pay-qa-2"),
                 fields: Fields::default(),
+                goal: false,
             },
             task: "Add retry cases".into(),
             run: RunIn::Directory,
@@ -391,6 +396,7 @@ fn edited_card_with_dangerous_flags_refused() {
                     flags: Some("--allow-dangerously-skip-permissions=true".into()),
                     ..Fields::default()
                 },
+                goal: false,
             },
             task: String::new(),
             run: RunIn::Directory,

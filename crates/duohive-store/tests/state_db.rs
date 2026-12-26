@@ -827,6 +827,7 @@ fn cards_round_trip() {
                 model: Some("opus".into()),
                 ..Fields::default()
             },
+            goal: false,
         },
         task: "Fix the \"flaky\" test\nthen rerun".into(),
         run: RunIn::NewWorktree,
