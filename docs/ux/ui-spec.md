@@ -1405,10 +1405,10 @@ the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 │Everywhere                       Org pane                         Agent pane                      │
 │  tab       next pane/field        ↑↓    move                       enter       start typing      │
 │  shift+tab previous pane          ←→    fold / unfold              ctrl+q      stop typing       │
-│  ?         this help              enter type to agent              z           zoom / restore    │
+│  ?         this help              enter type · start / resume      z           zoom / restore    │
 │  ,         settings               space give work                  space       give work         │
-│  w         worktrees              s     start / stop               PgUp/Dn     scroll back       │
-│  f         filter tree by stat                                                                   │
+│  w         worktrees              s     stop                       PgUp/Dn     scroll back       │
+│  f         filter tree by stat    r     start / resume                                           │
 │  esc       back one level         n     new here…                Chat (Duo)                      │
 │  q         quit (agents run on    e     edit (Duo: Edit org)       enter       send              │
 │  ctrl+c    quit if not typing     m     move to…                   shift+enter new line          │
@@ -1423,7 +1423,7 @@ the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The mock is the 100-column rendering with the Resume row left out: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
+The mock is the 100-column rendering: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
 
 Below 100 columns it becomes one scrolling column:
 

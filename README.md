@@ -9,7 +9,7 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 [![License: Apache-2.0](https://img.shields.io/github/license/duongnv129/duohive)](LICENSE)
 ![Platforms: macOS and Linux](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux-blue)
 
-> **Alpha.** DuoHive works from source and as a binary for macOS and Linux, but it is early: features and file formats can still change, and the 100-agent benchmark acceptance is not finished. See the [roadmap](docs/plans/v1-roadmap.md).
+> **Alpha.** DuoHive works from source and as a binary for macOS and Linux, but it is early: features and file formats can still change before v1.0. See the [roadmap](docs/plans/v1-roadmap.md) and [what is left](docs/plans/status.md).
 
 ```text
  DuoHive   5 agents · ● 2 working · ◆ 2 need you · ? help
@@ -28,34 +28,23 @@ DuoHive is an open-source terminal app (TUI, written in Rust) that manages **Cla
 ┃ ▸ Design ───────────────────────────────── (2) ┃│                                      │
 ┃                                                ┃│                                      │
 ┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
-┃                                                ┃│                                      │
 ┣━ Needs you (2) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┫│                                      │
 ┃ ◆ billing-api  waiting    4m  "Allow edit to…" ┃│                                      │
 ┃ ◆ Duo          approval   2m  Add pay-web      ┃│                                      │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────┘
-┌─ ⬢ Duo · ◦ idle ────────────────────────────────────────────────────────────────────────┐
-│ you   what's blocking the Payments team?                                                │
-│ Duo   billing-api is waiting on a file-edit approval; auth-service is mid-test.         │
-└─────────────────────────────────────────────────────────────────────────────────────────┘
+ tab pane · ↑↓ move · ←→ fold · enter type · space give work · ? help · c chat
 ```
 
 ## Highlights
 
 - **An org of standing agents.** Teams, roles and agents, each with its own name, instructions, directory and CLI, drawn as a tree you fold, with a colour per team. Start from a template (Agent Squad, Product Team, Engineering Org) or build your own.
 - **One glance answers "who needs me?"** Every agent shows working, waiting, finished, quiet or errored. The *Needs you* pane collects what is blocked on you.
-- **Duo, the manager agent.** Ask in plain language what is blocked, or hand work to a role. Anything that changes the org is a card you approve first.
+- **Duo, the manager agent.** Ask in plain language what is blocked, or hand work to a role. Anything that changes the org is a card you approve first. Press `c` to chat with it on the same screen.
+- **Tasks and goals.** Give an agent one task at a time, or make its prompt a *session goal* and it works turn after turn until the goal is met.
 - **Watch and steer any agent.** Select one to see its live terminal, type into it, zoom it, or give it a task, optionally in its own git worktree. No `tmux attach`.
-- **Agents keep running.** Quit DuoHive and they carry on in tmux; the next start reconnects. To pick up work you started outside DuoHive, select the stopped agent and press `enter` to resume one.
+- **Picks up where you left off.** Quit DuoHive and agents carry on in tmux; the next start reconnects. After a reboot, the agents that were busy come back in their own sessions. A stopped agent can also continue an old session, even one you started outside DuoHive.
 - **Keyboard and mouse.** Every action has a key (rebindable; press `?`) and a mouse path. Drag to select and copy text, drag a row to move it.
-- **Private.** DuoHive sends nothing anywhere and never modifies your global CLI configuration. It records task outcomes and feature counts on your machine only (turn it off or erase it any time); a review you approve shows its figures to Duo's model, as anything Duo reads does.
+- **It learns, privately.** DuoHive records how tasks end on your machine only, and Duo can propose better prompts from it when you approve a review. DuoHive sends nothing anywhere and never modifies your global CLI configuration; the figures reach Duo's model only in a review you approve. Turn recording off or erase it any time.
 
 ## Quick start
 
@@ -72,11 +61,11 @@ make install            # builds in release mode, installs duohive (and the dh a
 duohive
 ```
 
-On first run it checks for tmux and for Claude Code or OpenCode, then offers a template. Pick one, choose the CLI and directories, and select *Create org*.
+On first run it checks for tmux and for Claude Code or OpenCode, asks your name, then offers a template. Pick one, choose the CLI and directories, and select *Create org*.
 
 **3. Give work.** Select an agent, press `space`, write the task and press `ctrl+s`. Watch it in the agent pane (`enter` types into it, `ctrl+q` stops typing, `z` zooms). When an agent needs you, it shows up in *Needs you*; ask Duo what is blocked.
 
-New here? The [user guide](docs/guide.md) covers the screen, the daily loop and the common use cases on one page.
+New here? The [user guide](docs/guide.md) covers the screen, the daily loop, the common use cases and all the keys on one page.
 
 ## Install
 
@@ -103,26 +92,27 @@ make uninstall                    # remove them; your org and data are kept
 
 ## Keys
 
+The ones you need first. The [user guide](docs/guide.md#5-keys) has them all, and `?` shows them in the app.
+
 | Key | Does |
 |---|---|
 | `↑` `↓` / `tab` | move in the tree / change pane |
-| `←` `→` | fold / unfold a team or role, or move to its parent / first child |
-| `ctrl+q` | stop typing and go back to the tree with the agent selected (when zoomed, focus stays on the agent pane) |
-| `space` · `enter` | give work to the selected agent · type into it, or start or resume it when it is stopped |
-| `s` · `z` | stop · zoom the agent pane |
-| `n` · `e` · `m` | new · edit · move |
-| `w` · `,` · `o` | worktrees · settings · open `org.toml` |
-| `?` | the full key map (every key can be rebound in Settings) |
+| `enter` | type into the selected agent, or start or resume it when it is stopped |
+| `ctrl+q` | stop typing and go back to the tree |
+| `space` | give work to the selected agent or role |
+| `s` | stop the selected agent |
+| `n` / `e` | add / edit a team, role or agent |
+| `c` | show or hide the chat with Duo |
 | `q` | quit (agents keep running) |
 
-`duohive bench` measures CPU, memory and hook latency with fake agents; `duohive bench --gate` runs the full benchmark gate. `duohive --help` lists the commands.
+`duohive stats` prints how your agents' tasks have ended. `duohive bench` measures CPU, memory and hook latency with fake agents; `duohive bench --gate` runs the full benchmark gate. `duohive --help` lists the commands.
 
 ## How it works
 
-- **tmux underneath.** DuoHive runs its own tmux server (`tmux -L duohive`) with one window per agent; the agent pane is a live view of that window. List them with `tmux -L duohive ls`.
+- **tmux underneath.** DuoHive runs its own tmux server (`tmux -L duohive`) with one window per agent; the agent pane is a live view of that window. List them with `tmux -L duohive list-windows -a`.
 - **Live state from the CLIs.** Claude Code and OpenCode call `duohive hook` on their lifecycle events, which report to the running app over a local Unix socket. Where a CLI has no hook, DuoHive reads the screen.
 - **Duo talks MCP.** Each agent gets a `duohive mcp` helper (a stdio MCP server) with token-checked tools: list agents, send a message, check its delivery. Duo's rights are wider.
-- **Plain files.** `org.toml` is your org (hand-editable; a broken edit is never overwritten), `settings.toml` is personal, and `state.db` (SQLite) holds runtime state, all under `~/.local/share/duohive` or `$XDG_DATA_HOME/duohive`. One DuoHive runs per data directory.
+- **Plain files.** `org.toml` is your org (hand-editable; a broken edit is never overwritten) and `settings.toml` is personal, both in `~/.config/duohive`. `state.db` (SQLite) holds runtime state, in `~/.local/share/duohive`. `$XDG_CONFIG_HOME` and `$XDG_DATA_HOME` move them. One DuoHive runs per data directory.
 - **A Rust workspace** of seven crates around a core with no I/O. See the [technical design](docs/design/technical-design.md).
 
 ## FAQ
@@ -131,7 +121,7 @@ make uninstall                    # remove them; your org and data are kept
 
 **Which agent CLIs work?** Claude Code and OpenCode. Others (for example Codex) are not supported yet.
 
-**Does it send data anywhere?** No. Your agents talk to their own providers as before.
+**Does it send data anywhere?** DuoHive itself, no. Your agents, Duo included, talk to their own providers as before.
 
 ## About
 

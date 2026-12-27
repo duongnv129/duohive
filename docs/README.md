@@ -30,6 +30,8 @@ State a fact once, in the document that owns it. Elsewhere, link to it; do not r
 | Who it is for, scope, release phases, product decisions and their reasons | PRD | the other two |
 | Screens, copy, keys, colours, states as the user sees them, errors as shown | UI/UX spec | the PRD, the design |
 | Architecture, data model, protocols, CLI adapters, error handling, tests, benchmarks, release | Technical design | the PRD, the UI/UX spec |
+| How to use DuoHive, and every key | [User guide](guide.md) | the README, beyond the first few keys |
+| What DuoHive is, how to install it, where its files are | [README](../README.md) | the user guide, beyond a line |
 | Build status, branch names, task ids, what is done or open | [Plans](#plans) and the [status board](plans/status.md) | any of the three |
 | Decision ids (`P2-D6`), spike results, research evidence | Plans, [spike report](plans/spike-report.md) | the prose of the three documents (link to the evidence instead) |
 
@@ -39,6 +41,7 @@ Writing rules:
 - **Describe the product as it is,** in the present tense. A feature not built yet carries no version label; one left for a later release is marked *after v1* ([version rules](../AGENTS.md#versions-and-features)).
 - **Section numbers are cited** from code and plans (`TD §5.3`, `UI §4.13`). Add sections at the end of their level, and never renumber without fixing every citation (`grep -rn "§5.3" .`).
 - **A new feature is edited into all three documents** and gets a plan in `docs/plans/`. It does not get a spec file of its own (see [AGENTS.md](../AGENTS.md)).
+- **The README and the user guide change with the code,** by the rules in [AGENTS.md](../AGENTS.md#keep-the-readme-and-the-user-guide-true).
 
 ## Plans
 

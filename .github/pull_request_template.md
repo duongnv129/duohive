@@ -10,4 +10,5 @@
 
 - [ ] `make check` passes
 - [ ] Tests were added first
-- [ ] Docs are updated if behaviour changed
+- [ ] The PRD, UI/UX spec and technical design are updated if behaviour changed
+- [ ] The README and the user guide are updated if users can see the change, or not needed because:
