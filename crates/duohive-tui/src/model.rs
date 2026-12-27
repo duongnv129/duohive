@@ -132,7 +132,8 @@ pub struct ClickIntent {
     /// The pointer moved with the button held: a drag or a selection, not a click.
     pub moved: bool,
     /// The live terminal's place and the cell pressed, when the press was on the terminal
-    /// itself: only such a click can go to the agent's CLI.
+    /// itself: only such a click can go to the agent's CLI. Cleared when the stream that
+    /// drew it goes away.
     pub on_terminal: Option<(Rect, Position)>,
 }
 
@@ -707,6 +708,14 @@ impl UiModel {
             && self.view(agent).status.state.is_running();
         if !supported {
             self.drop_typing_wanted();
+        }
+    }
+
+    /// The terminal a held press landed on is gone or being replaced: its release may still
+    /// start Typing, but no longer clicks in the CLI.
+    pub fn forget_terminal_press(&mut self) {
+        if let Some(click) = &mut self.click {
+            click.on_terminal = None;
         }
     }
 

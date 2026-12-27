@@ -130,7 +130,8 @@ In a form:
 - `tab` and `↑` `↓` move between fields, `ctrl+s` saves, and `esc` cancels.
 - A field in brackets with a `▾`, such as `[ slate ▾ ]`, is a list: `←` `→` change the value, and `enter` opens the list.
 - A directory field suggests folders as you type a path that starts with `~/` or `/`.
-- A form widens with your window, up to 120 columns, so long prompts and paths are easier to read. *Give work* does the same.
+- A form widens with your window, up to 120 columns, so long prompts and paths are easier to read.
+  *Give work* does the same.
 - A prompt's border counts its lines and words, such as `line 3 of 9 · 164 words`.
 - Changes to a running agent's instructions, model or directory apply at its next start. A changed goal applies at once.
 

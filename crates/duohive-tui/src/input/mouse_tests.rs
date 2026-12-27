@@ -483,6 +483,7 @@ fn click_agent_pane_starts_typing_on_release() {
 
 fn typing() -> UiModel {
     let mut m = model();
+    m.live_agent = Some(n("auth-service"));
     m.focus.pane = Pane::Agent;
     m.focus.agent_mode = AgentMode::Typing;
     m

@@ -344,6 +344,7 @@ The Worktrees list's `enter` (open in agent) goes to the agent in Selected mode.
 **Clicks for the agent:** when the agent's CLI turns on mouse reporting, a left click on its live terminal also goes to it when the button is released, so its own buttons work (Claude Code's "Jump to bottom").
 The click that starts Typing is sent too, so one click is enough.
 A drag or a right-click is never sent, nor is a click while the pane is scrolled back, on the pane's border, or one whose press moved or resized the terminal (leaving a grown chat does).
+Nor is a click pressed before the terminal shows, or one held while the terminal reconnects.
 Zoomed, a click on the terminal still goes to the agent and does nothing else.
 The mouse, wheel included, does nothing on the too-small screen.
 While a dialog, a confirmation, Settings or Worktrees is open, the wheel does nothing; clicks there do what their key does (§5).

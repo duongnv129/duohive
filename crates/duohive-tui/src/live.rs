@@ -258,6 +258,7 @@ impl Live {
                 self.snapshot = None;
                 self.scrollback = None;
                 m.scrolled = false;
+                m.forget_terminal_press();
                 old.agent == p.agent && old.had_reset
             }
             None => false,
@@ -354,6 +355,7 @@ impl Live {
         self.reopen_deferred = false;
         m.scrolled = false;
         m.live_agent = None;
+        m.forget_terminal_press();
         if m.typing_wanted.as_ref() == Some(&open.agent) {
             m.drop_typing_wanted();
         }

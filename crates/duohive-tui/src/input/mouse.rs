@@ -237,10 +237,13 @@ fn click_intent(m: &UiModel, areas: &PaneAreas, at: Position) -> Option<ClickInt
     if !areas.agent.contains(at) {
         return None;
     }
+    let agent = agent_of(m, &m.selected)?;
+    // Before its first frame the pane shows DuoHive's own text there.
+    let on_terminal = m.live_agent.as_ref() == Some(&agent) && areas.live.contains(at);
     Some(ClickIntent {
-        agent: agent_of(m, &m.selected)?,
+        agent,
         moved: false,
-        on_terminal: areas.live.contains(at).then_some((areas.live, at)),
+        on_terminal: on_terminal.then_some((areas.live, at)),
     })
 }
 

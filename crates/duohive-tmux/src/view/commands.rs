@@ -113,6 +113,8 @@ pub(super) fn input_line(
             row,
             sgr,
         } => vec![send_bytes(&target, &encode_wheel(*wheel, *col, *row, *sgr))],
+        // Clamped, it would press whatever is on another cell.
+        PaneInput::Click { col, row, sgr } if !sgr && *col.max(row) > X10_MAX => Vec::new(),
         PaneInput::Click { col, row, sgr } => {
             vec![send_bytes(&target, &encode_click(*col, *row, *sgr))]
         }
@@ -438,5 +440,17 @@ mod tests {
         };
         assert_eq!(line(true), b"\x1b[<0;5;7M\x1b[<0;5;7m");
         assert_eq!(line(false), b"\x1b[M %'\x1b[M#%'");
+    }
+
+    #[test]
+    fn a_click_x10_cannot_express_is_not_sent() {
+        let blocks = |col, row, sgr| {
+            let input = PaneInput::Click { col, row, sgr };
+            input_line("%3", &input, "b").unwrap().1
+        };
+        assert_eq!(blocks(223, 223, false), 1);
+        assert_eq!(blocks(224, 3, false), 0);
+        assert_eq!(blocks(3, 224, false), 0);
+        assert_eq!(blocks(300, 224, true), 1, "SGR has no such limit");
     }
 }

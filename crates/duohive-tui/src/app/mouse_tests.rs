@@ -1,9 +1,11 @@
 //! The wheel and clicks over a live agent in the app loop (P2-D25): to the agent when its
-//! CLI took the mouse; else the wheel moves DuoHive's snapshot, typing too. Over a `FakePaneView` on a paused clock.
+//! CLI took the mouse; else the wheel moves DuoHive's snapshot, typing too. Over a
+//! `FakePaneView` on a paused clock.
 
 use std::time::Duration;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use duohive_core::event::Event;
 use duohive_core::testkit::{FakePaneView, PaneCall};
 use duohive_core::view::{PaneChunk, PaneInput, PaneKey, StreamId, Wheel};
 use ratatui::layout::Rect;
@@ -119,20 +121,19 @@ async fn run_ending(
     lines_of(p.terminal.backend().inner.buffer())
 }
 
+/// The stream's first frame: `prefix` then `LIVE`.
+async fn reset(view: &FakePaneView, id: StreamId, prefix: &[u8]) {
+    let bytes = [prefix, b"LIVE"].concat();
+    let cursor = (4, 0);
+    view.push(id, PaneChunk::Reset { bytes, cursor });
+    sleep(50).await;
+}
+
 /// Opens Duo's stream with a `Reset` of `prefix` then `LIVE`, and focuses the agent pane.
 async fn open_duo(h: &mut Harness, view: &FakePaneView, prefix: &[u8]) -> StreamId {
     sleep(150).await;
     let id = StreamId(1);
-    let mut bytes = prefix.to_vec();
-    bytes.extend_from_slice(b"LIVE");
-    view.push(
-        id,
-        PaneChunk::Reset {
-            bytes,
-            cursor: (4, 0),
-        },
-    );
-    sleep(50).await;
+    reset(view, id, prefix).await;
     for _ in 0..2 {
         h.input.send(code(KeyCode::Tab)).await.unwrap();
     }
@@ -216,20 +217,24 @@ async fn wheel_to_agent_in_zoom() {
     .await;
 }
 
-/// A press and a release at the live area's cell (4, 2).
+const PRESS: MouseEventKind = MouseEventKind::Down(MouseButton::Left);
+const RELEASE: MouseEventKind = MouseEventKind::Up(MouseButton::Left);
+
+/// The left button at the live area's cell (4, 2).
+async fn button(h: &mut Harness, kind: MouseEventKind, area: Rect) {
+    let ev = MouseEvent {
+        kind,
+        column: area.x + 4,
+        row: area.y + 2,
+        modifiers: KeyModifiers::NONE,
+    };
+    send(h, InputEvent::Mouse(ev)).await;
+}
+
+/// A press and a release there.
 async fn click_at(h: &mut Harness, area: Rect) {
-    for kind in [
-        MouseEventKind::Down(MouseButton::Left),
-        MouseEventKind::Up(MouseButton::Left),
-    ] {
-        let ev = MouseEvent {
-            kind,
-            column: area.x + 4,
-            row: area.y + 2,
-            modifiers: KeyModifiers::NONE,
-        };
-        send(h, InputEvent::Mouse(ev)).await;
-    }
+    button(h, PRESS, area).await;
+    button(h, RELEASE, area).await;
 }
 
 const CLICKED: PaneInput = PaneInput::Click {
@@ -260,6 +265,46 @@ async fn click_to_agent_in_zoom() {
         sleep(200).await;
         click_at(h, live_area(true)).await;
         assert_eq!(sent(&view), [CLICKED]);
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_press_before_the_terminal_shows_is_not_sent() {
+    let view = FakePaneView::default();
+    let lines = run_ending(&view, true, async |h: &mut Harness| {
+        for _ in 0..2 {
+            send(h, code(KeyCode::Tab)).await;
+        }
+        sleep(150).await;
+        button(h, PRESS, live_area(false)).await;
+        reset(&view, StreamId(1), MOUSE_ON).await;
+        button(h, RELEASE, live_area(false)).await;
+        assert_eq!(sent(&view), []);
+    })
+    .await;
+    assert!(
+        lines.join("\n").contains("TYPING"),
+        "it still starts typing"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_press_on_a_stream_since_replaced_is_not_sent() {
+    let view = FakePaneView::default();
+    run_with(&view, async |h: &mut Harness| {
+        open_duo(h, &view, MOUSE_ON).await;
+        button(h, PRESS, live_area(false)).await;
+        for done in [0, 2] {
+            let ev = Event::RestoreProgress { total: 2, done };
+            h.events.send(ev).unwrap();
+            sleep(150).await;
+        }
+        reset(&view, StreamId(2), MOUSE_ON).await;
+        button(h, RELEASE, live_area(false)).await;
+        assert_eq!(sent(&view), []);
+        click_at(h, live_area(false)).await;
+        assert_eq!(sent(&view), [CLICKED], "a new click is");
     })
     .await;
 }
