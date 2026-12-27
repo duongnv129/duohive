@@ -1,5 +1,6 @@
-//! The Model and Effort dropdowns (UI §4.4.1): a text field with a popup of the CLI's list.
-//! The typed text is the value; a blank field inherits.
+//! The list of a select (UI §4.4.1): the rows it shows, the highlight and what choosing takes.
+//! A choice has fixed rows. Model and Effort list what the CLI offers and also take a typed
+//! name: their text is the value, and a blank one inherits.
 
 use std::collections::BTreeMap;
 
@@ -7,22 +8,22 @@ use duohive_core::adapter::ModelList;
 use duohive_core::cli_kind::CliKind;
 
 use super::INHERIT;
-use super::field::{Field, FieldId};
+use super::field::{Field, FieldId, FieldKind};
 
 /// Each CLI's list once read, or why it couldn't be (TD §5.2).
 pub type Models = BTreeMap<CliKind, Result<ModelList, String>>;
 
-/// Most option rows the popup shows at once.
+/// Most rows a Model, Effort or Directory popup shows at once.
 pub const VISIBLE_ROWS: usize = 6;
 /// Why OpenCode's Effort is locked until a model is known (UI §4.4.1).
 pub const EFFORT_NEEDS_MODEL: &str = "OpenCode sets effort per model · choose a model";
 
-/// One row of the popup.
+/// One row of the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DropRow {
     /// `inherit: <value>`: clears the field.
     Inherit(String),
-    /// A listed model or effort.
+    /// A listed value.
     Option(String),
     /// `use "<typed>" as typed`: a value the list doesn't have.
     Typed(String),
@@ -38,10 +39,10 @@ impl DropRow {
     }
 }
 
-/// A dropdown's state.
+/// A select's list and its state.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Dropdown {
-    /// The popup is showing.
+    /// The list is showing.
     pub open: bool,
     /// The highlighted row.
     pub cursor: usize,
@@ -49,47 +50,93 @@ pub struct Dropdown {
     pub options: Vec<String>,
     /// The CLI's list has not arrived yet.
     pub loading: bool,
-    /// The text when the popup opened; `esc` puts it back.
+    /// The text when the list opened; `esc` puts it back.
     pub before: String,
+    /// Nothing was typed since the list opened, so all of it shows.
+    pub whole: bool,
+    /// The last typed name that isn't listed, so stepping past it can come back.
+    pub typed: Option<String>,
 }
 
 impl Field {
-    /// The popup's rows for the text now typed: inherit, the options containing it, and
-    /// the typed text when it isn't one of them.
+    /// The rows of its list. For a Model or Effort: inherit, the listed names (those holding
+    /// the typed text, once something is typed), and a typed name that isn't listed.
     pub fn drop_rows(&self) -> Vec<DropRow> {
-        let typed = self.edit.text().trim();
-        let needle = typed.to_lowercase();
+        if let FieldKind::Choice(options) = &self.kind {
+            return options
+                .iter()
+                .map(|o| match o.starts_with(INHERIT) {
+                    true => DropRow::Inherit(o.clone()),
+                    false => DropRow::Option(o.clone()),
+                })
+                .collect();
+        }
+        let text = self.edit.text().trim();
+        let whole = !self.drop.open || self.drop.whole;
+        let needle = if whole {
+            String::new()
+        } else {
+            text.to_lowercase()
+        };
         let inherit = self
             .placeholder
             .clone()
             .unwrap_or_else(|| "inherit".to_owned());
-        let mut rows = vec![DropRow::Inherit(inherit)];
-        rows.extend(
-            self.drop
-                .options
-                .iter()
-                .filter(|o| o.to_lowercase().contains(&needle))
-                .cloned()
-                .map(DropRow::Option),
-        );
-        if !typed.is_empty() && !self.drop.options.iter().any(|o| o == typed) {
-            rows.push(DropRow::Typed(typed.to_owned()));
+        let listed = self.drop.options.iter();
+        let kept = self.drop.typed.as_deref().filter(|_| whole);
+        let typed = [Some(text), kept]
+            .into_iter()
+            .flatten()
+            .find(|t| self.is_typed(t));
+        std::iter::once(DropRow::Inherit(inherit))
+            .chain(
+                listed
+                    .filter(|o| o.to_lowercase().contains(&needle))
+                    .cloned()
+                    .map(DropRow::Option),
+            )
+            .chain(typed.map(|t| DropRow::Typed(t.to_owned())))
+            .collect()
+    }
+
+    /// Whether `text` is a name the list doesn't have.
+    fn is_typed(&self, text: &str) -> bool {
+        !text.is_empty() && !self.drop.options.iter().any(|o| o == text)
+    }
+
+    /// The row of the value it has.
+    fn value_row(&self) -> usize {
+        if let FieldKind::Choice(_) = self.kind {
+            return self.selected;
         }
-        rows
+        let text = self.edit.text().trim();
+        self.drop_rows()
+            .iter()
+            .position(|r| match r {
+                DropRow::Inherit(_) => text.is_empty(),
+                DropRow::Option(o) | DropRow::Typed(o) => o == text,
+            })
+            .unwrap_or(0)
     }
 
-    /// Opens the popup on the first row.
+    /// Whether row `i` can't be chosen now.
+    pub fn drop_disabled(&self, i: usize) -> bool {
+        self.disabled.contains(&i)
+    }
+
+    /// Opens the list on the value it has.
     pub(super) fn drop_open(&mut self) {
+        self.edit.text().clone_into(&mut self.drop.before);
         self.drop.open = true;
-        self.drop.cursor = 0;
-        self.drop.before = self.edit.text().to_owned();
+        self.drop.whole = true;
+        self.drop.cursor = self.value_row();
     }
 
-    /// Closes the popup; `restore` puts back the text it opened with.
+    /// Closes the list; `restore` puts back the text it opened with.
     pub(super) fn drop_close(&mut self, restore: bool) {
         self.drop.open = false;
         if restore {
-            self.edit = super::LineEdit::new(&self.drop.before.clone());
+            self.edit = super::LineEdit::new(&self.drop.before);
         }
     }
 
@@ -103,16 +150,75 @@ impl Field {
         };
     }
 
-    /// Takes the highlighted row as the value and closes the popup.
-    pub(super) fn drop_choose(&mut self) {
+    /// Narrows the list to the typed text and highlights its best match: that name, else the
+    /// first row after `inherit`.
+    pub(super) fn drop_filter(&mut self) {
+        self.drop.whole = false;
+        let text = self.edit.text().trim();
         let rows = self.drop_rows();
-        match rows.get(self.drop.cursor) {
-            Some(DropRow::Inherit(_)) => self.edit = super::LineEdit::new(""),
-            Some(DropRow::Option(o)) => self.edit = super::LineEdit::new(o),
-            Some(DropRow::Typed(_)) | None => {}
+        let exact = |r: &DropRow| matches!(r, DropRow::Option(o) if o == text);
+        self.drop.cursor = if text.is_empty() {
+            0
+        } else {
+            let best = rows.iter().position(exact).unwrap_or(1);
+            best.min(rows.len().saturating_sub(1))
+        };
+    }
+
+    /// The next or previous value, round the list; `true` when it changed.
+    pub(super) fn drop_step(&mut self, forward: bool) -> bool {
+        let rows = self.drop_rows();
+        let n = rows.len();
+        let by = if forward { 1 } else { n.saturating_sub(1) };
+        if let FieldKind::Choice(_) = self.kind {
+            return self.cycle(n, by);
         }
-        self.touched = true;
+        let now = self.value_row();
+        let next = (now + by) % n.max(1);
+        self.edit.text().clone_into(&mut self.drop.before);
+        next != now && self.take(rows.get(next))
+    }
+
+    /// Takes the highlighted row and closes the list; `false`, the list still open, for one
+    /// that can't be chosen now.
+    pub(super) fn drop_choose(&mut self) -> bool {
+        let at = self.drop.cursor;
+        if self.drop_disabled(at) {
+            return false;
+        }
+        if let FieldKind::Choice(_) = self.kind {
+            self.selected = at;
+            self.touched = true;
+        } else {
+            self.take(self.drop_rows().get(at));
+        }
         self.drop.open = false;
+        true
+    }
+
+    /// Makes `row` the text, remembering a typed name it replaces.
+    fn take(&mut self, row: Option<&DropRow>) -> bool {
+        let Some(row) = row else {
+            return false;
+        };
+        if self.is_typed(self.drop.before.trim()) {
+            self.drop.typed = Some(self.drop.before.trim().to_owned());
+        }
+        self.edit = super::LineEdit::new(match row {
+            DropRow::Inherit(_) => "",
+            DropRow::Option(o) | DropRow::Typed(o) => o,
+        });
+        self.touched = true;
+        true
+    }
+
+    /// Keeps the highlight on its row after the list changed under it.
+    fn relist(&mut self) {
+        if self.drop.open && self.drop.whole {
+            self.drop.cursor = self.value_row();
+        } else if self.drop.open {
+            self.drop_filter();
+        }
     }
 }
 
@@ -130,7 +236,7 @@ fn inherited(f: &Field) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Sets both dropdowns from `models` for the CLI the form resolves to. `model_changed`
+/// Sets the Model and Effort lists from `models` for the CLI the form resolves to. `model_changed`
 /// clears an Effort the new model doesn't offer.
 pub(super) fn refresh(
     fields: &mut [Field],
@@ -145,6 +251,7 @@ pub(super) fn refresh(
         .find(|f| f.id == FieldId::Model)
         .and_then(|f| f.value().or_else(|| inherited(f)));
     for f in fields.iter_mut() {
+        let listed = f.drop.options.clone();
         match f.id {
             FieldId::Model => {
                 f.drop.options = list.map(|l| l.models.clone()).unwrap_or_default();
@@ -177,6 +284,9 @@ pub(super) fn refresh(
                 }
             }
             _ => {}
+        }
+        if f.drop.options != listed {
+            f.relist();
         }
     }
 }

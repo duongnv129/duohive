@@ -8,7 +8,7 @@ expression: "screen_text_at(ui, 80, 24)"
 ┃ │  Name        [ billing-api_________ ]                                    │ │
 ┃ │  CLI         [ inherit: Claude Code ▾ ]                                  │ │
 ┃ │  Directory   [ ~/code/billing______________ ]  ✓ git repo                │ │
-┃▌│  Model      ▌[ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ │ │
+┃▌│  Model      ▌[ loading models… ▾ ]          Effort  [ inherit: high ▾ ]  │ │
 ┃ │  Flags       [ ______________________________ ]                          │ │
 ┃ │  Worktrees   [ inherit: off ▾ ]                                          │ │
 ┃ │                                                                          │ │
@@ -23,6 +23,6 @@ expression: "screen_text_at(ui, 80, 24)"
 ┗━│  │                                                                    │  │─┘
 ┌─│  └────────────────────────────────────────────────────────────────────┘  │─┐
 │ │                                                                          │ │
-│ │  tab next field · ctrl+s save · esc cancel   [ Save ]  [ Cancel ]        │ │
+│ │  ←→ change · enter list · ctrl+s save        [ Save ]  [ Cancel ]        │ │
 └─└──────────────────────────────────────────────────────────────────────────┘─┘
- tab next field · ctrl+s save · esc cancel
+ ←→ change · enter list · ctrl+s save · esc cancel

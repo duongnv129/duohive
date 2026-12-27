@@ -10,7 +10,7 @@ expression: screen
 ┃    ○ aut│              rename only while stopped with no worktrees                     │         │
 ┃▌   ● bil│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
 ┃   ▾ QA  │  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃    ○ pay│  Model       [ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃    ○ pay│  Model       [ loading models… ▾ ]          Effort  [ inherit: high ▾ ]      │         │
 ┃ ▾ Genera│  Flags       [ ______________________________ ]                              │         │
 ┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
 ┃  ○ squad│                                                                              │         │
@@ -27,8 +27,8 @@ expression: screen
 ┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
 ┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
 │         │  billing-api is working: saving stops its turn and sets this goal            │         │
-│         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
+│         │  ←→ change · enter list · ctrl+s save            [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- tab next field · ctrl+s save · esc cancel
+ ←→ change · enter list · ctrl+s save · esc cancel

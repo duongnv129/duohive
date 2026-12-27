@@ -11,7 +11,7 @@ expression: screen
 ┃▌   ● bil│              rename only while stopped with no worktrees                     │         │
 ┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
 ┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃ ▾ Genera│  Model       [ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃ ▾ Genera│  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]      │         │
 ┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
 ┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
 ┃  ○ squad│                                                                              │         │
@@ -27,8 +27,8 @@ expression: screen
 ┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
 ┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
 │         │  billing-api is running: changes apply on next start                         │         │
-│         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
+│         │  ←→ change · enter list · ctrl+s save            [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- tab next field · ctrl+s save · esc cancel
+ ←→ change · enter list · ctrl+s save · esc cancel

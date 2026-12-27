@@ -96,6 +96,8 @@ fn arrows_and_a_click_change_the_use() {
         modifiers: KeyModifiers::NONE,
     };
     assert_eq!(crate::input::mouse::on_mouse(&mut m, click), []);
+    update(&mut m, Action::Up);
+    update(&mut m, Action::DialogEnter);
     assert!(!is_goal(form(&m)));
     let screen = screen_text(&m);
     assert!(screen.contains("[ prompt ▾ ]"), "{screen}");

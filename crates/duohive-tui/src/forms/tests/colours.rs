@@ -133,22 +133,8 @@ fn the_colour_is_one_choice_drawn_in_its_hue() {
         assert_eq!(cell.fg, p.hue(hue), "{}", hue.name());
         let arrow = col + hue.name().len() + 1;
         let cell = &buf[(u16::try_from(arrow).unwrap(), u16::try_from(y).unwrap())];
-        assert_eq!(cell.fg, p.fg, "only the name is in the hue");
+        assert_eq!(cell.fg, p.fg_muted, "only the name is in the hue");
     }
-}
-
-#[test]
-fn a_click_on_the_colour_takes_the_next_one() {
-    let m = new_team_model();
-    let (_, y, line) = colour_line(&m);
-    let col = line[..line.find("slate").expect("slate")].chars().count();
-    let at = ratatui::layout::Position {
-        x: u16::try_from(col).unwrap(),
-        y: u16::try_from(y).unwrap(),
-    };
-    let keys = crate::render::keys_at(&m, at).expect("the colour is clickable");
-    let rights = keys.iter().filter(|k| **k == Action::Right);
-    assert_eq!(rights.count(), 1);
 }
 
 #[test]

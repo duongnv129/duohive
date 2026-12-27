@@ -9,10 +9,10 @@ expression: screen_text(&m)
 ┃   ▾ Back│                                                                              │         │
 ┃    ○ aut│  Name        [ billing-api_________ ]                                        │         │
 ┃▌   ● bil│              rename only while stopped with no worktrees                     │         │
-┃   ▾ QA  │  CLI        ▌[ inherit: Claude Code ▾ ]                                      │         │
+┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
 ┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃ ▾ Genera│  Model       [ inherit: sonnet_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
-┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
+┃ ▾ Genera│  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]      │         │
+┃  ○ squad│  Flags      ▌[ ______________________________ ]                              │         │
 ┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
 ┃  ○ squad│                                                                              │         │
 ┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │

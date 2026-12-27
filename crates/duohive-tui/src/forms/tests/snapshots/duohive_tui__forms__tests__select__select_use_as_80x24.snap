@@ -1,0 +1,28 @@
+---
+source: crates/duohive-tui/src/forms/tests/select.rs
+expression: "screen_text_at(&m, w, h)"
+---
+ DuoHive  ● 1 · ◆ 0                                                             
+┏━┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────┐─┐
+┃ │                                                                          │ │
+┃ │  Name        [ billing-api_________ ]                                    │ │
+┃ │  CLI         [ inherit: Claude Code ▾ ]                                  │ │
+┃ │  Directory   [ ~/code/billing______________ ]  ✓ git repo                │ │
+┃▌│  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]  │ │
+┃ │  Flags       [ ______________________________ ]                          │ │
+┃ │  Worktrees   [ inherit: off ▾ ]                                          │ │
+┃ │                                                                          │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                        │ │
+┃ │  ┊ Org       Ask before you delete anything.                             │ │
+┃ │  ┊ Payments  (none)                                                      │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │  Use as     ▌[ prompt ▴ ]                                                │ │
+┃ │  ┌─ Own promp┌──────────────────────────┐─────────────────────────────┐  │ │
+┃ │  │ Owns the b│▌prompt                   │ retries.                    │  │ │
+┣━│  │           │ session goal             │                             │  │ │
+┗━│  │           └──────────────────────────┘                             │  │─┘
+┌─│  └───────────↑↓ · enter choose · esc close                               │─┐
+│ │                                                                          │ │
+│ │                                              [ Save ]  [ Cancel ]        │ │
+└─└──────────────────────────────────────────────────────────────────────────┘─┘
+ ↑↓ · enter choose · esc close

@@ -689,7 +689,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Stacked prompts:** the prompts this agent stacks under are shown read-only above its own prompt, one line per level; empty levels show "(none)".
 - **Moving:** `tab` / `shift+tab` and `↑` / `↓` move to the next and previous field, then `Save`, then `Cancel` (read-only fields are skipped).
   On the `Save` / `Cancel` row `←` and `→` move between the two.
-  In a text field `←` / `→` move the cursor and in a choice they change it, so they never leave the field; inside an open popup `↑↓` choose in it.
+  In a text field `←` / `→` move the cursor and in a select they change its value, so they never leave the field; inside an open list `↑↓` move in it.
   The same keys move between the buttons of a confirmation and of a card (§4.6).
 - **Prompts:** the prompt of the org, a team, a role or an agent is a text box inside its form (§4.4.3): `tab`, `↑↓` or a click puts the cursor in it, and typing and pasting work at once.
 - **Small windows:** a form taller than the screen scrolls so that the focused field shows; its `Save` / `Cancel` row always shows.
@@ -699,8 +699,8 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Validation:** checked as you type, with an error line under the field. `Save` stays disabled until the form is valid.
 - **Flags:** error under Flags: `--dangerously-skip-permissions is never allowed` (or the `--allow-…` twin); the form can't be saved.
 - **Renaming:** only while the agent is stopped and has no worktrees; otherwise the name field is read-only with the reason under it.
-- **Choices:** a setting with a fixed list of values is one control, `[ value ▾ ]`: `←` `→` or a click change it.
-- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: a choice like `Worktrees`, of the eight hue names (§2.3), with the chosen name drawn in its own hue.
+- **Selects:** every setting picked from a list (CLI, Model, Effort, Worktrees, `Use as`, `Colour`, Duo's `Runs on`) is the same control, `[ value ▾ ]`, with the same keys (below).
+- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: a select of the eight hue names (§2.3), each drawn in its own hue, in the field and in its list.
   A new team or top-level role starts on the next colour no sibling uses.
   A role inside a team has no `Colour` row: it takes its team's.
   Changing it takes effect when the form is saved, and the Org pane redraws.
@@ -733,7 +733,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Session goal (v1.1).** The agent form has a choice over its prompt, `Use as`: `prompt`, the default, or `session goal`; no other form has it.
+**Session goal (v1.1).** The agent form has a select over its prompt, `Use as`: `prompt`, the default, or `session goal`; no other form has it.
 
 ```
 │  Prompt  (stacks under: Org › Payments › Backend)                            │
@@ -752,7 +752,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 ```
 
 - **Choosing:** the box's title changes at once between `Own prompt` and `Session goal`; its text stays.
-  The hint under the choice shows only for `session goal`.
+  The hint under the select shows only for `session goal`.
 - **The stacked prompts above** are the agent's instructions; the goal is not added to them.
 - **What saving does** is said on the line above the buttons when the goal is new, changed or cleared:
 
@@ -771,20 +771,51 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Row notes** (the line under the agent's row, §4.1.5): `goal waits for your answer`, `goal ended · <reason>` when the CLI gave up on it, and `couldn't set the goal · <reason>`. A goal that is met leaves no note: the agent is `✓` finished.
 - **On a card** (§4.6) the use is one more field: `+ session goal: on`, or `~ session goal: off → on`.
 
-**Model and effort dropdown (phase 4).** The closed field is `[ inherit: sonnet ▾ ]`; `enter` or a click opens a popup under it.
+**Selects.** `enter` or a click opens the list under the field, on the value it has.
+
+```
+  Colour   [ slate ▴ ]
+           ┌────────────────────────────┐
+           │ teal                       │
+           │ violet                     │
+           │▌slate                      │
+           │ orchid                     │
+           │ rose                       │
+           │ moss                       │
+           │ ice                        │
+           │ clay                       │
+           └────────────────────────────┘
+           ↑↓ · enter choose · esc close
+```
+
+| Key | Closed | List open |
+|---|---|---|
+| `←` `→` | the previous or next value, round the list | (Model and Effort) move in the typed text |
+| `enter`, click | opens the list | takes the highlighted or clicked row |
+| `↑` `↓` | the previous or next field | move the highlight |
+| `esc` | cancels the form | closes the list, the value unchanged |
+| `tab` | the next field | the next field, without taking the highlighted row |
+
+- **Hints:** with a select focused the form's hint is `←→ change · enter list · ctrl+s save`; an open list has its own under it.
+- **Length:** a fixed list shows all its rows where the screen has room; the Model and Effort lists show at most 6.
+- **The highlighted row** has `▌` and the selection's background; in the `Colour` list its `▌` is in the row's hue.
+
+**Model and Effort** are selects that also take a typed name.
 
 ```
   Model    [ son___________________ ▴ ]
            ┌────────────────────────────────────┐
-           │▌inherit: sonnet                    │
-           │ sonnet                             │
+           │ inherit: sonnet                    │
+           │▌sonnet                             │
            │ use "son" as typed                 │
            └────────────────────────────────────┘
            type to filter · ↑↓ · enter choose · esc close
 ```
 
-- **List and filter:** typing filters the list by substring; `↑↓` move, `enter` chooses, `esc` closes without a change.
-  The list shows at most 6 rows and scrolls (a `… N more` line).
+- **Typing** opens the list and starts a new name; `backspace` edits the one that is there, and a paste replaces it.
+  The list then shows only the names holding the typed text, with the highlight on that very name, or else on the first match.
+  `tab` and `ctrl+s` keep the text as typed.
+  A longer list scrolls (a `… N more` line).
   The first row is `inherit: <value>`; the last is `use "<typed>" as typed`, which sets a model that isn't listed (Claude Code's other models are typed, TD §5.2).
 - **Which list:** the CLI the form resolves to, including an inherited one (a role under a team on OpenCode lists OpenCode's models).
 - **Not installed:** a CLI that isn't installed reports `✕ couldn't list <cli>'s models`, so its fields stop saying `loading models…`.
@@ -818,7 +849,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
   A click on a row picks it, as `enter` does.
 - **Opens** only when the text changes (a typed key, a paste, backspace), never on focus alone; it closes when the field loses focus.
 
-**Form errors:** a duplicate name; worktrees on a directory that isn't a git repo (the choice skips `on`, with the reason under it); the model list failing (while it loads, the field shows "loading models…").
+**Form errors:** a duplicate name; worktrees on a directory that isn't a git repo (`←` `→` skip `on`, its row in the list says `needs a git repo` and can't be chosen, and the reason is under the field); the model list failing (while it loads, the field shows "loading models…").
 
 ```
 ┌─ New agent · Payments › Backend ─────────────────────────────────────────────┐
@@ -1444,7 +1475,7 @@ Below 100 columns it becomes one scrolling column:
 | | `@` / `/` | Agent / command suggestions |
 | | `PgUp` / `PgDn` | Scroll the chat history |
 | Card dialog | `y` / `e` / `n`, `←→↑↓`, `enter`, `esc` | Approve / edit / reject; move between buttons; press the focused one; close (§4.6) |
-| Dialogs and forms | `↑` `↓`, `tab` / `shift+tab`, `enter`, `esc`, `ctrl+s` | Move between fields and buttons (`↑↓` and `tab` everywhere; `←→` on a button row), act on the focused button, cancel, save. `↑↓` are the popup's inside an open Model, Effort or Directory popup (and `enter` picks the highlighted folder there, `tab` goes into it). In a prompt they are the text's (§4.4.3); `←→` stay a text field's cursor and a choice's options |
+| Dialogs and forms | `↑` `↓`, `tab` / `shift+tab`, `enter`, `esc`, `ctrl+s` | Move between fields and buttons (`↑↓` and `tab` everywhere; `←→` on a button row), act on the focused button, cancel, save. `enter` opens a select's list (§4.4.1). `↑↓` are the list's inside an open one or a Directory popup (and `enter` picks the highlighted folder there, `tab` goes into it). In a prompt they are the text's (§4.4.3); `←→` stay a text field's cursor and a select's value |
 | Prompt or task | `enter` / `shift+enter`, arrows, `Home` / `End`, `alt+←` / `alt+→`, `PgUp` / `PgDn` | New line, and move in the text (§4.4.3) |
 | Give work | `ctrl+s` | Give the work; the rest is as in a form |
 | | `↑` `↓` | In "Goes to", pick the agent |

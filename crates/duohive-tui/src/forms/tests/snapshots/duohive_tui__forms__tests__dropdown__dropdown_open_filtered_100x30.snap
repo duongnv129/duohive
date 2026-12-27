@@ -11,7 +11,7 @@ expression: open_model_screen(many(117))
 ┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
 ┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
 ┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃ ▾ Genera│  Model      ▌[ inherit: sonnet_ ▴ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃ ▾ Genera│  Model      ▌[ inherit: sonnet_ ▴ ]         Effort  [ inherit: high ▾ ]      │         │
 ┃  ○ squad│  Flags       ┌──────────────────────────┐____ ]                              │         │
 ┃  ○ squad│  Worktrees   │▌inherit: sonnet          │                                    │         │
 ┃  ○ squad│              │ prov/model-000           │                                    │         │
@@ -26,9 +26,9 @@ expression: open_model_screen(many(117))
 ┣━ Needs y│  │                                                                        │  │         │
 ┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
 ┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
-│         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
+│         │                                                  [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
- tab next field · ctrl+s save · esc cancel
+ type to filter · ↑↓ · enter choose · esc close

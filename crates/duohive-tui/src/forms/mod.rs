@@ -17,6 +17,7 @@ mod org;
 mod prompt;
 mod resume_picker;
 mod role;
+mod select_keys;
 mod settings;
 mod team;
 
@@ -338,7 +339,7 @@ impl Form {
         if let Some(out) = self.prompt_key(a, org) {
             return out;
         }
-        if let Some(out) = self.dropdown_key(a, org) {
+        if let Some(out) = self.select_key(a, org) {
             return out;
         }
         if let Some(out) = self.dir_key(a, org) {
@@ -364,7 +365,6 @@ impl Form {
                 let changed = self.fields.get_mut(self.focus).is_some_and(|f| f.apply(a));
                 if changed {
                     self.revalidate(org);
-                    self.refresh_lists(self.focused_is(FieldId::Model));
                 }
             }
         }
@@ -407,53 +407,6 @@ impl Form {
         dropdown::refresh(&mut self.fields, &self.models, cli, model_changed);
     }
 
-    /// Keys for a Model or Effort field: `enter` opens the popup, `↑↓` move in it, typing
-    /// filters, `enter` chooses and `esc` closes it unchanged. `None` leaves the key to the form.
-    fn dropdown_key(&mut self, a: Action, org: &Org) -> Option<FormOutcome> {
-        let focus = self.focus;
-        let f = self.fields.get_mut(focus)?;
-        if f.kind != FieldKind::Dropdown || f.locked {
-            return None;
-        }
-        if !f.drop.open {
-            if a != Action::DialogEnter {
-                return None;
-            }
-            f.drop_open();
-            return Some(FormOutcome::Continue);
-        }
-        match a {
-            Action::Esc => f.drop_close(true),
-            Action::Up => f.drop_move(false),
-            Action::Down => f.drop_move(true),
-            Action::DialogEnter => {
-                f.drop_choose();
-                let model = f.id == FieldId::Model;
-                self.revalidate(org);
-                self.refresh_lists(model);
-            }
-            Action::Char(_)
-            | Action::Backspace
-            | Action::DeleteForward
-            | Action::Left
-            | Action::Right
-            | Action::Home
-            | Action::End => {
-                let changed = f.apply(a);
-                f.drop.cursor = 0;
-                if changed {
-                    self.revalidate(org);
-                    self.refresh_lists(false);
-                }
-            }
-            _ => {
-                f.drop_close(false);
-                return None;
-            }
-        }
-        Some(FormOutcome::Continue)
-    }
-
     /// Pastes into the focused field.
     pub fn paste(&mut self, text: &str, org: &Org) {
         if self.asking || self.prompt_paste(text, org) {
@@ -462,7 +415,10 @@ impl Form {
         let changed = self
             .fields
             .get_mut(self.focus)
-            .is_some_and(|f| f.paste(text));
+            .is_some_and(|f| match f.kind {
+                FieldKind::Dropdown => f.paste_name(text),
+                _ => f.paste(text),
+            });
         if changed {
             self.revalidate(org);
         }

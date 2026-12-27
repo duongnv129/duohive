@@ -68,7 +68,7 @@ A task is one turn; a goal keeps an agent working, turn after turn, until it is 
 | **Agent** | what this one should achieve | Failed payments retry up to 3 times. Done when the retry tests and `make test` pass, or stop after 20 turns. |
 
 1. Select the agent, press `e`, and write the goal in its prompt.
-2. Above its prompt, set **Use as** to `session goal` (`→` or a click) and save. The org, team and role prompts stay its instructions; only its own prompt is the goal.
+2. Above its prompt, set **Use as** to `session goal` (`→`, or `enter` for the list) and save. The org, team and role prompts stay its instructions; only its own prompt is the goal.
 3. A stopped agent starts on the goal when you press `enter`. An idle one starts at once.
 
 To change the goal, edit it and save: a working agent stops its current turn and takes the new goal. Set **Use as** back to `prompt` to clear it.

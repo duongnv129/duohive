@@ -10,7 +10,7 @@ expression: screen
 ┃    ○ aut│  Name        [ billing-api_________ ]                                        │         │
 ┃▌   ● bil│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
 ┃   ▾ QA  │  Directory  ▌[ ~/code/bil__________________ ]  ✓ found                       │         │
-┃    ○ pay│  Model       ┌──────────────────────────┐   Effort  [ inherit: high___ ▾ ]   │         │
+┃    ○ pay│  Model       ┌──────────────────────────┐   Effort  [ inherit: high ▾ ]      │         │
 ┃ ▾ Genera│  Flags       │▌~/code/billing-api   git │____ ]                              │         │
 ┃  ○ squad│  Worktrees   │ ~/code/billing-docs      │                                    │         │
 ┃  ○ squad│              └──────────────────────────┘o; ~/code/bil isn't one             │         │

@@ -38,13 +38,13 @@ pub enum FieldId {
 pub enum FieldKind {
     /// One line of text.
     Text,
-    /// One of these, cycled with ←→; the first is `inherit: <value>` where the field inherits.
+    /// One of these, picked as a select (UI §4.4.1); the first is `inherit: <value>` where the field inherits.
     Choice(Vec<String>),
     /// A prompt, written in its text box (UI §4.4.3).
     Prompt,
     /// Digits only.
     Count,
-    /// Text with a popup of the CLI's models or efforts (UI §4.4.1).
+    /// A select of the CLI's models or efforts, which also takes typed text (UI §4.4.1).
     Dropdown,
     /// Shown, never edited, never focused.
     ReadOnly,
@@ -104,7 +104,7 @@ pub struct Field {
     pub touched: bool,
     /// Placement.
     pub look: Look,
-    /// A dropdown's popup state.
+    /// A select's list.
     pub drop: super::dropdown::Dropdown,
     /// Shown but not focusable now (OpenCode's Effort before a model is known).
     pub locked: bool,
@@ -245,17 +245,6 @@ impl Field {
 
     /// Applies an editing key; `true` when the value changed.
     pub fn apply(&mut self, a: Action) -> bool {
-        if let FieldKind::Choice(options) = &self.kind {
-            let n = options.len();
-            if n == 0 {
-                return false;
-            }
-            return match a {
-                Action::Left => self.cycle(n, n - 1),
-                Action::Right => self.cycle(n, 1),
-                _ => false,
-            };
-        }
         if !self.is_text() {
             return false;
         }
@@ -308,7 +297,7 @@ impl Field {
     }
 
     /// Steps `by` (mod `n`) to the next entry that isn't disabled.
-    fn cycle(&mut self, n: usize, by: usize) -> bool {
+    pub(super) fn cycle(&mut self, n: usize, by: usize) -> bool {
         let next = (1..n)
             .map(|k| (self.selected + k * by) % n)
             .find(|i| !self.disabled.contains(i));

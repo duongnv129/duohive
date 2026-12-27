@@ -7,7 +7,7 @@ expression: screen
 ┃ │              rename only while stopped with no worktrees                 │ │
 ┃ │  CLI         [ inherit: Claude Code ▾ ]                                  │ │
 ┃ │  Directory   [ ~/code/billing______________ ]  ✓ git repo                │ │
-┃ │  Model       [ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ │ │
+┃ │  Model       [ loading models… ▾ ]          Effort  [ inherit: high ▾ ]  │ │
 ┃▌│  Flags       [ ______________________________ ]                          │ │
 ┃ │  Worktrees   [ inherit: off ▾ ]                                          │ │
 ┃ │                                                                          │ │

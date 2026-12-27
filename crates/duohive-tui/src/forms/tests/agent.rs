@@ -6,6 +6,7 @@ use super::*;
 fn edit_agent_form_matches_spec_4_4_1() {
     let mut m = model();
     assert_eq!(update(&mut m, Action::Edit), []);
+    form_mut(&mut m).focus_field(FieldId::Flags);
     let got = box_rows(&m, 80);
     let mock: Vec<&str> = include_str!("../../../../../docs/ux/ui-spec.md")
         .lines()
@@ -14,16 +15,8 @@ fn edit_agent_form_matches_spec_4_4_1() {
         .collect();
     assert_eq!(got.len(), mock.len(), "{got:#?}");
     for (i, (g, want)) in got.iter().zip(&mock).enumerate() {
-        if want.contains("Model ") {
-            // D14: model and effort are text fields with `inherit:` placeholders.
-            assert!(g.contains("Model       [ inherit: sonnet"), "{g}");
-            assert!(g.contains("Effort  [ inherit: high"), "{g}");
-            let col = |s: &str| s.chars().position(|c| c == 'E');
-            assert_eq!(col(g), col(want), "{g}");
-        } else {
-            // The focus marker `▌` sits left of the focused control.
-            assert_eq!(&g.replace('▌', " "), want, "row {i}");
-        }
+        // The focus marker `▌` sits left of the focused control.
+        assert_eq!(&g.replace('▌', " "), want, "row {i}");
     }
     insta::assert_snapshot!("edit_agent_100x30", screen_text(&m));
 }

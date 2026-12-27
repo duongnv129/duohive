@@ -8,7 +8,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
-use super::form::{CHOOSER_HINT, HINT, PROMPT_HINT};
+use super::form::{CHOOSER_HINT, form_hint};
 use super::{RenderCtx, fg, put};
 use crate::focus::Pane;
 use crate::format::{truncate_end, width, wrap_capped};
@@ -184,8 +184,7 @@ pub(super) fn draw_footer(
         (Some(note), _) => format!(" {note}"),
         // A form is typing: its keys, never the tree's (`q` types there).
         (None, Some(Dialog::Form(f))) if f.asking => format!(" {DISCARD_QUESTION}"),
-        (None, Some(Dialog::Form(f))) if f.on_prompt() => format!(" {PROMPT_HINT} · esc cancel"),
-        (None, Some(Dialog::Form(_))) => format!(" {HINT}"),
+        (None, Some(Dialog::Form(f))) => format!(" {}", form_hint(f)),
         (None, Some(Dialog::Chooser(_))) => format!(" {CHOOSER_HINT}"),
         // The picker draws its own hint.
         (None, Some(Dialog::Resume(_))) => String::new(),

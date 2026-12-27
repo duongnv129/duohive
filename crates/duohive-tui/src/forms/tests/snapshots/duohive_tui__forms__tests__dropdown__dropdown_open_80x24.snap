@@ -8,7 +8,7 @@ expression: "screen_text_at(ui, 80, 24)"
 ┃ │  Name        [ billing-api_________ ]                                    │ │
 ┃ │  CLI         [ inherit: Claude Code ▾ ]                                  │ │
 ┃ │  Directory   [ ~/code/billing______________ ]  ✓ git repo                │ │
-┃▌│  Model      ▌[ inherit: sonnet_ ▴ ]         Effort  [ inherit: high___ ▾ │ │
+┃▌│  Model      ▌[ inherit: sonnet_ ▴ ]         Effort  [ inherit: high ▾ ]  │ │
 ┃ │  Flags       ┌──────────────────────────┐____ ]                          │ │
 ┃ │  Worktrees   │▌inherit: sonnet          │                                │ │
 ┃ │              │ sonnet                   │                                │ │
@@ -23,6 +23,6 @@ expression: "screen_text_at(ui, 80, 24)"
 ┗━│  │                                                                    │  │─┘
 ┌─│  └────────────────────────────────────────────────────────────────────┘  │─┐
 │ │                                                                          │ │
-│ │  tab next field · ctrl+s save · esc cancel   [ Save ]  [ Cancel ]        │ │
+│ │                                              [ Save ]  [ Cancel ]        │ │
 └─└──────────────────────────────────────────────────────────────────────────┘─┘
- tab next field · ctrl+s save · esc cancel
+ type to filter · ↑↓ · enter choose · esc close

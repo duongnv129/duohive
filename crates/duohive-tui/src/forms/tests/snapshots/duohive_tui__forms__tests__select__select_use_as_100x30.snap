@@ -1,0 +1,34 @@
+---
+source: crates/duohive-tui/src/forms/tests/select.rs
+expression: "screen_text_at(&m, w, h)"
+---
+ DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
+┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
+┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
+┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
+┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃    ○ aut│                                                                              │         │
+┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
+┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
+┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
+┃ ▾ Genera│  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]      │         │
+┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
+┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
+┃  ○ squad│                                                                              │         │
+┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
+┃         │  ┊ Org       Ask before you delete anything.                                 │         │
+┃         │  ┊ Payments  (none)                                                          │         │
+┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
+┃         │  Use as     ▌[ prompt ▴ ]                                                    │         │
+┃         │  ┌─ Own promp┌──────────────────────────┐─────────────────────────────────┐  │         │
+┃         │  │ Owns the b│▌prompt                   │ retries.                        │  │         │
+┃         │  │           │ session goal             │                                 │  │         │
+┣━ Needs y│  │           └──────────────────────────┘                                 │  │         │
+┗━━━━━━━━━│  └───────────↑↓ · enter choose · esc close                                   │─────────┘
+┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
+│         │                                                  [ Save ]  [ Cancel ]        │         │
+│         └──────────────────────────────────────────────────────────────────────────────┘         │
+│                                                                                                  │
+│ ❯                                                                                                │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ · enter choose · esc close

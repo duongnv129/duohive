@@ -14,7 +14,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Changed
 
-- **A team's or top-level role's colour is picked like the other form settings**: one line, `[ slate ▾ ]`, changed with `←` `→` or a click, with the name in its own hue.
+- **Every setting picked from a list works the same in the forms**: CLI, Model, Effort, Worktrees, Colour and Duo's *Runs on*. `←` `→` change the value, and `enter` or a click opens the list on it. Before, `enter` left some of them, a click took the next value, and `←` `→` in Model and Effort moved the text cursor.
+- **Colour is one line**, `[ slate ▾ ]`, and its list shows the eight names in their own hues.
+- **Typing a model or effort highlights its match**, so `enter` takes it. Before, the highlight stayed on `inherit`, and `enter` cleared the field. Reopening the list shows all of it, not only the names like the current one.
+
+### Fixed
+
+- **A click on *Cancel* with a list open closes the form.** Before, it only closed the list.
 
 ## [0.1.0-alpha.9] - 2026-12-23
 
