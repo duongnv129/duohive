@@ -270,6 +270,10 @@ impl CliAdapter for OpencodeAdapter {
         Some(dialog_open)
     }
 
+    fn question_check(&self) -> Option<DialogCheck> {
+        Some(|screen| dialog_open(screen) || screen_state(screen) == Some(ScreenState::NeedsInput))
+    }
+
     /// One `opencode session list` per directory, filtered by `directory` (R2).
     fn list_sessions(
         &self,

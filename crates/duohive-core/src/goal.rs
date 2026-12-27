@@ -13,6 +13,8 @@ pub enum GoalState {
     Active,
     /// Met or given up on: not set again until its text changes.
     Ended,
+    /// Taken off the agent, but the session may still have it.
+    Removed,
 }
 
 impl GoalState {
@@ -22,14 +24,20 @@ impl GoalState {
             GoalState::Pending => "pending",
             GoalState::Active => "active",
             GoalState::Ended => "ended",
+            GoalState::Removed => "removed",
         }
     }
 
     /// The state a stored word names.
     pub fn parse(word: &str) -> Option<GoalState> {
-        [GoalState::Pending, GoalState::Active, GoalState::Ended]
-            .into_iter()
-            .find(|s| s.word() == word)
+        [
+            GoalState::Pending,
+            GoalState::Active,
+            GoalState::Ended,
+            GoalState::Removed,
+        ]
+        .into_iter()
+        .find(|s| s.word() == word)
     }
 }
 
@@ -48,6 +56,8 @@ pub struct GoalRow {
 
 /// Most characters a goal may have, for both CLIs: Claude Code's limit.
 pub const GOAL_MAX_CHARS: usize = 4000;
+/// What starts every goal command.
+const GOAL_COMMAND: &str = "/goal ";
 /// What removes a session's goal.
 pub const CLEAR_COMMAND: &str = "/goal clear";
 /// Texts that `/goal` reads as a command instead of a goal.
@@ -62,7 +72,16 @@ pub fn goal_of(on: bool, prompt: Option<&str>) -> Option<&str> {
 
 /// What sets `goal` in a session, replacing the one it has.
 pub fn set_command(goal: &str) -> String {
-    format!("/goal {}", goal.trim())
+    format!("{GOAL_COMMAND}{}", goal.trim())
+}
+
+/// The part of `text` to type as keys, and the part to paste: a CLI that folds a long paste
+/// into a placeholder reads a `/goal` inside it as an ordinary prompt (spike G3).
+pub fn typed_part(text: &str) -> (&str, &str) {
+    match text.strip_prefix(GOAL_COMMAND) {
+        Some(rest) => (GOAL_COMMAND, rest),
+        None => ("", text),
+    }
 }
 
 /// Whether `/goal <text>` would be read as a command instead of a goal.
@@ -107,6 +126,17 @@ mod tests {
             goal_text_error(&"é".repeat(4001)).as_deref(),
             Some("a goal has at most 4000 characters (4001)")
         );
+    }
+
+    #[test]
+    fn only_a_goal_command_is_typed() {
+        assert_eq!(
+            typed_part("/goal Ship it.\nNow."),
+            ("/goal ", "Ship it.\nNow.")
+        );
+        assert_eq!(typed_part(CLEAR_COMMAND), ("/goal ", "clear"));
+        assert_eq!(typed_part("Read /goal now"), ("", "Read /goal now"));
+        assert_eq!(typed_part("/goals list"), ("", "/goals list"));
     }
 
     #[test]

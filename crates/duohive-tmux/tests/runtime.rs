@@ -468,7 +468,10 @@ async fn paste_gives_up_on_a_dialog_that_stays() {
     let got = ev
         .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
         .await;
-    let Some(RuntimeEvent::PasteFailed { agent: who, reason }) = got else {
+    let Some(RuntimeEvent::PasteFailed {
+        agent: who, reason, ..
+    }) = got
+    else {
         panic!("{:?}", ev.seen)
     };
     assert_eq!(who, a);
@@ -851,4 +854,62 @@ async fn interrupting_a_closed_window_reports_paste_failed() {
         "{:?}",
         ev.seen
     );
+}
+
+/// A question that opens while text goes into a working agent: `Enter` would answer it (TD §5.9).
+#[tokio::test]
+async fn a_question_during_a_paste_with_no_keys_before_gets_no_enter() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let a = start_dialog_pane(
+        &srv,
+        &mut rt,
+        &mut ev,
+        "stty raw -echo; echo up > ready; dd bs=1 count=1 >/dev/null 2>&1; \
+         printf DIALOG; exec cat > out",
+    )
+    .await;
+    let enter = vec![Key::Enter];
+    rt.paste(&a, Vec::new(), Some(shows_dialog), "clear".into(), enter);
+    let got = ev
+        .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
+        .await;
+    assert!(
+        matches!(got, Some(RuntimeEvent::PasteFailed { dialog: true, .. })),
+        "{:?}",
+        ev.seen
+    );
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(std::fs::read_to_string(srv.path("out")).unwrap(), "lear");
+}
+
+/// Claude Code folds a long paste, and a `/goal` inside it sets no goal (TD §5.9).
+#[tokio::test]
+async fn a_goal_command_is_typed_and_only_its_text_pasted() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = format!("printf '\\033[?2004h'; {LOG_BYTES}");
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, &script).await;
+    rt.paste(
+        &a,
+        Vec::new(),
+        None,
+        "/goal Go\nnow".into(),
+        vec![Key::Enter],
+    );
+    let want = b"/goal \x1b[200~Go\rnow\x1b[201~\r";
+    let deadline = Instant::now() + SECS(5);
+    loop {
+        let log = std::fs::read_to_string(srv.path("out")).unwrap_or_default();
+        let bytes: Vec<u8> = log
+            .lines()
+            .filter_map(|l| l.split_once(' ')?.1.parse().ok())
+            .collect();
+        if bytes.len() >= want.len() {
+            assert_eq!(bytes, want, "{}", String::from_utf8_lossy(&bytes));
+            break;
+        }
+        assert!(Instant::now() < deadline, "{bytes:?}; events {:?}", ev.seen);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
 }

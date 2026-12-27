@@ -10,6 +10,7 @@ use super::super::Input;
 use super::super::harness::{Harness, Setup, test_org};
 use crate::adapter::Interrupt;
 use crate::card::{CardChange, CardSource};
+use crate::cli_kind::CliKind;
 use crate::command::{AgentDraft, Command, OrgEdit};
 use crate::event::Event;
 use crate::goal::{GoalRow, GoalState};
@@ -18,7 +19,7 @@ use crate::launch::Key;
 use crate::org::{Fields, NodeKey, Org};
 use crate::ports::RuntimeEvent;
 use crate::status::AgentState;
-use crate::testkit::{RuntimeCall, n};
+use crate::testkit::{RuntimeCall, StubAdapter, n};
 
 const A: &str = "billing-api";
 const WAITS: &str = "goal waits for your answer";
@@ -392,6 +393,7 @@ fn a_failed_goal_paste_says_why() {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n(A),
         reason: "a dialog stayed open".into(),
+        dialog: false,
     }));
     let want = "couldn't set the goal · a dialog stayed open";
     assert_eq!(note(&h), Some(want));
@@ -473,4 +475,90 @@ fn approving_a_goal_edit_interrupts_as_a_save_does() {
     assert_eq!(typed(&h), []);
     h.send(Command::ApproveCard { card, edited: None });
     assert_eq!(typed(&h), [interrupt("/goal Test it.")]);
+}
+
+/// The last paste was held back by a question the engine hadn't heard of.
+fn question_held(h: &mut Harness) {
+    h.input(Input::Runtime(RuntimeEvent::PasteFailed {
+        agent: n(A),
+        reason: "a dialog stayed open".into(),
+        dialog: true,
+    }));
+}
+
+#[test]
+fn a_goal_that_failed_interrupts_nothing_on_another_save() {
+    let mut h = no_goal();
+    idle(&mut h);
+    save_goal(&mut h, "Ship it.");
+    h.tick_at(secs(5));
+    assert!(note(&h).is_some());
+    h.give(A, "Fix the login");
+    say(&mut h, "busy");
+    assert_eq!(h.state(A), AgentState::Working);
+    typed(&h);
+    save_with(&mut h, |d| d.fields.effort = Some("high".into()));
+    assert_eq!(typed(&h), []);
+    say(&mut h, "turn-end");
+    assert_eq!(typed(&h), [paste("/goal Ship it.")]);
+}
+
+#[test]
+fn text_for_a_working_agent_is_checked_for_a_question() {
+    let mut claude = StubAdapter::new(CliKind::Claude);
+    claude.question = Some(|screen| screen == "approve?");
+    let mut h = up(Setup {
+        org: org_with("Ship it.", true),
+        claude,
+        ..Setup::default()
+    });
+    h.start(A);
+    say(&mut h, "session-start");
+    goal_says(&mut h, "active");
+    save_goal(&mut h, "Test it.");
+    goal_says(&mut h, "active");
+    save_with(&mut h, |d| d.goal = false);
+    let checks = h.dialog_log.lock().unwrap();
+    assert_eq!(checks.len(), 2);
+    assert!(checks.iter().all(|c| c.is_some_and(|c| c("approve?"))));
+}
+
+#[test]
+fn a_goal_held_back_by_a_question_goes_in_after_the_answer() {
+    let mut h = on_goal("Ship it.");
+    save_goal(&mut h, "Test it.");
+    typed(&h);
+    question_held(&mut h);
+    assert_eq!(typed(&h), []);
+    assert_eq!(note(&h), None);
+    say(&mut h, "needs-input");
+    assert_eq!(note(&h), Some(WAITS));
+    say(&mut h, "busy");
+    assert_eq!(typed(&h), [interrupt("/goal Test it.")]);
+}
+
+#[test]
+fn a_clear_held_back_by_a_question_goes_in_after_the_answer() {
+    let mut h = on_goal("Ship it.");
+    save_with(&mut h, |d| d.goal = false);
+    typed(&h);
+    question_held(&mut h);
+    assert_eq!(typed(&h), []);
+    assert_eq!(row(&h).unwrap().state, GoalState::Removed);
+    say(&mut h, "needs-input");
+    say(&mut h, "busy");
+    assert_eq!(typed(&h), [paste("/goal clear")]);
+    assert_eq!(row(&h), None);
+}
+
+#[test]
+fn a_goal_turned_off_while_starting_is_cleared() {
+    let mut h = with_goal("Ship it.");
+    h.start(A);
+    save_with(&mut h, |d| d.goal = false);
+    say(&mut h, "session-start");
+    typed(&h);
+    goal_says(&mut h, "active");
+    assert_eq!(typed(&h), [paste("/goal clear")]);
+    assert_eq!(row(&h), None);
 }

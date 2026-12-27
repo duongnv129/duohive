@@ -49,8 +49,11 @@ pub(super) struct GoalRt {
     failed: bool,
     /// The session has a goal, maybe an older one than the row's.
     live: bool,
-    /// The session's goal is to be cleared.
-    clear: bool,
+    /// `/goal clear` was the last thing typed in.
+    clearing: bool,
+    /// A question DuoHive hadn't heard of held the last paste back: nothing more goes into
+    /// this turn until the agent waits on you, or rests.
+    held_back: bool,
     /// The CLI paused it: the next turn end is the end of the work.
     paused: bool,
     /// When a turn ended that the goal held back: the agent is working between turns.
@@ -97,6 +100,19 @@ impl GoalRt {
     /// A busy screen: the work is not over yet.
     pub(super) fn seen_busy(&mut self) {
         self.last_look = false;
+    }
+
+    /// The agent is not in a turn any more, or waits on you: DuoHive knows of the question.
+    pub(super) fn turn_left(&mut self) {
+        self.clear_hold();
+        self.held_back = false;
+    }
+
+    /// The hash of the goal the agent is to have.
+    fn wanted(&self) -> Option<&String> {
+        let row = self.row.as_ref();
+        row.filter(|r| r.state != GoalState::Removed)
+            .map(|r| &r.hash)
     }
 
     fn is(&self, state: GoalState) -> bool {
@@ -154,17 +170,27 @@ impl Engine {
         let wanted = self.goal_text(agent).map(|text| prompt_hash(&text));
         let running = self.state_of(agent).is_running();
         let goal = &mut self.rt_mut(agent).goal;
-        if goal.row.as_ref().map(|r| &r.hash) == wanted.as_ref() {
+        if goal.wanted() == wanted.as_ref() {
             return;
         }
+        // A stopped agent's goal comes back with its session, if that is resumed.
+        let in_session = if running {
+            goal.live || goal.paste.is_some() || goal.launched.is_some()
+        } else {
+            goal.is(GoalState::Pending) || goal.is(GoalState::Active)
+        };
+        let old = goal.row.take().filter(|_| in_session);
         goal.note = None;
         goal.failed = false;
         goal.urgent = urgent && wanted.is_some();
-        goal.clear = wanted.is_none() && running && (goal.live || goal.paste.is_some());
-        goal.row = wanted.map(|hash| GoalRow {
+        let state = match wanted {
+            Some(_) => GoalState::Pending,
+            None => GoalState::Removed,
+        };
+        goal.row = wanted.or(old.map(|r| r.hash)).map(|hash| GoalRow {
             agent: agent.clone(),
             hash,
-            state: GoalState::Pending,
+            state,
             reason: None,
         });
         self.save_goal_row(agent, out);
@@ -204,19 +230,15 @@ impl Engine {
         let at_rest = state.is_at_rest();
         // Never into a waiting agent: a key could answer its prompt.
         let can_take = at_rest || state == AgentState::Working;
-        if held || rt.delivery.is_some() || rt.stopping || !can_take {
+        if held || rt.delivery.is_some() || rt.stopping || !can_take || rt.goal.held_back {
+            return false;
+        }
+        if rt.goal.is(GoalState::Removed) {
+            self.clear_goal(agent, out);
             return false;
         }
         let pending =
             rt.goal.is(GoalState::Pending) && !rt.goal.failed && (at_rest || rt.goal.urgent);
-        if rt.goal.clear {
-            let goal = &mut self.rt_mut(agent).goal;
-            goal.clear = false;
-            goal.live = false;
-            if let Err(reason) = self.type_goal(agent, CLEAR_COMMAND.to_owned(), false) {
-                tracing::warn!(%agent, reason, "couldn't clear the goal");
-            }
-        }
         if !pending {
             return false;
         }
@@ -231,6 +253,61 @@ impl Engine {
         true
     }
 
+    /// Types `/goal clear` for a goal taken off the agent.
+    fn clear_goal(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
+        if let Err(reason) = self.type_goal(agent, CLEAR_COMMAND.to_owned(), false) {
+            tracing::warn!(%agent, reason, "couldn't clear the goal");
+            return;
+        }
+        let goal = &mut self.rt_mut(agent).goal;
+        goal.row = None;
+        goal.live = false;
+        goal.clearing = true;
+        self.save_goal_row(agent, out);
+    }
+
+    /// `PasteFailed` for a goal or a clear; false when neither was typed in. `dialog`: the
+    /// screen showed one, or a question.
+    pub(super) fn goal_paste_failed(
+        &mut self,
+        agent: &AgentName,
+        reason: &str,
+        dialog: bool,
+        out: &mut Vec<Event>,
+    ) -> bool {
+        let in_turn = !self.state_of(agent).is_at_rest();
+        let rt = self.rt_mut(agent);
+        let is_working = rt.status.state == AgentState::Working;
+        if rt.goal.paste.is_none() {
+            if !rt.goal.clearing || rt.delivery.is_some() {
+                return false;
+            }
+            tracing::warn!(%agent, reason, "couldn't clear the goal");
+            rt.goal.clearing = false;
+            if rt.goal.row.is_none() {
+                rt.goal.held_back = is_working;
+                rt.goal.row = Some(GoalRow {
+                    agent: agent.clone(),
+                    hash: String::new(),
+                    state: GoalState::Removed,
+                    reason: None,
+                });
+                self.save_goal_row(agent, out);
+            }
+            return true;
+        }
+        if !(dialog && in_turn) {
+            self.goal_not_set(agent, reason, out);
+            return true;
+        }
+        rt.goal.held_back = is_working;
+        self.update_run(agent, out, |rt| rt.goal.paste = None);
+        self.refresh_notice(agent, out);
+        self.look_at_goal(agent);
+        self.recheck_waits(agent, out);
+        true
+    }
+
     /// Pastes `text` and submits it, after interrupting the turn when `interrupt`.
     fn type_goal(
         &mut self,
@@ -238,22 +315,23 @@ impl Engine {
         text: String,
         interrupt: bool,
     ) -> Result<(), String> {
+        // The keys before a paste are for an agent at rest: in a turn they start an interrupt,
+        // or answer a question.
+        let at_rest = self.state_of(agent).is_at_rest();
         let (before, keys, dialog, submit) = self.with_running_adapter(agent, |a| {
-            (
-                a.before_paste_keys(),
-                a.interrupt(),
-                a.dialog_check(),
-                a.submit_keys(),
-            )
+            let (before, dialog) = if at_rest {
+                (a.before_paste_keys(), a.dialog_check())
+            } else {
+                (Vec::new(), a.question_check())
+            };
+            (before, a.interrupt(), dialog, a.submit_keys())
         })?;
+        self.rt_mut(agent).goal.clearing = false;
         if interrupt {
             self.ports
                 .runtime
                 .interrupt_and_paste(agent, keys, dialog, text, submit);
         } else {
-            // The keys before a paste are for an agent at rest: in a turn they start an interrupt.
-            let at_rest = self.state_of(agent).is_at_rest();
-            let before = if at_rest { before } else { Vec::new() };
             self.ports
                 .runtime
                 .paste(agent, before, dialog, text, submit);
@@ -282,9 +360,11 @@ impl Engine {
         let mut tried = None;
         self.update_run(agent, out, |rt| tried = rt.goal.paste.take());
         let goal = &mut self.rt_mut(agent).goal;
-        let current = goal.row.as_ref().map(|r| r.hash.clone());
+        let current = goal.wanted().cloned();
         if current.is_some() && tried.is_none_or(|p| Some(p.hash) == current) {
             goal.failed = true;
+            // The text you saved has had its turn: tried again at rest.
+            goal.urgent = false;
             goal.note = Some(format!("couldn't set the goal \u{b7} {reason}"));
             self.refresh_notice(agent, out);
         }
@@ -420,9 +500,9 @@ impl Engine {
         if !from_screen {
             goal.clear_hold();
         }
-        let current = goal.row.as_ref().map(|r| r.hash.clone());
-        if taken.is_some_and(|p| Some(p.hash) != current) {
-            // The text changed while the old one went in.
+        let current = goal.wanted().cloned();
+        if goal.is(GoalState::Removed) || taken.is_some_and(|p| Some(p.hash) != current) {
+            // The text changed while the old one went in, or the goal was taken off the agent.
             self.deliver_goal(agent, out);
             return;
         }
@@ -465,7 +545,17 @@ impl Engine {
     }
 
     /// A new session is starting, with `goal` as its first prompt if any.
-    pub(super) fn goal_launched(&mut self, agent: &AgentName, goal: Option<&str>) {
+    pub(super) fn goal_launched(
+        &mut self,
+        agent: &AgentName,
+        goal: Option<&str>,
+        out: &mut Vec<Event>,
+    ) {
+        let is_resumed = self.rt_mut(agent).cli_session_id.is_some();
+        if !is_resumed && self.rt_mut(agent).goal.is(GoalState::Removed) {
+            self.rt_mut(agent).goal.row = None;
+            self.save_goal_row(agent, out);
+        }
         let rt = &mut self.rt_mut(agent).goal;
         *rt = GoalRt {
             row: rt.row.take(),

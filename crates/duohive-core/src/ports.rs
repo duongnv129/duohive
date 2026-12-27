@@ -46,6 +46,7 @@ pub trait Runtime: Send {
     /// Kills that window only, never a newer one for the same agent.
     fn kill(&mut self, agent: &AgentName, window: &WindowId);
     /// Sends `before` (if any) and waits a key pause, pastes `text`, then sends `submit`.
+    /// A `/goal ` that starts `text` is typed as keys ([`crate::goal::typed_part`]).
     /// With `dialog`, the screen is read before the paste (a dialog: `before`
     /// again, a bounded number of times) and after it (a dialog: `before` to
     /// close it, no `submit`, `PasteFailed`), so `submit` never lands on one.
@@ -126,6 +127,8 @@ pub enum RuntimeEvent {
         agent: AgentName,
         /// Why.
         reason: String,
+        /// Whether a dialog or a question on the screen held it back: nothing was submitted.
+        dialog: bool,
     },
     /// The live windows.
     Inventory(Vec<LiveWindow>),

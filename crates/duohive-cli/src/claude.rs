@@ -1,8 +1,8 @@
 //! The Claude Code adapter (spike S1, Claude Code 2.1.288).
 
 use duohive_core::adapter::{
-    CliAdapter, CliPresence, GoalSignal, HookCoverage, HookSignal, LaunchError, ModelList,
-    ModelListError, ScreenSignal, ScreenState,
+    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, LaunchError,
+    ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use duohive_core::cli_kind::CliKind;
 use duohive_core::launch::{Key, LaunchCommand, LaunchFile, LaunchSpec};
@@ -236,6 +236,12 @@ impl CliAdapter for ClaudeAdapter {
 
     fn submit_keys(&self) -> Vec<Key> {
         vec![Key::Enter]
+    }
+
+    fn question_check(&self) -> Option<DialogCheck> {
+        Some(|screen| {
+            screen_state(screen).is_some_and(|(state, _)| state == ScreenState::NeedsInput)
+        })
     }
 
     /// The workspace-trust dialog (S1.8).

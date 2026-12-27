@@ -335,22 +335,24 @@ fn listed(h: &mut Harness, sessions: Vec<SessionInfo>) {
     });
 }
 
+/// The session billing-api ran before.
+fn session() -> SessionInfo {
+    SessionInfo {
+        id: "ses_1".into(),
+        title: "Ship it.".into(),
+        updated_ms: 0,
+        branch: None,
+        size_bytes: 0,
+        dir: "/home/me/code/billing".into(),
+        worktree: None,
+        in_use_by: None,
+    }
+}
+
 #[test]
 fn a_restored_agent_keeps_its_active_goal() {
     let mut h = interrupted();
-    listed(
-        &mut h,
-        vec![SessionInfo {
-            id: "ses_1".into(),
-            title: "Ship it.".into(),
-            updated_ms: 0,
-            branch: None,
-            size_bytes: 0,
-            dir: "/home/me/code/billing".into(),
-            worktree: None,
-            in_use_by: None,
-        }],
-    );
+    listed(&mut h, vec![session()]);
     let spec = h.claude.launches.lock().unwrap().last().unwrap().clone();
     assert_eq!(spec.resume.unwrap().session_id, "ses_1");
     assert_eq!(spec.task, None);
@@ -390,4 +392,41 @@ fn a_goal_the_cli_ignores_at_launch_is_noted() {
     assert_eq!(note(&h), Some(want));
     screen(&mut h, "REST");
     assert_eq!(h.state(A), AgentState::Finished);
+}
+
+/// Claude Code brings its goal back with the session.
+#[test]
+fn a_goal_turned_off_while_stopped_is_cleared_when_its_session_is_resumed() {
+    let mut h = on_goal("Ship it.");
+    stop(&mut h);
+    save_with(&mut h, |d| d.goal = false);
+    assert_eq!(state_and_reason(&h), (GoalState::Removed, None));
+    // Kept while DuoHive is closed.
+    let mut h = up(Setup {
+        org: h.engine.org.clone(),
+        store: h.store.clone(),
+        ..Setup::default()
+    });
+    h.send(Command::ListSessions { agent: n(A) });
+    listed(&mut h, vec![session()]);
+    h.send(Command::ResumeSession {
+        agent: n(A),
+        session_id: "ses_1".into(),
+    });
+    typed(&h);
+    say(&mut h, "session-start");
+    assert_eq!(typed(&h), [paste("/goal clear")]);
+    assert_eq!(row(&h), None);
+}
+
+#[test]
+fn a_goal_turned_off_while_stopped_is_forgotten_at_a_fresh_start() {
+    let mut h = on_goal("Ship it.");
+    stop(&mut h);
+    save_with(&mut h, |d| d.goal = false);
+    h.start(A);
+    assert_eq!(row(&h), None);
+    typed(&h);
+    say(&mut h, "session-start");
+    assert_eq!(typed(&h), []);
 }

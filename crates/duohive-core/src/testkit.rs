@@ -689,6 +689,8 @@ pub struct StubAdapter {
     pub before_paste: Vec<Key>,
     /// What `dialog_check()` returns.
     pub dialog: Option<DialogCheck>,
+    /// What `question_check()` returns.
+    pub question: Option<DialogCheck>,
     /// What `list_models()` returns.
     pub models: Result<ModelList, ModelListError>,
     /// How many times `list_models` ran; shared by clones.
@@ -717,6 +719,7 @@ impl StubAdapter {
             launch_error: None,
             before_paste: Vec::new(),
             dialog: None,
+            question: None,
             models: Err(ModelListError::Unsupported),
             list_calls: Arc::new(Mutex::new(0)),
         }
@@ -869,6 +872,9 @@ impl CliAdapter for StubAdapter {
     }
     fn dialog_check(&self) -> Option<DialogCheck> {
         self.dialog
+    }
+    fn question_check(&self) -> Option<DialogCheck> {
+        self.question
     }
     fn startup_prompts(&self) -> bool {
         self.startup_prompts

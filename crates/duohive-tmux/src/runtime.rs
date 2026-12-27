@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use duohive_core::adapter::{DialogCheck, Interrupt};
 use duohive_core::engine::Input;
+use duohive_core::goal::typed_part;
 use duohive_core::launch::{Key, LaunchCommand, WindowId, sh_quote};
 use duohive_core::names::AgentName;
 use duohive_core::ports::{Runtime, RuntimeEvent};
@@ -426,6 +427,31 @@ async fn kill(shared: &Shared, window: &WindowId) {
     }
 }
 
+/// Why nothing was submitted.
+struct HeldPaste {
+    reason: String,
+    /// The screen showed a dialog or a question.
+    dialog: bool,
+}
+
+impl HeldPaste {
+    fn by_dialog(reason: &str) -> Self {
+        Self {
+            reason: reason.to_owned(),
+            dialog: true,
+        }
+    }
+}
+
+impl From<String> for HeldPaste {
+    fn from(reason: String) -> Self {
+        Self {
+            reason,
+            dialog: false,
+        }
+    }
+}
+
 async fn paste(
     shared: &Shared,
     agent: AgentName,
@@ -434,9 +460,15 @@ async fn paste(
     text: &str,
     submit: &[Key],
 ) {
-    if let Err(reason) = try_paste(shared, &agent, before, dialog, text, submit).await {
+    if let Err(HeldPaste { reason, dialog }) =
+        try_paste(shared, &agent, before, dialog, text, submit).await
+    {
         shared
-            .emit(RuntimeEvent::PasteFailed { agent, reason })
+            .emit(RuntimeEvent::PasteFailed {
+                agent,
+                reason,
+                dialog,
+            })
             .await;
     }
 }
@@ -454,7 +486,11 @@ async fn interrupt_and_paste(
         Ok(()) => paste(shared, agent, &[], dialog, text, submit).await,
         Err(reason) => {
             shared
-                .emit(RuntimeEvent::PasteFailed { agent, reason })
+                .emit(RuntimeEvent::PasteFailed {
+                    agent,
+                    reason,
+                    dialog: false,
+                })
                 .await;
         }
     }
@@ -492,7 +528,7 @@ async fn try_paste(
     dialog: Option<DialogCheck>,
     text: &str,
     submit: &[Key],
-) -> Result<(), String> {
+) -> Result<(), HeldPaste> {
     let window = current_window(shared, agent)
         .await
         .ok_or_else(|| "no window".to_owned())?;
@@ -502,6 +538,11 @@ async fn try_paste(
     }
     if let Some(open) = dialog {
         close_dialog(shared, &window, before, open).await?;
+    }
+    let (typed, text) = typed_part(text);
+    if !typed.is_empty() {
+        send_keys(shared, &window, &[Key::Text(typed.to_owned())]).await?;
+        tokio::time::sleep(KEY_PAUSE).await;
     }
     server::load_buffer(&shared.cfg, text).await?;
     let line = format!(
@@ -514,10 +555,10 @@ async fn try_paste(
         tokio::time::sleep(KEY_PAUSE).await;
         if open(&screen_text(shared, &window).await?) {
             send_keys(shared, &window, before).await?;
-            return Err("a dialog opened during the paste".to_owned());
+            return Err(HeldPaste::by_dialog("a dialog opened during the paste"));
         }
     }
-    send_keys(shared, &window, submit).await
+    Ok(send_keys(shared, &window, submit).await?)
 }
 
 /// Sends `before` again while the screen shows a dialog, up to
@@ -527,7 +568,7 @@ async fn close_dialog(
     window: &WindowId,
     before: &[Key],
     open: DialogCheck,
-) -> Result<(), String> {
+) -> Result<(), HeldPaste> {
     for sent in 1..=DIALOG_TRIES {
         if !open(&screen_text(shared, window).await?) {
             return Ok(());
@@ -538,7 +579,7 @@ async fn close_dialog(
         send_keys(shared, window, before).await?;
         tokio::time::sleep(KEY_PAUSE).await;
     }
-    Err("a dialog stayed open".to_owned())
+    Err(HeldPaste::by_dialog("a dialog stayed open"))
 }
 
 /// The window's screen, as `capture` reports it.

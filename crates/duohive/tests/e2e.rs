@@ -418,7 +418,6 @@ async fn e2e_goal_is_set_replaced_and_met() {
         "one finished, at the new goal's end"
     );
     let pane = pane();
-    assert!(pane.contains("/goal Test it."), "{pane}");
     assert_eq!(pane.matches("done: Test it.").count(), 3, "{pane}");
     assert!(pane.matches("done: Ship it.").count() < 3, "{pane}");
     h.shutdown().await;

@@ -1050,3 +1050,19 @@ Run on 2026-12-26 with the versions and setup of G1. Each check ran once; the sc
 | Goal in the footer | At 80 and 160 columns; at 80 on the line below the mode line. Also while `running Stop hooks…` | Not needed: the event says it |
 
 A second `Escape` for vim mode is not worth it: on an agent that has just come to rest, two open Claude Code's rewind menu.
+
+## G3 Early interrupts and long goals
+
+Run on 2026-12-27 with the versions of G1, asking whether a goal interrupted before any output returns to the input box as an ordinary prompt does (S1.9).
+
+| Check | Claude Code | OpenCode |
+|---|---|---|
+| Interrupt soon after `/goal` | 0.1, 0.4 and 0.8 s after `Enter`: the box is empty each time, and the goal stays | 0.1 and 0.8 s after: the box is empty, `goal paused` |
+| New `/goal` 0.5 s after an interrupt at 0.3 s | Replaces the old one; the box needs no clearing | Not tried |
+| `/goal …` pasted whole | Set up to 3 lines; from 6 lines, or 1,456 characters on one line, the box shows `[Pasted text #1 …]` and it runs as an ordinary prompt: no goal, though the hook's `prompt` starts with `/goal ` | Set, also at 3,900 characters |
+| `/goal ` as keys, then only the text pasted | Set and met, up to 3,774 characters and 59 lines; the hook's `prompt` holds the whole text | Set and met, same sizes |
+| `/goal` of 41 lines as the launch prompt | Set and met | Not tried |
+| `/goal clear` typed the same way | Clears it; no `UserPromptSubmit` | Clears it |
+| One `C-c` on the empty box | `ctrl+c again to exit` | Quits OpenCode |
+
+So the box is not cleared before the new goal: a blind `C-c` could quit the CLI.

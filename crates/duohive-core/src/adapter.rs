@@ -226,6 +226,11 @@ pub trait CliAdapter: Send + Sync {
     fn dialog_check(&self) -> Option<DialogCheck> {
         None
     }
+    /// Reads the screen around a paste into a working agent, which may be asking you
+    /// something DuoHive hasn't heard of yet: while it does, nothing is submitted (TD §5.9).
+    fn question_check(&self) -> Option<DialogCheck> {
+        self.dialog_check()
+    }
     /// Sn.8 lists a start-up prompt (trust, login, update notice): D2, Task 13.
     fn startup_prompts(&self) -> bool;
     /// Asks the CLI for its models and efforts. Blocking; called off the core task.

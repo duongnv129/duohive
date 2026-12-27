@@ -194,6 +194,7 @@ fn paste_failed_reported() {
     let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("squad-1"),
         reason: "no such window".into(),
+        dialog: false,
     }));
     assert_eq!(
         not_taken(&events),

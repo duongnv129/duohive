@@ -531,9 +531,11 @@ impl Engine {
             Input::AlertClicked { agent } => vec![Event::AlertClicked { agent }],
             Input::Tick => self.on_tick(),
             Input::Runtime(RuntimeEvent::Inventory(windows)) => self.on_inventory(&windows),
-            Input::Runtime(RuntimeEvent::PasteFailed { agent, reason }) => {
-                self.on_paste_failed(&agent, reason)
-            }
+            Input::Runtime(RuntimeEvent::PasteFailed {
+                agent,
+                reason,
+                dialog,
+            }) => self.on_paste_failed(&agent, reason, dialog),
         }
     }
 
@@ -721,7 +723,7 @@ impl Engine {
             rt.waiting_prompt = None;
         }
         if to != AgentState::Working {
-            rt.goal.clear_hold();
+            rt.goal.turn_left();
         }
         // What the restart did to the agent is said until it is launched again or starts a turn.
         let note_cleared = (matches!(trigger, Trigger::Launch) || to == AgentState::Working)

@@ -564,21 +564,26 @@ Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-go
   With it off, or with an empty prompt, nothing changes from §5.1.
 - **Validation** (forms, `propose_org_change` and the org file): at most 4,000 characters, Claude Code's limit, for both CLIs; and not a word `/goal` reads as a command (UI §4.4.1).
 - **Saved state.** `goals(agent PRIMARY KEY, hash, state, reason)` in `state.db`, a new migration.
-  `hash` is the goal text's, so a changed text is a new goal; `state` is `pending`, `active` or `ended`.
+  `hash` is the goal text's, so a changed text is a new goal; `state` is `pending`, `active`, `ended` or `removed`.
   `ended` covers met and given up, and is the only state that keeps a goal from being set again. Stopping the agent returns an `active` goal to `pending`.
+  `removed` is a goal turned off that its session may still have; the row goes once the clear is typed, or at a fresh start.
   A rename moves the row, and deleting the agent removes it.
 - **Setting it.** A save that adds or changes a goal makes it `pending`; the engine then acts on the agent's state:
   - **stopped, errored:** nothing until the next launch. A launch with no task passes `/goal <text>` as the first prompt, where a task would go; a launch with a task passes the task, and the goal stays `pending`.
     The CLI has 15 s from being ready to show a goal it was launched with.
   - **finished, idle:** `/goal <text>` is pasted and submitted through the task path (§5.1), with the same 5 s sign.
   - **starting:** at the first rest, as a queued message is.
+  - **How it is typed:** `/goal ` goes in as keys and only the goal text is pasted. Claude Code folds a paste of several lines into a placeholder, and a `/goal` inside one is an ordinary prompt.
   - **working:** interrupt, wait for the input box, then paste as above. The interrupt is the adapter's: one `Escape` for Claude Code, two 300 ms apart for OpenCode, whose first only asks for the second.
     With Claude Code's `"editorMode": "vim"` the `Escape` only leaves insert mode: the goal is replaced, but the running command finishes first.
   - **waiting:** held; a key could answer the open prompt. It is set once the agent leaves `waiting`.
   - **you are typing into it:** held until you stop, as for any delivery (§6.3).
 - **Order:** a pending goal is delivered before queued messages.
   Only a goal saved in DuoHive, or by an approved card, interrupts a turn: tasks, messages and a goal edited by hand in `org.toml` wait for rest.
-- **Clearing it:** turning `goal` off, or emptying the prompt, types `/goal clear` when the goal is `active`, without an interrupt, and deletes the row; like a goal, it is held while the agent is `waiting`. The turn then ends by itself.
+- **Clearing it:** turning `goal` off, or emptying the prompt, types `/goal clear` when the session has the goal, without an interrupt, and deletes the row; like a goal, it is held while the agent is `waiting`. The turn then ends by itself.
+  A stopped agent's goal comes back with its session, so when that session is resumed it is cleared at the first rest.
+- **A question DuoHive hasn't heard of yet:** text for a working agent goes in only if the screen shows no question (`CliAdapter::question_check`), read before the paste and again before `Enter`.
+  If it shows one, nothing is submitted, and the goal or clear goes in after you answer.
 - **Resume and restart (§5.6, §5.7):** the launch passes no goal.
   An `active` goal is left to the CLI, which brings its own back, at rest (OpenCode's is paused): it goes on with the next message. A `pending` one is set at the first rest.
 - **Following it.** `CliAdapter` reports `GoalSignal::{Active, Paused, Met, Ended { reason }, Cleared}`:
@@ -592,6 +597,7 @@ Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-go
   A read that finds it busy looks again 30 s later.
   OpenCode runs all of a goal's turns as one execution, so its turn end already comes last.
 - **Failures.** With no sign in time, or a CLI that has no `/goal` or has it off (Claude Code's `disableAllHooks`), the goal stays `pending`, the row says `couldn't set the goal · <reason>`, and it is tried again at the next save or start, never in a loop.
+  Such a retry never interrupts a turn.
 - **Clones (§5.4):** an agent cloned from a role's first agent takes neither `goal` nor a prompt used as a goal.
 - **Duo:** `propose_org_change` takes `goal` for an agent; approving the card is the same save as yours.
 - **Learn from use (§5.8):** a goal run is one task, since the agent stays `working`; `prompt_version` is the hash of the instructions, without the goal.
