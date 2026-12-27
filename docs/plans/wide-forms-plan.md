@@ -88,3 +88,12 @@ Each has a test in the task named.
 - [x] **Step 1:** Run the built app on a throwaway tmux socket and data directory at 265×51 and at 80×24: open each form with a 900-character prompt, and compare with UI §4.4.1.
 - [x] **Step 2:** Set `State` here and on the [status board](status.md) to `Built`; commit `docs: wide forms are built`.
 - [ ] **Step 3 (author, hand check):** in your own terminal, edit a team with a long prompt and resize the window while the form is open.
+
+### Task 4: The word count
+
+Asked for by the author on 2026-12-27, for the same text box (UI §4.4.3 *Counter*).
+
+**Files:** `crates/duohive-tui/src/text_editor.rs` (`TextEditor::words(&self) -> usize`), `crates/duohive-tui/src/render/text_box.rs` · Test: `forms/tests/prompt.rs`
+
+- [x] **Step 1:** Failing tests: `the_counter_says_how_many_words`, `the_words_follow_typing`.
+- [x] **Step 2:** Implement; redraw the UI drawings; guide and changelog in the same commit.

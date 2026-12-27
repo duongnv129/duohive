@@ -631,7 +631,7 @@ Agent Squad (worktrees default to on; 1–100 agents):
 │  │ You are a careful engineer. Keep changes small, and run the    │  │
 │  │ tests before you say you are done.                             │  │
 │  │                                                                │  │
-│  └────────────────────────────────────────────────────────────────┘  │
+│  └─────────────────────────────────────────────────── 18 words ───┘  │
 │                                                                      │
 │  You can change all of this later.                                   │
 │  tab · enter · esc       [ ← Back ]   [ Create org ]   [ Quit ]      │
@@ -732,7 +732,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  │ Owns the billing service; invoices and retries.                        │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └────────────────────────────────────────────────────────────────────────┘  │
+│  └──────────────────────────────────────────────────────────── 7 words ───┘  │
 │                                                                              │
 │  billing-api is running: changes apply on next start                         │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
@@ -751,7 +751,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  ┌─ Session goal ─────────────────────────────────────────────────────────┐  │
 │  │ Failed payments retry up to 3 times. Done when the retry tests and     │  │
 │  │ make test pass, or stop after 20 turns.                                │  │
-│  └────────────────────────────────────────────────────────────────────────┘  │
+│  └─────────────────────────────────────────────────────────── 21 words ───┘  │
 │                                                                              │
 │  billing-api is working: saving stops its turn and sets this goal            │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
@@ -886,7 +886,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 │  │ Growth experiments. Ask before you ship.                               │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └────────────────────────────────────────────────────────────────────────┘  │
+│  └──────────────────────────────────────────────────────────── 6 words ───┘  │
 │                                                                              │
 │  tab next field · ctrl+s save · esc cancel     [ Create ]  [ Cancel ]        │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -906,7 +906,7 @@ The team form (and the form of a role directly under Duo) has the `Colour` row.
 │  │ You build React UI. Follow the design system.                          │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └────────────────────────────────────────────────────────────────────────┘  │
+│  └──────────────────────────────────────────────────────────── 8 words ───┘  │
 │  Agents       [ 1 ] create this many now (payments-frontend-1 …)             │
 │                                                                              │
 │  tab next field · ctrl+s save · esc cancel     [ Create ]  [ Cancel ]        │
@@ -931,7 +931,7 @@ Duo's name follows the agent-name rules (ASCII letters, digits, `-` and `_`, 1 t
 │  │ Ask before you delete anything.                                        │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └────────────────────────────────────────────────────────────────────────┘  │
+│  └──────────────────────────────────────────────────────────── 5 words ───┘  │
 │                                                                              │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -1015,7 +1015,7 @@ It is part of the form it is in; nothing opens over the form.
 │  │ Owns the billing service; invoices and retries.                        │  │
 │  │ Run make test before you say you are done.                             │  │
 │  │ █                                                                      │  │
-│  └──────────────────────────────────────────────────────── line 3 of 3 ───┘  │
+│  └───────────────────────────────────────────── line 3 of 3 · 16 words ───┘  │
 │                                                                              │
 │  enter new line · tab next field · ctrl+s save   [ Save ]  [ Cancel ]        │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -1028,8 +1028,9 @@ It is part of the form it is in; nothing opens over the form.
   The box follows the form, whose width follows the terminal (§4.4.1), and resizing keeps the cursor at the same place in the text.
   Wrapping is display only: the text holds only the line breaks you typed.
 - **Height:** the box is at least 3 rows and grows with the text until its form fills the screen; then the text scrolls to keep the cursor in view.
-- **Counter:** with the cursor in the box its bottom border says `line <n> of <total>`, counting lines as shown, wrapped ones included.
-  With focus elsewhere the box shows the text from its start, and the border says `… +<n> lines` when there is more.
+- **Counter:** with the cursor in the box its bottom border says `line <n> of <total> · <n> words`, counting lines as shown, wrapped ones included.
+  With focus elsewhere the box shows the text from its start, and the border says `<n> words`, or `… +<n> lines · <n> words` when there is more; an empty box says nothing.
+  A word is anything between spaces or line breaks.
 - **Keys:**
 
 | Key | Does |
@@ -1078,7 +1079,7 @@ What happens depends on the agent's state:
 │  │ Add retry cases for PAY-88.                                            │  │
 │  │ AC: 3 tries, jitter, no double charge.                                 │  │
 │  │                                                                        │  │
-│  └──────────────────────────────────────────────────────── line 2 of 2 ───┘  │
+│  └───────────────────────────────────────────── line 2 of 2 · 12 words ───┘  │
 │  Run   ( ) new worktree   (•) ~/code/pay-qa       agent default: directory   │
 │  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -1092,7 +1093,7 @@ What happens depends on the agent's state:
 │  │ Now make the date test run in UTC as well.                             │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  └───────────────────────────────────────────── line 1 of 1 · 10 words ───┘  │
 │  Run   in worktree flaky-date, as the next turn of squad-2's session         │
 │  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -1106,7 +1107,7 @@ What happens depends on the agent's state:
 │  │ Also cover the timeout path.                                           │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  └────────────────────────────────────────────── line 1 of 1 · 5 words ───┘  │
 │  auth-service is working. Give work when it is at rest, or send this as a    │
 │  message: it is typed in when auth-service is at rest.                       │
 │                                     [ Send as message instead ]  [ Cancel ]  │
@@ -1121,7 +1122,7 @@ What happens depends on the agent's state:
 │  │ Fix the flaky date test in billing/time_test.go                        │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  └────────────────────────────────────────────── line 1 of 1 · 7 words ───┘  │
 │  Goes to  squad-2 (finished 3m)                        tab to pick another   │
 │  Run      in ~/code/my-app, as the next turn of squad-2's session            │
 │  enter new line · tab next field · ctrl+s give    [ Give work ]  [ Cancel ]  │
@@ -1139,7 +1140,7 @@ DuoHive raises an approval card from Duo that holds the task, even while Duo is 
 │  │ Add an idempotency key to POST /payments.                              │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
-│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │
+│  └────────────────────────────────────────────── line 1 of 1 · 7 words ───┘  │
 │  Goes to  No free agent · ctrl+s proposes one                                │
 │           (the approval card holds the task)                                 │
 │                                                 [ Propose one ]  [ Cancel ]  │

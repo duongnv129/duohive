@@ -26,7 +26,7 @@ expression: "lines.join(\"\\n\")"
 ┃                   │  │ Add an idempotency key to POST /payments.                                                                      │  │                   │
 ┃                   │  │                                                                                                                │  │                   │
 ┃                   │  │                                                                                                                │  │                   │
-┃                   │  └──────────────────────────────────────────────────────────────────────────────────────────────── line 1 of 1 ───┘  │                   │
+┃                   │  └────────────────────────────────────────────────────────────────────────────────────── line 1 of 1 · 7 words ───┘  │                   │
 ┃                   │  Goes to  No free agent · ctrl+s proposes one                                                                        │                   │
 ┃                   │           (the approval card holds the task)                                                                         │                   │
 ┃                   │  enter new line · tab next field · ctrl+s propose one                                   [ Propose one ]  [ Cancel ]  │                   │

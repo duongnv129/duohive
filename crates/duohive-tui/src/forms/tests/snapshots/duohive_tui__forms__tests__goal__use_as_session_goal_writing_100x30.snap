@@ -24,7 +24,7 @@ expression: screen
 ┃ │  │ Owns the billing service; invoices and retries.                                        │  │ │
 ┃ │  │                                                                                        │  │ │
 ┣━│  │                                                                                        │  │ │
-┗━│  └──────────────────────────────────────────────────────────────────────── line 1 of 1 ───┘  │─┘
+┗━│  └────────────────────────────────────────────────────────────── line 1 of 1 · 7 words ───┘  │─┘
 ┌─│                                                                                              │─┐
 │ │  billing-api is working: saving stops its turn and sets this goal                            │ │
 │ │  enter new line · tab next field · ctrl+s save                   [ Save ]  [ Cancel ]        │ │

@@ -24,7 +24,7 @@ expression: screen_text(&m)
 ┃ │  │ Owns the billing service; invoices and retries.                                        │  │ │
 ┃ │  │                                                                                        │  │ │
 ┣━│  │                                                                                        │  │ │
-┗━│  └────────────────────────────────────────────────────────────────────────────────────────┘  │─┘
+┗━│  └──────────────────────────────────────────────────────────────────────────── 7 words ───┘  │─┘
 ┌─│                                                                                              │─┐
 │ │  billing-api is running: changes apply on next start                                         │ │
 │ │  tab next field · ctrl+s save · esc cancel                       [ Save ]  [ Cancel ]        │ │

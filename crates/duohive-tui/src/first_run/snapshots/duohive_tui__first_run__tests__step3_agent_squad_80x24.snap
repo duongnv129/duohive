@@ -16,7 +16,7 @@ expression: "render_lines(&m, &ctx(), width, height).join(\"\\n\")"
   │  │ You are a careful engineer. Keep changes small, and run the tests  │  │  
   │  │ before you say you are done.                                       │  │  
   │  │                                                                    │  │  
-  │  └────────────────────────────────────────────────────────────────────┘  │  
+  │  └─────────────────────────────────────────────────────── 18 words ───┘  │  
   │                                                                          │  
   │  You can change all of this later.                                       │  
   │  tab · enter · esc           [ ← Back ]   [ Create org ]   [ Quit ]      │  

@@ -21,7 +21,7 @@ expression: text
 ┃ │  │ row-28                                                             │  │ │
 ┣━│  │ row-29                                                             │  │ │
 ┗━│  │ row-30                                                             │  │─┘
-┌─│  └────────────────────────────────────────────────── line 30 of 30 ───┘  │─┐
+┌─│  └─────────────────────────────────────── line 30 of 30 · 30 words ───┘  │─┐
 │ │                                                                          │ │
 │ │  billing-api is running: changes apply on next start                     │ │
 └─│                                              [ Save ]  [ Cancel ]        │─┘

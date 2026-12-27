@@ -19,7 +19,7 @@ expression: "render_lines(&m, &ctx(), 100, 30).join(\"\\n\")"
   │  │ You are a c│  Running agents in it are stopped first.                     │u say you   │  │  
   │  │ are done.  │  Your current org.toml is kept as a backup.                  │            │  │  
   │  │            │                                                              │            │  │  
-  │  └────────────│                           [ y Replace ]   ▌[ n Cancel ]      │────────────┘  │  
+  │  └────────────│                           [ y Replace ]   ▌[ n Cancel ]      │18 words ───┘  │  
   │               └──────────────────────────────────────────────────────────────┘               │  
   │  You can change all of this later.                                                           │  
   │  tab · enter · esc                            [ ← Back ]  ▌[ Replace org ]   [ Cancel ]      │  

@@ -129,6 +129,11 @@ impl TextEditor {
         }
     }
 
+    /// Words in the whole text: runs of anything but spaces and line breaks, as `wc -w` counts.
+    pub fn words(&self) -> usize {
+        self.text().split_whitespace().count()
+    }
+
     /// What to draw in `area`.
     pub fn shown(&self, area: Rect) -> Shown {
         let (cells, rows) = size(area);
