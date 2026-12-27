@@ -21,7 +21,7 @@ expression: screen
 ┃ │  │ Owns the billing service; invoices and retries.                    │  │ │
 ┣━│  │                                                                    │  │ │
 ┗━│  │                                                                    │  │─┘
-┌─│  └────────────────────────────────────────────────────────────────────┘  │─┐
+┌─│  └──────────────────────────────────────────────────────── 7 words ───┘  │─┐
 │ │                                                                          │ │
 │ │  billing-api is working: saving stops its turn and sets this goal        │ │
 └─│  ←→ change · enter list · ctrl+s save        [ Save ]  [ Cancel ]        │─┘

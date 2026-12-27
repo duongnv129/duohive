@@ -45,7 +45,7 @@ fn a_plain_click_selects_nothing() {
     let (x, y) = (a.x + 3, a.y + 2);
     on_mouse(&mut m, press(x, y));
     let effects = on_mouse(&mut m, release(x, y));
-    assert_eq!(effects, []);
+    assert!(!effects.contains(&UiEffect::CopySelection), "{effects:?}");
     assert_eq!(m.selection, None);
 }
 

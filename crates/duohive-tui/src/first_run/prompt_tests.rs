@@ -93,7 +93,7 @@ fn the_role_prompt_is_written_in_the_step() {
         "step 3 of 3",
         "▌┌─ Role prompt ─",
         "│ Ask first. ",
-        "line 3 of 3",
+        "line 2 of 2",
         "enter new line · tab ",
     ] {
         assert!(screen.contains(shown), "{shown}\n{screen}");
@@ -134,7 +134,8 @@ fn ctrl_s_creates_the_org() {
 #[test]
 fn arrows_leave_the_prompt_at_its_ends() {
     let mut m = on_prompt();
-    // The starter prompt takes two rows.
+    // Narrow enough for the starter prompt to take two rows.
+    m.screen = Rect::new(0, 0, 80, 24);
     press(&mut m, KeyCode::Up);
     assert_eq!(wiz(&m).focus, ROLE_PROMPT);
     press(&mut m, KeyCode::Up);
@@ -252,4 +253,91 @@ fn the_step_draws_at_every_size() {
             press(&mut m, KeyCode::Backspace);
         }
     }
+}
+
+/// `template`'s step 3 on a screen of this size, the folder typed in where it has one.
+fn step_at(mut w: super::FirstRun, width: u16, height: u16) -> UiModel {
+    w.squad.directory = LineEdit::new("~/code/app");
+    let mut m = model(w);
+    m.screen = Rect::new(0, 0, width, height);
+    m
+}
+
+/// The first cell and the width of the step's box.
+fn frame(m: &UiModel) -> (usize, usize) {
+    let rows = render_lines(m, &ctx(), m.screen.width, m.screen.height);
+    let row = rows.iter().find(|r| r.contains("· step ")).unwrap();
+    let title = row[..row.find("· step ").unwrap()].rfind('┌').unwrap();
+    let w = row[title..].chars().take_while(|c| *c != '┐').count() + 1;
+    (row[..title].chars().count(), w)
+}
+
+#[test]
+fn the_squad_step_follows_the_window() {
+    for (w, h, want) in [(80, 24, 76), (100, 30, 96), (265, 51, 120)] {
+        let m = step_at(at(TemplateChoice::AgentSquad), w, h);
+        assert_eq!(frame(&m), ((usize::from(w) - want) / 2, want), "{w}x{h}");
+    }
+    let mut others = vec![
+        at(TemplateChoice::ProductTeam),
+        at(TemplateChoice::EngineeringOrg),
+        at(TemplateChoice::Blank),
+    ];
+    // Agent Squad is chosen on these too, but only its own step is a form with a prompt.
+    for step in [Step::You, Step::Template] {
+        let mut w = at(TemplateChoice::AgentSquad);
+        w.step = step;
+        others.push(w);
+    }
+    for w in others {
+        assert_eq!(frame(&step_at(w, 265, 51)).1, 72);
+    }
+}
+
+#[test]
+fn the_squad_directory_grows() {
+    let cells = |label: &str| {
+        let m = step_at(at(TemplateChoice::AgentSquad), 124, 40);
+        let rows = render_lines(&m, &ctx(), 124, 40);
+        let row = rows.iter().find(|r| r.contains(label)).unwrap().clone();
+        let from = &row[row.find(label).unwrap()..];
+        let inside = from.split_once('[').unwrap().1.split_once(']').unwrap();
+        (inside.0.chars().count(), inside.1.to_owned())
+    };
+    assert_eq!(cells(" Agents ").0, 28);
+    let (directory, note) = cells(" Directory ");
+    assert_eq!(directory, 28 + 48);
+    assert!(note.starts_with(" ✓ git repo"), "{note}");
+}
+
+#[test]
+fn the_folder_popup_stays_under_its_field() {
+    let mut m = focused_at(TemplateChoice::AgentSquad, 1);
+    m.screen = Rect::new(0, 0, 265, 51);
+    type_text(&mut m, "~/code/");
+    assert!(wiz(&m).suggest.open);
+    let field = cell_of(&m, "[~/code/");
+    let rows = render_lines(&m, &ctx(), 265, 51);
+    let under: Vec<char> = rows[usize::from(field.y) + 1].chars().collect();
+    let left = usize::from(field.x);
+    assert_eq!(under[left], '┌', "{}", rows.join("\n"));
+    let right = left + under[left..].iter().position(|c| *c == '┐').unwrap();
+    let (x, w) = frame(&m);
+    assert!(right < x + w - 1, "past the step's border");
+    assert!(rows[usize::from(field.y) + 2].contains("▌~/code/app"));
+}
+
+#[test]
+fn a_click_in_the_wide_role_prompt_lands() {
+    let line: String = ('a'..='z').cycle().take(110).collect();
+    let mut w = at(TemplateChoice::AgentSquad);
+    w.focus = ROLE_PROMPT;
+    w.squad.prompt = crate::text_editor::TextEditor::new(&line);
+    let mut m = step_at(w, 265, 51);
+    let start = cell_of(&m, &line);
+    mouse(&mut m, LEFT, Position::new(start.x + 89, start.y));
+    type_text(&mut m, "X");
+    let mut want = line;
+    want.insert(89, 'X');
+    assert_eq!(prompt(&m), want);
 }

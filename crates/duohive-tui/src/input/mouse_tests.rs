@@ -336,9 +336,12 @@ pub(super) fn cell_of(m: &UiModel, r: Rect, text: &str) -> (u16, u16) {
 }
 
 fn no_pane_input(effects: &[UiEffect]) -> bool {
-    effects
-        .iter()
-        .all(|e| !matches!(e, UiEffect::Pane(_) | UiEffect::Wheel { .. }))
+    effects.iter().all(|e| {
+        !matches!(
+            e,
+            UiEffect::Pane(_) | UiEffect::Wheel { .. } | UiEffect::Click { .. }
+        )
+    })
 }
 
 #[test]
@@ -474,13 +477,13 @@ fn click_agent_pane_starts_typing_on_release() {
     assert_eq!(m.focus.pane, Pane::Agent);
     assert_eq!(m.focus.agent_mode, AgentMode::Selected, "not on press");
     assert!(no_pane_input(&effects));
-    let effects = on_mouse(&mut m, release(x, y));
+    on_mouse(&mut m, release(x, y));
     assert!(m.typing());
-    assert!(no_pane_input(&effects));
 }
 
 fn typing() -> UiModel {
     let mut m = model();
+    m.live_agent = Some(n("auth-service"));
     m.focus.pane = Pane::Agent;
     m.focus.agent_mode = AgentMode::Typing;
     m
@@ -506,13 +509,61 @@ fn click_outside_while_typing_leaves_typing() {
 }
 
 #[test]
-fn click_never_reaches_agent() {
-    let mut m = typing();
-    let a = areas(&m);
-    for r in [a.live, a.agent, a.org, a.needs_you, a.chat] {
-        let (x, y) = middle(r);
-        assert!(no_pane_input(&on_mouse(&mut m, press(x, y))));
+fn a_click_in_the_terminal_goes_to_the_agent_on_release() {
+    // Not typing yet, typing, and zoomed: the CLI gets the cell under the pointer.
+    for (mut m, zoomed) in [(model(), false), (typing(), false), (typing(), true)] {
+        m.live_agent = Some(n("auth-service"));
+        m.zoomed = zoomed;
+        let live = areas(&m).live;
+        let at = (live.x + 4, live.y + 2);
+        assert!(no_pane_input(&on_mouse(&mut m, press(at.0, at.1))));
+        let want = UiEffect::Click {
+            agent: n("auth-service"),
+            col: 5,
+            row: 3,
+        };
+        assert_eq!(on_mouse(&mut m, release(at.0, at.1)), [want]);
+        assert!(m.typing(), "zoomed: {zoomed}");
     }
+}
+
+#[test]
+fn a_click_outside_the_terminal_never_reaches_the_agent() {
+    let a = areas(&typing());
+    let border = (a.agent.x, a.agent.y + 3);
+    for at in [border, middle(a.org), middle(a.needs_you), middle(a.chat)] {
+        assert!(no_pane_input(&click(&mut typing(), at)), "{at:?}");
+    }
+}
+
+#[test]
+fn a_drag_in_the_terminal_never_reaches_the_agent() {
+    for zoomed in [false, true] {
+        let mut m = typing();
+        m.zoomed = zoomed;
+        let live = areas(&m).live;
+        let (x, y) = (live.x + 2, live.y + 1);
+        on_mouse(&mut m, press(x, y));
+        on_mouse(&mut m, drag_to(x + 7, y));
+        assert_eq!(
+            on_mouse(&mut m, release(x + 7, y)),
+            [UiEffect::CopySelection]
+        );
+        // Out and back again is still a drag.
+        on_mouse(&mut m, press(x, y));
+        on_mouse(&mut m, drag_to(x + 7, y));
+        on_mouse(&mut m, drag_to(x, y));
+        assert_eq!(on_mouse(&mut m, release(x, y)), []);
+    }
+}
+
+#[test]
+fn a_click_that_resized_the_terminal_is_not_sent() {
+    let mut m = typing();
+    let (x, y) = middle(areas(&m).live);
+    on_mouse(&mut m, press(x, y));
+    m.chat_rows_extra += 2;
+    assert_eq!(on_mouse(&mut m, release(x, y)), []);
 }
 
 #[test]

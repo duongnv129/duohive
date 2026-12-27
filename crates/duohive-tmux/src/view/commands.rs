@@ -23,8 +23,22 @@ pub(super) fn encode_wheel(wheel: Wheel, col: u16, row: u16, sgr: bool) -> Vec<u
     if sgr {
         return format!("\x1b[<{button};{col};{row}M").into_bytes();
     }
+    encode_x10(button, col, row).to_vec()
+}
+
+/// A left click as the bytes a terminal sends, the press then the release: SGR ends the
+/// release with `m`; X10 has no button for it, so it is button 3.
+fn encode_click(col: u16, row: u16, sgr: bool) -> Vec<u8> {
+    if sgr {
+        return format!("\x1b[<0;{col};{row}M\x1b[<0;{col};{row}m").into_bytes();
+    }
+    [encode_x10(0, col, row), encode_x10(3, col, row)].concat()
+}
+
+/// One X10 mouse report, the cell clamped to what a byte can carry.
+fn encode_x10(button: u8, col: u16, row: u16) -> [u8; 6] {
     let cell = |v: u16| u8::try_from(v.clamp(1, X10_MAX) + 32).unwrap_or(u8::MAX);
-    vec![0x1b, b'[', b'M', button + 32, cell(col), cell(row)]
+    [0x1b, b'[', b'M', button + 32, cell(col), cell(row)]
 }
 
 /// tmux's name for `key`.
@@ -98,15 +112,20 @@ pub(super) fn input_line(
             col,
             row,
             sgr,
-        } => {
-            let hex: Vec<String> = encode_wheel(*wheel, *col, *row, *sgr)
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect();
-            vec![format!("send-keys -H -t {target} {}", hex.join(" "))]
+        } => vec![send_bytes(&target, &encode_wheel(*wheel, *col, *row, *sgr))],
+        // Clamped, it would press whatever is on another cell.
+        PaneInput::Click { col, row, sgr } if !sgr && *col.max(row) > X10_MAX => Vec::new(),
+        PaneInput::Click { col, row, sgr } => {
+            vec![send_bytes(&target, &encode_click(*col, *row, *sgr))]
         }
     };
     Ok((cmds.join(" ; "), cmds.len()))
+}
+
+/// The command that sends `bytes` to `target` as they are.
+fn send_bytes(target: &str, bytes: &[u8]) -> String {
+    let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    format!("send-keys -H -t {target} {}", hex.join(" "))
 }
 
 /// The pane a stream shows.
@@ -402,5 +421,36 @@ mod tests {
             input_line("%3", &input, "b").unwrap().0,
             "send-keys -H -t '%3' 1b 5b 4d 61 ff 22"
         );
+    }
+
+    #[test]
+    fn click_sends_press_and_release_in_one_command() {
+        let line = |sgr| {
+            let input = PaneInput::Click {
+                col: 5,
+                row: 7,
+                sgr,
+            };
+            let (line, n) = input_line("%3", &input, "b").unwrap();
+            assert_eq!(n, 1);
+            let hex = line.strip_prefix("send-keys -H -t '%3' ").unwrap();
+            hex.split(' ')
+                .map(|h| u8::from_str_radix(h, 16).unwrap())
+                .collect::<Vec<u8>>()
+        };
+        assert_eq!(line(true), b"\x1b[<0;5;7M\x1b[<0;5;7m");
+        assert_eq!(line(false), b"\x1b[M %'\x1b[M#%'");
+    }
+
+    #[test]
+    fn a_click_x10_cannot_express_is_not_sent() {
+        let blocks = |col, row, sgr| {
+            let input = PaneInput::Click { col, row, sgr };
+            input_line("%3", &input, "b").unwrap().1
+        };
+        assert_eq!(blocks(223, 223, false), 1);
+        assert_eq!(blocks(224, 3, false), 0);
+        assert_eq!(blocks(3, 224, false), 0);
+        assert_eq!(blocks(300, 224, true), 1, "SGR has no such limit");
     }
 }

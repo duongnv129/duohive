@@ -29,7 +29,7 @@ pub(super) fn step_rows(screen: Rect, w: &FirstRun) -> usize {
 
 /// The box's rows, border included.
 fn box_rows(screen: Rect, w: &FirstRun) -> usize {
-    let cells = text_box::text_cells(box_width(place(screen, 0)));
+    let cells = text_box::text_cells(box_width(place(screen, w, 0)));
     let room = usize::from(screen.height).saturating_sub(2 + others(w) + BORDER_ROWS);
     text_box::rows_for(&w.squad.prompt, cells, room) + BORDER_ROWS
 }
@@ -40,7 +40,7 @@ fn box_width(frame: Rect) -> u16 {
 
 /// The whole box on `screen`, which may end below a screen too small for it.
 fn frame(screen: Rect, w: &FirstRun) -> Rect {
-    let step = place(screen, step_rows(screen, w));
+    let step = place(screen, w, step_rows(screen, w));
     let above = u16::try_from(1 + ABOVE).unwrap_or(u16::MAX);
     Rect {
         x: step.x.saturating_add(1 + TEXT_X),
@@ -59,7 +59,7 @@ pub(crate) fn role_prompt_area(screen: Rect, w: &FirstRun) -> Rect {
 pub(super) fn draw(buf: &mut Buffer, screen: Rect, w: &FirstRun, p: &Palette) -> Option<Position> {
     let whole = frame(screen, w);
     let part = Part {
-        cells: whole.intersection(place(screen, step_rows(screen, w))),
+        cells: whole.intersection(place(screen, w, step_rows(screen, w))),
         above: 0,
         rows: whole.height,
     };

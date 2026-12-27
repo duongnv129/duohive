@@ -5,7 +5,7 @@
 use ratatui::layout::Rect;
 use ratatui::style::Color;
 
-use super::form::{TEXT_X, centred};
+use super::form::{TEXT_X, centred, form_width};
 use super::text_box::{self, BORDER_ROWS, FOCUSED_ROWS, MIN_ROWS, Part};
 use crate::format::width;
 use crate::forms::{FieldId, FieldKind, Form};
@@ -55,12 +55,12 @@ impl Layout<'_> {
 /// Lays `f` out on `screen`.
 pub(super) fn layout<'a>(screen: Rect, f: &'a Form, p: &Palette) -> Layout<'a> {
     let room = usize::from(screen.height).saturating_sub(2);
-    let width = centred(screen, f.width, 0).width;
+    let width = form_width(screen);
     let box_width = width.saturating_sub(2 * (1 + TEXT_X));
     let text_rows = prompt_rows(f, box_width, room, p);
     let built = build(f, p, text_rows);
     let total = built.rows.len();
-    let frame = centred(screen, f.width, total);
+    let frame = centred(screen, width, total);
     let (first, view) = if total <= room {
         (0, total)
     } else {

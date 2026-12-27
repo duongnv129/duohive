@@ -6,28 +6,28 @@ expression: text
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃    ○ aut│                                                                              │         │
-┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
-┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃ ▾ Genera│  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]      │         │
-┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
-┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
-┃  ○ squad│                                                                              │         │
-┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
-┃         │  ┊ Org       Ask before you delete anything.                                 │         │
-┃         │  ┊ Payments  (none)                                                          │         │
-┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
-┃         │  Use as      [ prompt ▾ ]                                                    │         │
-┃         │ ▌┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
-┃         │  │ first line                                                             │  │         │
-┃         │  │ second line                                                            │  │         │
-┣━ Needs y│  │                                                                        │  │         │
-┗━━━━━━━━━│  └──────────────────────────────────────────────────────── line 2 of 2 ───┘  │─────────┘
-┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
-│         │  enter new line · tab next field · ctrl+s save   [ Save ]  [ Cancel ]        │         │
-│         └──────────────────────────────────────────────────────────────────────────────┘         │
+┃ ┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────────────────────┐ │
+┃ │                                                                                              │ │
+┃▌│  Name        [ billing-api_________ ]                                                        │ │
+┃ │  CLI         [ inherit: Claude Code ▾ ]                                                      │ │
+┃ │  Directory   [ ~/code/billing______________________________ ]  ✓ git repo                    │ │
+┃ │  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]                      │ │
+┃ │  Flags       [ ______________________________________________ ]                              │ │
+┃ │  Worktrees   [ inherit: off ▾ ]                                                              │ │
+┃ │                                                                                              │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                                            │ │
+┃ │  ┊ Org       Ask before you delete anything.                                                 │ │
+┃ │  ┊ Payments  (none)                                                                          │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.                                │ │
+┃ │  Use as      [ prompt ▾ ]                                                                    │ │
+┃ │ ▌┌─ Own prompt ───────────────────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ first line                                                                             │  │ │
+┃ │  │ second line                                                                            │  │ │
+┣━│  │                                                                                        │  │ │
+┗━│  └────────────────────────────────────────────────────────────── line 2 of 2 · 4 words ───┘  │─┘
+┌─│                                                                                              │─┐
+│ │  enter new line · tab next field · ctrl+s save                   [ Save ]  [ Cancel ]        │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

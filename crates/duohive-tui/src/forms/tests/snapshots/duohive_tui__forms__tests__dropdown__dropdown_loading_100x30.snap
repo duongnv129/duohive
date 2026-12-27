@@ -6,28 +6,28 @@ expression: "screen_text_at(ui, 100, 30)"
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃    ○ aut│                                                                              │         │
-┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
-┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃ ▾ Genera│  Model      ▌[ loading models… ▾ ]          Effort  [ inherit: high ▾ ]      │         │
-┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
-┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
-┃  ○ squad│                                                                              │         │
-┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
-┃         │  ┊ Org       Ask before you delete anything.                                 │         │
-┃         │  ┊ Payments  (none)                                                          │         │
-┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
-┃         │  Use as      [ prompt ▾ ]                                                    │         │
-┃         │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
-┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
-┃         │  │                                                                        │  │         │
-┣━ Needs y│  │                                                                        │  │         │
-┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
-┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
-│         │  ←→ change · enter list · ctrl+s save            [ Save ]  [ Cancel ]        │         │
-│         └──────────────────────────────────────────────────────────────────────────────┘         │
+┃ ┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────────────────────┐ │
+┃ │                                                                                              │ │
+┃▌│  Name        [ billing-api_________ ]                                                        │ │
+┃ │  CLI         [ inherit: Claude Code ▾ ]                                                      │ │
+┃ │  Directory   [ ~/code/billing______________________________ ]  ✓ git repo                    │ │
+┃ │  Model      ▌[ loading models… ▾ ]          Effort  [ inherit: high ▾ ]                      │ │
+┃ │  Flags       [ ______________________________________________ ]                              │ │
+┃ │  Worktrees   [ inherit: off ▾ ]                                                              │ │
+┃ │                                                                                              │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                                            │ │
+┃ │  ┊ Org       Ask before you delete anything.                                                 │ │
+┃ │  ┊ Payments  (none)                                                                          │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.                                │ │
+┃ │  Use as      [ prompt ▾ ]                                                                    │ │
+┃ │  ┌─ Own prompt ───────────────────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Owns the billing service; invoices and retries.                                        │  │ │
+┃ │  │                                                                                        │  │ │
+┣━│  │                                                                                        │  │ │
+┗━│  └──────────────────────────────────────────────────────────────────────────── 7 words ───┘  │─┘
+┌─│                                                                                              │─┐
+│ │  ←→ change · enter list · ctrl+s save                            [ Save ]  [ Cancel ]        │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

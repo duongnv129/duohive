@@ -886,7 +886,7 @@ fn give_work_follows_the_mock_ups() {
         m.selected = selected;
         space(&mut m);
         paste(&mut m, task);
-        let got = box_rows(&m, 80);
+        let got = box_rows(&m);
         let want = mock(title);
         assert!(want.len() > 5, "{title}: no mock-up");
         assert_eq!(got, want, "{title}");

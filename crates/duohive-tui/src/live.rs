@@ -258,6 +258,7 @@ impl Live {
                 self.snapshot = None;
                 self.scrollback = None;
                 m.scrolled = false;
+                m.forget_terminal_press();
                 old.agent == p.agent && old.had_reset
             }
             None => false,
@@ -354,6 +355,7 @@ impl Live {
         self.reopen_deferred = false;
         m.scrolled = false;
         m.live_agent = None;
+        m.forget_terminal_press();
         if m.typing_wanted.as_ref() == Some(&open.agent) {
             m.drop_typing_wanted();
         }
@@ -430,6 +432,17 @@ impl Live {
             return;
         }
         self.scroll_by(up, WHEEL_LINES, m);
+    }
+
+    /// A left click on `agent`'s live terminal at `col`, `row`, for a CLI that took the
+    /// mouse. Nothing while scrolled back, or once another agent is shown.
+    pub(crate) fn click(&mut self, agent: &AgentName, col: u16, row: u16) {
+        if self.shown_agent() != Some(agent) || self.snapshot.is_some() {
+            return;
+        }
+        if let Some(sgr) = self.wants_mouse() {
+            self.send(PaneInput::Click { col, row, sgr });
+        }
     }
 
     /// `Some(sgr)` when the live terminal's program turned mouse reporting on.

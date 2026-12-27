@@ -77,6 +77,8 @@ Dependencies point inward only:
   - **The box** (`render/text_box.rs`) draws the border, title, counter and text the same way for every host, and says which cells hold the text.
   - **Hosts:** a form's prompt field, `GiveWork.task` and first-run setup's Role prompt each hold a `TextEditor` and keep `tab`, `esc`, `ctrl+s` and the question about discarding to themselves.
     Each host has one layout function, which gives the box the rows its text needs up to what the screen leaves; drawing, keys and the mouse all call it.
+  - **Width** (UI §4.4.1) comes from one function of the screen, `min(columns - 4, 120)`, which every host's layout function calls.
+    Fields are laid out for 80 columns (72 in first-run setup); `Directory` and `Flags` are drawn wider by what the frame has beyond that.
   - **A form taller than the screen** (`render/form_layout.rs`) shows a window of its rows that contains the focused field, with the button row pinned under it; it has no scroll state of its own.
 - **The new-line key.**
   `ActionId::NewLine` (`new_line` in `[keys]`, default `shift+enter`) has a context of its own, and `alt+enter` is read as the same action always.
@@ -96,7 +98,9 @@ Dependencies point inward only:
     `q` and `ctrl+c` are ignored too.
     The agent pane's own `enter` does not set it (it shows `<agent> isn't ready yet`).
     The press selects and focuses; Typing starts on release, after the drag and selection handlers have had their say.
-    The intent (`ClickIntent`) exists only for a press inside the agent pane (`press_target`): a press on an org or Needs you row selects and focuses that pane and sets no intent, so the arrow keys keep moving the selection; `enter` on a row still requests Typing.
+    The intent (`ClickIntent`) exists only for a press inside the agent pane (`click_intent`): a press on an org or Needs you row selects and focuses that pane and sets no intent, so the arrow keys keep moving the selection; `enter` on a row still requests Typing.
+    It also keeps the terminal's rectangle and the cell pressed; if both are the same on release, `UiEffect::Click` goes to `Live`, which sends it only when that agent is shown live, not scrolled back, and its CLI has mouse reporting on.
+    A press records them only while `live_agent` is that agent, and closing or replacing the stream clears them.
   - **Keys never reach a newer window:** `send` and `resize` take that id, and fail with `ViewError::Closed` once that window is gone.
   - **The tmux path** is in §4.3 (spike S3).
 
@@ -193,7 +197,7 @@ OpenCode reports the answer (`permission.replied`, spike S2), where the exceptio
   - **The viewer:** the agent pane's live view (`PaneView`, §3.1) uses a second control client, `attach-session -f no-output,ignore-size`.
   - **Opening a view** is one command line, in this order: `refresh-client -f '!no-output'` (it resets every pane's on/off state, so it comes first), `refresh-client -A '%N:off'` for every other pane, `-A '%P:on'` for the viewed pane, then `display -p '#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{mouse_any_flag} #{mouse_sgr_flag}'` (the mouse flags) and `capture-pane -e -N -p` for the first frame (`-N` keeps the background of trailing blanks).
   - **The stream:** the `%output %P` lines after the capture's reply continue exactly where the capture ends.
-  - **Keys, mouse and resizes:** `send-keys -t %P`, `send-keys -H -t %P` for wheel events already encoded as SGR or X10 bytes, and `resize-window -t @W`, over the same connection.
+  - **Keys, mouse and resizes:** `send-keys -t %P`, `send-keys -H -t %P` for wheel events and clicks already encoded as SGR or X10 bytes (a click's press and release in one command; an X10 click past column or row 223 is dropped, since its bytes can't name the cell), and `resize-window -t @W`, over the same connection.
     They fail once the window is gone.
   - **A window added while viewing** is turned `off` on its `%window-add`.
   - **Closing:** `refresh-client -f no-output`.

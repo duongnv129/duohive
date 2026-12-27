@@ -14,7 +14,7 @@ expression: "lines.join(\"\\n\")"
 ┃ │  │ Add retry cases for PAY-88. AC: 3 tries, jitter, no double charge. │  │ │
 ┃ │  │                                                                    │  │ │
 ┃ │  │                                                                    │  │ │
-┃ │  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
+┃ │  └───────────────────────────────────────── line 1 of 1 · 12 words ───┘  │ │
 ┃ │  Run   ( ) new worktree   (•) ~/code/billing   agent default: directory  │ │
 ┃ │                                               [ Give work ]  [ Cancel ]  │ │
 ┃ └──────────────────────────────────────────────────────────────────────────┘ │

@@ -6,28 +6,28 @@ expression: "screen_text_at(&m, w, h)"
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
 ┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃    ○ aut│                                                                              │         │
-┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
-┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃    ○ pay│  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃ ▾ Genera│  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]      │         │
-┃  ○ squad│  Flags       [ ______________________________ ]                              │         │
-┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
-┃  ○ squad│                                                                              │         │
-┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
-┃         │  ┊ Org       Ask before you delete anything.                                 │         │
-┃         │  ┊ Payments  (none)                                                          │         │
-┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
-┃         │  Use as     ▌[ prompt ▴ ]                                                    │         │
-┃         │  ┌─ Own promp┌──────────────────────────┐─────────────────────────────────┐  │         │
-┃         │  │ Owns the b│▌prompt                   │ retries.                        │  │         │
-┃         │  │           │ session goal             │                                 │  │         │
-┣━ Needs y│  │           └──────────────────────────┘                                 │  │         │
-┗━━━━━━━━━│  └───────────↑↓ · enter choose · esc close                                   │─────────┘
-┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
-│         │                                                  [ Save ]  [ Cancel ]        │         │
-│         └──────────────────────────────────────────────────────────────────────────────┘         │
+┃ ┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────────────────────┐ │
+┃ │                                                                                              │ │
+┃▌│  Name        [ billing-api_________ ]                                                        │ │
+┃ │  CLI         [ inherit: Claude Code ▾ ]                                                      │ │
+┃ │  Directory   [ ~/code/billing______________________________ ]  ✓ git repo                    │ │
+┃ │  Model       [ inherit: sonnet ▾ ]          Effort  [ inherit: high ▾ ]                      │ │
+┃ │  Flags       [ ______________________________________________ ]                              │ │
+┃ │  Worktrees   [ inherit: off ▾ ]                                                              │ │
+┃ │                                                                                              │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                                            │ │
+┃ │  ┊ Org       Ask before you delete anything.                                                 │ │
+┃ │  ┊ Payments  (none)                                                                          │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.                                │ │
+┃ │  Use as     ▌[ prompt ▴ ]                                                                    │ │
+┃ │  ┌─ Own promp┌──────────────────────────┐─────────────────────────────────────────────────┐  │ │
+┃ │  │ Owns the b│▌prompt                   │ retries.                                        │  │ │
+┃ │  │           │ session goal             │                                                 │  │ │
+┣━│  │           └──────────────────────────┘                                                 │  │ │
+┗━│  └───────────↑↓ · enter choose · esc close                                                   │─┘
+┌─│                                                                                              │─┐
+│ │                                                                  [ Save ]  [ Cancel ]        │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

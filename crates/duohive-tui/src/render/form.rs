@@ -16,6 +16,12 @@ use crate::input::Action;
 use crate::theme::Palette;
 
 const MARGIN: u16 = 4;
+/// The width the forms' fields are laid out for.
+const FORM_BASE: u16 = 80;
+/// The widest a form gets: lines of text stay readable.
+const FORM_MAX: u16 = 120;
+/// Cells after a form's buttons, as the mock-ups leave them.
+const BUTTONS_MARGIN: u16 = 8;
 /// Headings, footers and stacked prompts start this far in.
 pub(super) const TEXT_X: u16 = 2;
 /// Cells between a control and the next one on its line.
@@ -52,6 +58,12 @@ pub(super) fn frame_box(
     let r = centred(area, w, rows);
     panel(buf, r, title, p);
     r
+}
+
+/// How wide a form is on `screen` (UI §4.4.1). It depends on nothing else, so typing never
+/// changes it.
+pub(super) fn form_width(screen: Rect) -> u16 {
+    screen.width.saturating_sub(MARGIN).min(FORM_MAX)
 }
 
 /// Where a box this wide with `rows` rows inside goes on `area`.
@@ -297,7 +309,7 @@ fn draw_control(
         return (draw_choice(buf, line, x, fld, bracket, p), None);
     }
     let arrow = fld.kind == FieldKind::Dropdown;
-    let avail = control_avail(fld);
+    let avail = control_avail(fld, line);
     let text = control_text(fld, avail, p);
     let text_x = x;
     let x = line.put(x, &text.shown, fg(text.color), buf);
@@ -366,11 +378,19 @@ fn arrow_mark(fld: &Field) -> &'static str {
     if fld.drop.open { " ▴" } else { " ▾" }
 }
 
-/// The cells a text control's text may use inside its brackets.
-fn control_avail(fld: &Field) -> usize {
+/// The cells a text control's text may use inside its brackets. `Directory` and `Flags` also
+/// take what the form has over its base width.
+fn control_avail(fld: &Field, line: Line) -> usize {
     let inner = match fld.kind {
         FieldKind::Count => width(fld.edit.text()).max(1),
         _ => usize::from(fld.look.inner),
+    };
+    let extra = match fld.id {
+        FieldId::Directory | FieldId::Flags => {
+            let form = line.right.saturating_sub(line.x0).saturating_add(2);
+            usize::from(form.saturating_sub(FORM_BASE))
+        }
+        _ => 0,
     };
     // A dropdown keeps two cells for ` ▾` inside the brackets.
     let arrow = if fld.kind == FieldKind::Dropdown {
@@ -378,7 +398,7 @@ fn control_avail(fld: &Field) -> usize {
     } else {
         0
     };
-    inner.saturating_sub(arrow)
+    (inner + extra).saturating_sub(arrow)
 }
 
 /// What a text control shows on its first row: the text, its colour and the cursor's column.
@@ -630,8 +650,6 @@ fn draw_buttons(buf: &mut Buffer, line: Line, f: &Form, p: &Palette) {
         1 => ("fix 1 error to save".to_owned(), p.error),
         n => (format!("fix {n} errors to save"), p.error),
     };
-    // The mock-ups leave 8 cells after the buttons in an 80-wide form, 6 in a 72-wide one.
-    let margin = if f.width >= 80 { 8 } else { 6 };
     let save = Button {
         label: format!("[ {} ]", f.save_label),
         focused: f.on_save(),
@@ -648,7 +666,7 @@ fn draw_buttons(buf: &mut Buffer, line: Line, f: &Form, p: &Palette) {
             after_popup(f, vec![Action::Esc])
         },
     };
-    button_row::draw(buf, line, margin, (&left, color), [save, cancel], p);
+    button_row::draw(buf, line, BUTTONS_MARGIN, (&left, color), [save, cancel], p);
 }
 
 /// The New chooser: entries, a blank line and the key hint.

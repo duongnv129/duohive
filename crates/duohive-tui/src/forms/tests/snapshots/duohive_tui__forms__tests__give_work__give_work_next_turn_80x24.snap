@@ -14,7 +14,7 @@ expression: "lines.join(\"\\n\")"
 ┃ │  │ Now make the date test run in UTC as well.                         │  │ │
 ┃ │  │                                                                    │  │ │
 ┃ │  │                                                                    │  │ │
-┃ │  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
+┃ │  └───────────────────────────────────────── line 1 of 1 · 10 words ───┘  │ │
 ┃ │  Run   in worktree flaky-date, as the next turn of billing-api's         │ │
 ┃ │        session                                                           │ │
 ┃ │                                               [ Give work ]  [ Cancel ]  │ │

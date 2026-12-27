@@ -444,3 +444,41 @@ fn a_clipped_prompt_leaves_the_buttons_their_clicks() {
     }
     assert!(clipped > 0, "the prompt was never cut off");
 }
+
+/// The bottom border of the prompt's box.
+fn counter(m: &UiModel) -> String {
+    let screen = drawn(m);
+    let from = screen.find("┌─ Own prompt").expect("the box");
+    let edge = screen[from..].lines().find(|l| l.contains("└─")).unwrap();
+    edge.split_once('└').unwrap().1.to_owned()
+}
+
+#[test]
+fn the_counter_says_how_many_words() {
+    let at = |text: &str, focused: bool| {
+        let (mut f, _) = prompt_form(text);
+        if !focused {
+            f.focus_field(FieldId::Name);
+        }
+        counter(&prompt_model_at(f, 100, 30))
+    };
+    // Written in: always, next to the line.
+    assert!(at("", true).contains("─ line 1 of 1 · 0 words ───┘"));
+    assert!(at("one", true).contains("─ line 1 of 1 · 1 word ───┘"));
+    let spaced = "  Ask   first.\n\n- then  run `make test`\n";
+    assert!(at(spaced, true).contains("─ line 4 of 4 · 7 words ───┘"));
+    // At rest: the words, after the lines left out if any, and nothing for an empty box.
+    assert!(at("Ask first.", false).contains("── 2 words ───┘"));
+    assert!(at(&numbered(40), false).contains(" lines · 40 words ───┘"));
+    assert!(!at("", false).contains("word"));
+}
+
+#[test]
+fn the_words_follow_typing() {
+    let (f, _) = prompt_form("one");
+    let mut m = prompt_model_at(f, 100, 30);
+    for (c, want) in [(' ', "1 word "), ('t', "2 words "), ('w', "2 words ")] {
+        update(&mut m, Action::Char(c));
+        assert!(counter(&m).contains(want), "{c:?} {}", counter(&m));
+    }
+}

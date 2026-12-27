@@ -1,10 +1,9 @@
 //! The mouse on the main screen (P2-D25): the wheel goes to the pane under the pointer,
-//! without moving focus or changing mode; a left press does what a key does, and never
-//! reaches the agent.
+//! without moving focus or changing mode; a left press does what a key does. A click on
+//! the live terminal also goes to the agent, when the button comes up.
 
 use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use duohive_core::command::Command;
-use duohive_core::names::AgentName;
 use duohive_core::org::NodeKey;
 use duohive_core::status::AgentState;
 use duohive_core::usage::Feature;
@@ -75,6 +74,8 @@ pub(crate) fn on_mouse(m: &mut UiModel, ev: MouseEvent) -> Vec<UiEffect> {
             m.selection = None;
             m.click = None;
             m.drop_typing_wanted();
+            // Only for the CLI: a click on the border has nothing to do on release.
+            m.click = click_intent(m, &areas, at).filter(|c| c.on_terminal.is_some());
             select::start(m, &areas, at);
             Vec::new()
         }
@@ -95,10 +96,14 @@ pub(crate) fn on_mouse(m: &mut UiModel, ev: MouseEvent) -> Vec<UiEffect> {
             } else {
                 dropped
             };
-            if out.is_empty() {
-                click_to_type(m, click);
+            let Some(click) = click.filter(|_| out.is_empty()) else {
+                return out;
+            };
+            let to_agent = click_to_agent(m, &areas, &click, at);
+            if !areas.zoomed {
+                click_to_type(m, &click);
             }
-            out
+            to_agent.into_iter().collect()
         }
         _ => Vec::new(),
     }
@@ -214,12 +219,9 @@ fn on_press(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEffect> {
         .then(|| org_hit(m, at))
         .flatten()
         .map(|h| h.key);
-    let target = press_target(m, areas, at);
+    let click = click_intent(m, areas, at);
     let out = on_click(m, areas, at);
-    m.click = target.map(|agent| ClickIntent {
-        agent,
-        moved: false,
-    });
+    m.click = click;
     if let Some(key) = key {
         drag::start(m, key);
     } else if m.edge_drag.is_none() {
@@ -228,24 +230,48 @@ fn on_press(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Vec<UiEffect> {
     out
 }
 
-/// The agent a press inside the agent pane lands on (the selected one), read before the
-/// press moves anything. A press on an org or Needs you row targets nothing: it selects
+/// The click a press inside the agent pane may become, on the selected agent, read before
+/// the press moves anything. A press on an org or Needs you row targets nothing: it selects
 /// and keeps that pane's focus, so `↑↓` keep working (OCS-D1).
-fn press_target(m: &UiModel, areas: &PaneAreas, at: Position) -> Option<AgentName> {
-    areas
-        .agent
-        .contains(at)
-        .then(|| agent_of(m, &m.selected))
-        .flatten()
+fn click_intent(m: &UiModel, areas: &PaneAreas, at: Position) -> Option<ClickIntent> {
+    if !areas.agent.contains(at) {
+        return None;
+    }
+    let agent = agent_of(m, &m.selected)?;
+    // Before its first frame the pane shows DuoHive's own text there.
+    let on_terminal = m.live_agent.as_ref() == Some(&agent) && areas.live.contains(at);
+    Some(ClickIntent {
+        agent,
+        moved: false,
+        on_terminal: on_terminal.then_some((areas.live, at)),
+    })
+}
+
+/// The click for the agent's CLI: pressed and released on one cell of its live terminal.
+/// Not if the terminal moved or changed size in between (the press can shrink the chat):
+/// the cell would no longer be the one that was clicked.
+fn click_to_agent(
+    m: &UiModel,
+    areas: &PaneAreas,
+    click: &ClickIntent,
+    at: Position,
+) -> Option<UiEffect> {
+    let same_cell = click.on_terminal == Some((areas.live, at));
+    if click.moved || !same_cell || agent_of(m, &m.selected).as_ref() != Some(&click.agent) {
+        return None;
+    }
+    let (col, row) = inner_cell(areas.live, at);
+    Some(UiEffect::Click {
+        agent: click.agent.clone(),
+        col,
+        row,
+    })
 }
 
 /// The button came up on a click inside the agent pane that never moved: a running agent
 /// that is still the selection gets the pane's focus and Typing (CT-D2, CT-D3, OCS-D1). A stopped or errored
 /// one keeps the focus the press gave it.
-fn click_to_type(m: &mut UiModel, click: Option<ClickIntent>) {
-    let Some(click) = click else {
-        return;
-    };
+fn click_to_type(m: &mut UiModel, click: &ClickIntent) {
     let still_selected = agent_of(m, &m.selected).as_ref() == Some(&click.agent);
     // A click inside the pane while Typing keeps Typing and asks for nothing.
     let blocked = click.moved || m.dialog.is_some() || m.menu.is_some() || m.typing();

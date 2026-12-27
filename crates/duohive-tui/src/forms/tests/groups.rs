@@ -14,12 +14,12 @@ fn new_role_and_edit_org_follow_spec_4_4_1() {
     let mut m = model();
     m.dialog = Some(Dialog::Form(Box::new(f)));
     // D11 adds the Model, Effort and Flags rows; everything else is the mock-up's.
-    follows_mock(&box_rows(&m, 72), &mock("New role"), &[]);
+    follows_mock(&box_rows(&m), &mock("New role"), &[]);
     let mut org = org;
     org.duo.cli = CliKind::Opencode;
     m.dialog = Some(Dialog::Form(Box::new(Form::edit_org(&org, &stopped()))));
     // Model and effort are text (D14), so only the CLI row differs.
-    follows_mock(&box_rows(&m, 80), &mock("Edit org"), &["CLI "]);
+    follows_mock(&box_rows(&m), &mock("Edit org"), &["CLI "]);
 }
 
 #[test]

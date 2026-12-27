@@ -16,8 +16,6 @@ use super::{
     worktree_choice,
 };
 
-/// The Edit agent mock-up's width.
-const WIDTH: u16 = 80;
 const INDENT: u16 = 2;
 const LABEL: u16 = 12;
 /// Effort shares Model's line, at the mock-up's column.
@@ -152,7 +150,7 @@ fn build(
         use_as(saved.goal, use_look),
         Field::prompt(OWN_PROMPT, own.prompt.as_deref(), Look::default()),
     ];
-    let mut f = Form::build(title, target, fields, WIDTH);
+    let mut f = Form::build(title, target, fields);
     f.stacked = inherited.prompts.clone();
     f.inherited_dir = inherited.directory.map(|d| d.value);
     f.saved = Some(saved);

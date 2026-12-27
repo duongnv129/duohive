@@ -21,7 +21,7 @@ expression: screen
 ┃ │  │ Owns the billing service; invoices and retries.                    │  │ │
 ┣━│  │                                                                    │  │ │
 ┗━│  │                                                                    │  │─┘
-┌─│  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │─┐
+┌─│  └────────────────────────────────────────── line 1 of 1 · 7 words ───┘  │─┐
 │ │                                                                          │ │
 │ │  billing-api is running: changes apply on next start                     │ │
 └─│                                              [ Save ]  [ Cancel ]        │─┘

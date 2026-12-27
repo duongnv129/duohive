@@ -1,5 +1,5 @@
-//! The text box (UI §4.4.3): the shared text editor in a border with its title and its line
-//! counter, as forms, Give work and first-run setup all draw it.
+//! The text box (UI §4.4.3): the shared text editor in a border with its title and its
+//! counter of lines and words, as forms, Give work and first-run setup all draw it.
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
@@ -101,9 +101,14 @@ pub(super) fn draw(buf: &mut Buffer, part: Part, b: &TextBox, p: &Palette) -> Op
         } else if k + 1 == part.rows {
             put(buf, cells.x, y, &edge("└", "┘", room), room, border);
             let count = if b.focused {
-                Some(format!(" line {} of {} ", shown.line, shown.total))
+                let words = words(b.editor.words());
+                Some(format!(
+                    " line {} of {} · {words} ",
+                    shown.line, shown.total
+                ))
             } else {
-                hidden(shown.total.saturating_sub(shown.rows.len()))
+                let hidden = shown.total.saturating_sub(shown.rows.len());
+                at_rest(hidden, b.editor.words())
             };
             if let Some(c) = count
                 && let Some(from) = room.checked_sub(width(&c) + AFTER_COUNT)
@@ -127,12 +132,22 @@ pub(super) fn draw(buf: &mut Buffer, part: Part, b: &TextBox, p: &Palette) -> Op
     cursor
 }
 
-/// `… +12 lines`, for the rows a box at rest leaves out.
-fn hidden(rows: usize) -> Option<String> {
-    match rows {
-        0 => None,
-        1 => Some(" … +1 line ".to_owned()),
-        n => Some(format!(" … +{n} lines ")),
+/// `… +12 lines · 164 words`: the rows a box at rest leaves out, if any, and its words;
+/// nothing for an empty box.
+fn at_rest(hidden: usize, count: usize) -> Option<String> {
+    let words = words(count);
+    match (hidden, count) {
+        (0, 0) => None,
+        (0, _) => Some(format!(" {words} ")),
+        (1, _) => Some(format!(" … +1 line · {words} ")),
+        (n, _) => Some(format!(" … +{n} lines · {words} ")),
+    }
+}
+
+fn words(count: usize) -> String {
+    match count {
+        1 => "1 word".to_owned(),
+        n => format!("{n} words"),
     }
 }
 

@@ -159,6 +159,16 @@ pub enum UiEffect {
         /// The pointer's row.
         row: u16,
     },
+    /// A left click on an agent's live terminal, for its CLI if that took the mouse; the
+    /// cell is 1-based as for [`UiEffect::Wheel`].
+    Click {
+        /// The agent clicked; nothing is sent if another is shown by then.
+        agent: AgentName,
+        /// The pointer's column.
+        col: u16,
+        /// The pointer's row.
+        row: u16,
+    },
 }
 
 /// The action for a key press, given what has focus; `None` for keys with no meaning here.
