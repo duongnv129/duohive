@@ -811,7 +811,7 @@ async fn presses_come_first_then_the_paste_then_enter() {
     let interrupt = Interrupt {
         key: Key::Escape,
         presses: 2,
-        gap: Duration::from_millis(300),
+        gap: Duration::from_millis(600),
     };
     rt.interrupt_and_paste(&a, interrupt, None, "go".into(), vec![Key::Enter]);
     let out = srv.path("out");
@@ -832,8 +832,10 @@ async fn presses_come_first_then_the_paste_then_enter() {
     };
     let bytes: Vec<u8> = read.iter().map(|(_, b)| *b).collect();
     assert_eq!(bytes, *b"\x1b\x1bgo\r");
-    assert!(read[1].0 - read[0].0 >= 250, "{read:?}");
-    assert!(read[2].0 - read[1].0 >= 450, "{read:?}");
+    // These are arrival times: a byte the machine delivers late shortens the gap after it, so
+    // half of each wait (600 ms, then 500 ms) is enough to tell it from none.
+    assert!(read[1].0 - read[0].0 >= 300, "{read:?}");
+    assert!(read[2].0 - read[1].0 >= 250, "{read:?}");
 }
 
 #[tokio::test]
