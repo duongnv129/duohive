@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-12-04. Approved by the author 2026-12-04 (UI, PRD and TD edits approved first): the team palette grows from four hues to eight, so five or six sibling teams stop repeating a colour and the Colour list offers more to choose from.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** `rose`, `moss`, `ice` and `clay` join `teal`, `violet`, `slate` and `orchid` as team colours.
 

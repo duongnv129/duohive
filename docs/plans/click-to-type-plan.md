@@ -4,7 +4,7 @@
 
 **History:** Plan, drafted 2026-11-03 · tasks CT.1 to CT.5 built on the branch `feat/click-to-type-impl` (2026-11-05), not merged · CT.6 step 2, the hand check, is open (for the author)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** One click on a running agent, or `enter` on its row, starts Typing in the agent pane (today: click or `enter` focuses the pane in Selected mode, and a second `enter` types).
 

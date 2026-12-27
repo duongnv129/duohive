@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-12-03. Approved by the author 2026-12-03 (UI, PRD, TD and guide edits approved first): `enter` on a stopped or errored agent opens the resume picker with `＋ New session` first (or starts at once when there are no sessions); `s` only stops; the cursor opens on New; `r` stays as an alias. Not built.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** One key brings a stopped agent up. `enter` starts a new session or resumes an old one, and `s` always stops, so a stopped agent no longer leaves you in a pane where `s` does nothing.
 

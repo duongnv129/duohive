@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-12-26. The author chose a checkbox on the agent's own prompt, the CLIs' own `/goal` (approach A), and replacing a working agent's goal at once. The design is in the three living documents; this plan holds tasks, tests and order only.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** An agent's own prompt can be its session goal: DuoHive sets it through the CLI's `/goal`, replaces it in the running session on save, and shows the agent as working until it ends.
 

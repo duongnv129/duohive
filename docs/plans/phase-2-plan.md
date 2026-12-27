@@ -4,7 +4,7 @@
 
 **History:** Done 2026-10-19 · Tasks 2.1–2.18 merged in `b497418` (2026-10-14). 2.19: friction log, live checks and the three-day run without `tmux attach` done. 2.21–2.23 done. 2.20 (2026-10-17): the UX pass, its fixes (every friction-log entry but 5 and 13) and the docs are done. Entry 22 was not seen and is closed; entry 26 (resume after a tmux server exit) is carried to v1.1.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** One screen shows the org, the selected agent's live terminal and a Duo pane, so you never need `tmux attach`.
 - **The agent pane:** you can watch the selected agent's terminal, type into it and zoom it.
@@ -41,7 +41,7 @@ New in this phase:
 - [UI/UX spec](../ux/ui-spec.md): §2–§5 and §8.
 - [Technical design](../design/technical-design.md): §3, §4.2, §4.3, §5.1, §5.3, §6.3 and §7–§9.
 - [Roadmap](v1-roadmap.md): row 2.
-- [Roadmap: Planning](v1-roadmap.md#planning) and [traceability](v1-traceability.md).
+- [Writing a plan](../README.md#writing-a-plan) and [traceability](v1-traceability.md).
 
 ## Global Constraints
 

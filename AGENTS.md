@@ -20,7 +20,7 @@ Every change to `docs/` must leave the folder as clean and light as the best ver
 - **Edit in place, do not append.** Change or delete the sentence a change makes stale, in the same edit. Do not add an "Update:" note or a second copy of a fact.
 - **One owner per fact.** State it once, in the document that owns it, and link to it from elsewhere. The PRD, the UI/UX spec and the technical design hold no build status, branch names, PR numbers or decision ids; those live in the plans and `docs/plans/status.md`.
 - **Keep it readable.** One sentence per line, no new walls of text, no long table cells. Section numbers are cited from code and plans: add sections at the end of their level and never renumber.
-- **Keep the tracking current.** A plan starts with a `State` line, and `docs/plans/status.md` lists every plan. Update both with the work.
+- **Keep the tracking current.** A plan starts with a `State` line, and `docs/plans/status.md` has a row for every plan. Update both with the work; CI compares them.
 - **No new files by default.** Look in `docs/README.md` first. A new document is linked from it, and a feature never gets a spec file of its own.
 - **Check before committing.** Every relative link and anchor must resolve (the CI `docs` job checks them), and `make check` passes.
 
@@ -49,6 +49,11 @@ Every change to `docs/` must leave the folder as clean and light as the best ver
 - Never modify the user's global CLI configuration.
 - Supported CLIs: Claude Code and OpenCode only.
 - Test first, except for infrastructure tasks.
+- Errors use `thiserror` in each crate and reach the user as events shown on rows (TD §8).
+- Logs go through `tracing` to `~/.local/share/duohive/logs`, never to the terminal.
+- Data is read and written only through the `Store` port. Migrations are append-only.
+- TUI frames and launch commands are tested with `insta` snapshots.
+- Types use the specs' terms (`Agent`, `Role`, `Team`, `GiveWork`, `ApprovalCard`).
 
 ## Dependency rule (TD section 3.4)
 

@@ -4,7 +4,7 @@
 
 **History:** Done 2026-10-04 · every task built and reviewed (results in [bench-results.md](bench-results.md)); decisions made during execution are folded into the tasks and decision log.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** Build the DuoHive workspace (seven crates, toolchain, licence, CI, repo hygiene) and verify the tmux and CLI mechanisms with spikes S0 (tmux activity at 100 windows), S1 (Claude Code) and S2 (OpenCode) before any adapter is written.
 

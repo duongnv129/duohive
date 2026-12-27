@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-12-01. The author chose approach A (keep the session row, resume from it), no nudge, and resuming only agents that were working, waiting or starting. The design is in the three living documents; this plan holds tasks, tests and order only.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** After a reboot, DuoHive resumes the agents that were working, waiting or starting in their own CLI sessions, and the org pane comes back with its folds and selection.
 

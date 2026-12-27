@@ -4,7 +4,7 @@
 
 **History:** Plan, drafted 2026-10-31 · tasks R.1 to R.13 built on the branch `feat/resume-session` (2026-11-01), not released · awaiting the hand check (R.14 step 1, [spike report R4](spike-report.md#r4-hand-check-author)) and the author decisions in the [open items](#open-items) · planned as v1.1, part of v1 since 2026-12-27, which is why its decisions are numbered `V11-`.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** `r` on a stopped or errored agent opens a picker of the Claude Code or OpenCode sessions in the agent's directory and kept worktrees, and the agent continues the chosen session at rest, with its full context.
 

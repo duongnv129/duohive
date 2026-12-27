@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-12-04. Approved by the author 2026-12-04 (UI edit approved first): the Start picker stops filling the terminal; `＋ New session` plus 5 sessions at most, New pinned on top, a steady height while searching.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** The Start picker is at most 24 rows tall however big the terminal is, with `＋ New session` always visible above the scrolling sessions.
 

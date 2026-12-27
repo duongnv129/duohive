@@ -59,6 +59,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [0.1.0-alpha.7] - 2026-12-04
 
+Published without binaries, because one macOS build never ran. Its changes are in the 0.1.0-alpha.8 binaries.
+
 ### Changed
 
 - **`enter` starts or resumes a stopped agent, and `s` only stops.** `enter` on a stopped or errored agent opens a picker whose first row is `＋ New session` (highlighted, so `enter enter` starts a fresh one) above its old sessions; an agent with no sessions starts at once, and Duo starts directly. `s` on a stopped agent says `already stopped · enter start · space give work`. The footer, the stopped pane and the right-click menu (`Start…`) say so, and `r` stays as an alias.
@@ -82,6 +84,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - A `settings.toml` that has an `org_layout` line from a build that offered an Org layout setting still loads; the line is ignored and not written back, and so is an `org_layout` key binding.
 
 ## [0.1.0-alpha.5] - 2026-11-15
+
+Never published: these changes first shipped in 0.1.0-alpha.6.
 
 ### Added
 

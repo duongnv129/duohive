@@ -4,7 +4,7 @@
 
 **History:** Built and merged (#79), then **superseded** by [org-tree-plan](org-tree-plan.md) (2026-11-29): the boxes, the Manager card, the wordmark, the classic connector tree and the Org layout setting are removed; the team colour (OB.1 to OB.3a, OB.8) stays. Kept as the record of what #79 did.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax. The specs land first: the author opens a pull request from `docs/org-boxes` and merges it. Then cut the code branch from `main` (`git checkout -b feat/org-boxes main`), as the author's git rules require, and the author pushes it.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** The org pane has two layouts, chosen by a personal setting (first run, Settings, the key `l`): the classic tree, which stays the default for existing installs and gains team colours, and grouped boxes at 100 columns and 30 rows or more (a Manager card for Duo, a box per team holding a box per role holding the agents). Each team has a colour from a four-colour palette that is saved in `org.toml` and chosen in the team and top-level role forms, and the selected and typed-into states are marked as the spec says. Below that size both settings draw the compact tree.
 
