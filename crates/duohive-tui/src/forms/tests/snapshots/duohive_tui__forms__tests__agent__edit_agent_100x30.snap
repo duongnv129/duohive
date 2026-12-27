@@ -24,11 +24,11 @@ expression: screen_text(&m)
 ┃         │  │                                                                        │  │         │
 ┃         │  │                                                                        │  │         │
 ┣━ Needs y│  └────────────────────────────────────────────────────────────────────────┘  │         │
-┗━━━━━━━━━│                                                                              │─────────┘
-┌─ ⬢ Duo ·│  billing-api is running: changes apply on next start                         │ c hide ─┐
+┗━━━━━━━━━│  [ ] Use as session goal                                                     │─────────┘
+┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
+│         │  billing-api is running: changes apply on next start                         │         │
 │         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │
-│                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
  tab next field · ctrl+s save · esc cancel

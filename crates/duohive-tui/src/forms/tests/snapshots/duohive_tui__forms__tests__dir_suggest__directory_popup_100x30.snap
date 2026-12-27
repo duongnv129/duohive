@@ -5,17 +5,16 @@ expression: screen
  DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
 ┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
-┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
-┃   ▾ Back┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃    ○ aut│                                                                              │         │
-┃▌   ● bil│  Name        [ billing-api_________ ]                                        │         │
-┃   ▾ QA  │  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃    ○ pay│  Directory  ▌[ ~/code/bil__________________ ]  ✓ found                       │         │
-┃ ▾ Genera│  Model       ┌──────────────────────────┐   Effort  [ inherit: high___ ▾ ]   │         │
-┃  ○ squad│  Flags       │▌~/code/billing-api   git │____ ]                              │         │
+┃ ▾ Paymen┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃   ▾ Back│                                                                              │         │
+┃    ○ aut│  Name        [ billing-api_________ ]                                        │         │
+┃▌   ● bil│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
+┃   ▾ QA  │  Directory  ▌[ ~/code/bil__________________ ]  ✓ found                       │         │
+┃    ○ pay│  Model       ┌──────────────────────────┐   Effort  [ inherit: high___ ▾ ]   │         │
+┃ ▾ Genera│  Flags       │▌~/code/billing-api   git │____ ]                              │         │
 ┃  ○ squad│  Worktrees   │ ~/code/billing-docs      │                                    │         │
 ┃  ○ squad│              └──────────────────────────┘o; ~/code/bil isn't one             │         │
-┃         │              ↑↓ · enter pick · tab into · esc close                          │         │
+┃  ○ squad│              ↑↓ · enter pick · tab into · esc close                          │         │
 ┃         │  Prompt  (stacks under: Org › Payments › Backend)                            │         │
 ┃         │  ┊ Org       Ask before you delete anything.                                 │         │
 ┃         │  ┊ Payments  (none)                                                          │         │
@@ -23,8 +22,9 @@ expression: screen
 ┃         │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
 ┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
 ┃         │  │                                                                        │  │         │
-┣━ Needs y│  │                                                                        │  │         │
-┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
+┃         │  │                                                                        │  │         │
+┣━ Needs y│  └────────────────────────────────────────────────────────────────────────┘  │         │
+┗━━━━━━━━━│  [ ] Use as session goal                                                     │─────────┘
 ┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
 │         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │

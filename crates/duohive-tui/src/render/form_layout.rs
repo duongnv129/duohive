@@ -124,11 +124,16 @@ fn prompt_rows(f: &Form, box_width: u16, room: usize, p: &Palette) -> usize {
     let Some(prompt) = f.fields.iter().find(|x| x.kind == FieldKind::Prompt) else {
         return 0;
     };
-    let spare = room.saturating_sub(build(f, p, 0).rows.len());
+    let empty = build(f, p, 0);
+    let spare = room.saturating_sub(empty.rows.len());
     let most = if f.on_prompt() {
-        // The box's border and the button row always show.
+        // The box's border and the button row always show, and what is under the box when
+        // the screen has room for it.
         let whole = room.saturating_sub(BORDER_ROWS + 1);
-        spare.max(FOCUSED_ROWS).min(whole)
+        let above = empty.prompt.map_or(0, |(_, start)| start);
+        let under = empty.rows.len().saturating_sub(above + BORDER_ROWS + 1);
+        let with_under = whole.saturating_sub(under).max(MIN_ROWS);
+        spare.max(FOCUSED_ROWS).min(with_under).min(whole)
     } else {
         spare.max(MIN_ROWS)
     };
@@ -202,8 +207,8 @@ fn build<'a>(f: &'a Form, p: &Palette, text_rows: usize) -> Built<'a> {
         }
     }
     out.push(Row::Blank);
-    if let Some(note) = &f.footer {
-        out.push(Row::Text(TEXT_X, note.clone(), p.fg));
+    for line in [&f.goal_line, &f.footer].into_iter().flatten() {
+        out.push(Row::Text(TEXT_X, line.clone(), p.fg));
     }
     if let Some(r) = &f.rejected {
         out.push(Row::Text(TEXT_X, format!("✕ {r}"), p.error));

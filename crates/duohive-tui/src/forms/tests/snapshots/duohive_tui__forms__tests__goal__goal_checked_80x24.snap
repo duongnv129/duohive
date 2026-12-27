@@ -1,0 +1,28 @@
+---
+source: crates/duohive-tui/src/forms/tests/goal.rs
+expression: screen
+---
+ D┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────┐  
+┏━│  Name        [ billing-api_________ ]                                    │─┐
+┃ │              rename only while stopped with no worktrees                 │ │
+┃ │  CLI         [ inherit: Claude Code ▾ ]                                  │ │
+┃ │  Directory   [ ~/code/billing______________ ]  ✓ git repo                │ │
+┃ │  Model       [ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ │ │
+┃▌│  Flags       [ ______________________________ ]                          │ │
+┃ │  Worktrees   [ inherit: off ▾ ]                                          │ │
+┃ │                                                                          │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                        │ │
+┃ │  ┊ Org       Ask before you delete anything.                             │ │
+┃ │  ┊ Payments  (none)                                                      │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │ ▌┌─ Session goal ─────────────────────────────────────────────────────┐  │ │
+┃ │  │ Owns the billing service; invoices and retries.                    │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  │                                                                    │  │ │
+┣━│  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
+┗━│  [x] Use as session goal                                                 │─┘
+┌─│      say when it is done, and a limit: "or stop after 20 turns"          │─┐
+│ │                                                                          │ │
+│ │  billing-api is working: saving stops its turn and sets this goal        │ │
+└─│                                              [ Save ]  [ Cancel ]        │─┘
+ e└──────────────────────────────────────────────────────────────────────────┘

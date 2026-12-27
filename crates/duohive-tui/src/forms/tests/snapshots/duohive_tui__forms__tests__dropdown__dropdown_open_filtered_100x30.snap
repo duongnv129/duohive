@@ -24,10 +24,10 @@ expression: open_model_screen(many(117))
 ┃         │  │           type to filter · ↑↓ · enter choose · esc close                  │         │
 ┃         │  │                                                                        │  │         │
 ┣━ Needs y│  └────────────────────────────────────────────────────────────────────────┘  │         │
-┗━━━━━━━━━│                                                                              │─────────┘
-┌─ ⬢ Duo ·│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │ c hide ─┐
+┗━━━━━━━━━│  [ ] Use as session goal                                                     │─────────┘
+┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
+│         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │
-│                                                                                                  │
 │                                                                                                  │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘

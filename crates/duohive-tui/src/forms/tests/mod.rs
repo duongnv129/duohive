@@ -22,6 +22,7 @@ mod colours;
 mod dir_suggest;
 mod dropdown;
 mod give_work;
+mod goal;
 mod groups;
 mod keys;
 mod prompt;

@@ -725,6 +725,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  │                                                                        │  │
 │  │                                                                        │  │
 │  └────────────────────────────────────────────────────────────────────────┘  │
+│  [ ] Use as session goal                                                     │
 │                                                                              │
 │  billing-api is running: changes apply on next start                         │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
@@ -762,7 +763,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 | waiting | `<agent> is waiting on you: this goal is set after you answer` |
 | running, and the goal was turned off or emptied | `saving clears <agent>'s goal` |
 
-  When other fields changed too, `other changes apply on next start` follows on its own line.
+  When a running agent's other fields changed too, `other changes apply on next start` follows on its own line.
 - **Errors under the box:** `a goal has at most 4000 characters (<n>)`, and `"<word>" is a /goal command, not a goal` for a text that is only `clear`, `stop`, `off`, `reset`, `none`, `cancel`, `pause` or `resume`.
 - **While a goal is active** the agent shows `●` working, also between turns; the CLI shows the goal in its own pane.
 - **Row notes** (the line under the agent's row, §4.1.5): `goal waits for your answer`, `goal ended · <reason>` when the CLI gave up on it, and `couldn't set the goal · <reason>`. A goal that is met leaves no note: the agent is `✓` finished.

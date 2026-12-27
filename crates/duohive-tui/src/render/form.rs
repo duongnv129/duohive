@@ -196,6 +196,10 @@ fn draw_fields<'a>(
             (_, Some(col)) => line.x0 + col,
             (_, None) => x + ROW_GAP,
         };
+        if let FieldKind::Check(on) = fld.kind {
+            x = draw_check(buf, line, cx, (f, i), on, p);
+            continue;
+        }
         cx = line.put(
             cx,
             &pad_right(&fld.label, usize::from(look.label_w)),
@@ -232,6 +236,30 @@ fn draw_fields<'a>(
     cursor
 }
 
+/// `[x] label` of field `i`; a click anywhere on it toggles it. Returns the next x.
+fn draw_check(
+    buf: &mut Buffer,
+    line: Line,
+    x: u16,
+    (f, i): (&Form, usize),
+    on: bool,
+    p: &Palette,
+) -> u16 {
+    let Some(fld) = f.fields.get(i) else {
+        return x;
+    };
+    let focused = f.focus == i;
+    if focused {
+        line.put(x.saturating_sub(1), FOCUS, fg(p.border_focus), buf);
+    }
+    let mark = if on { "[x]" } else { "[ ]" };
+    let mark = pad_right(mark, usize::from(fld.look.label_w));
+    let end = line.put(x, &mark, bracket_style(focused, false, p), buf);
+    let end = line.put(end, &fld.label, fg(p.fg), buf);
+    record_field(f, i, fld, x, end, line.y);
+    end
+}
+
 /// The keys of a click, led by `esc` while a folder popup is open: the click first closes the
 /// popup, so the `tab` or `enter` that follows moves on instead of taking a folder.
 fn after_popup(f: &Form, mut keys: Vec<Action>) -> Vec<Action> {
@@ -241,7 +269,8 @@ fn after_popup(f: &Form, mut keys: Vec<Action>) -> Vec<Action> {
     keys
 }
 
-/// A click on a field focuses it; on a choice it also steps it, on a dropdown it opens it.
+/// A click on a field focuses it; on a choice it also steps it, on a checkbox it toggles it,
+/// on a dropdown it opens it.
 fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
     if fld.locked || fld.kind == FieldKind::ReadOnly || to <= from {
         return;
@@ -249,6 +278,7 @@ fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
     let mut keys = vec![Action::Tab; f.tabs_to(i)];
     match fld.kind {
         FieldKind::Choice(_) => keys.push(Action::Right),
+        FieldKind::Check(_) => keys.push(Action::Char(' ')),
         FieldKind::Dropdown if !fld.drop.open => keys.push(Action::DialogEnter),
         _ => {}
     }

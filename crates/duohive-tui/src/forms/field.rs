@@ -31,6 +31,8 @@ pub enum FieldId {
     Worktrees,
     /// This level's own prompt.
     Prompt,
+    /// Whether an agent's own prompt is its session goal (UI §4.4.1).
+    Goal,
     /// How many agents a new role creates (D11).
     Agents,
     /// A team's or top-level role's colour: one of the four hues (UI §4.4.1).
@@ -48,6 +50,8 @@ pub enum FieldKind {
     Prompt,
     /// Digits only.
     Count,
+    /// A checkbox and whether it is checked; `space` toggles it.
+    Check(bool),
     /// Text with a popup of the CLI's models or efforts (UI §4.4.1).
     Dropdown,
     /// Shown, never edited, never focused.
@@ -100,7 +104,7 @@ pub struct Field {
     pub suffix: Option<String>,
     /// The chosen entry of a choice.
     pub selected: usize,
-    /// The entry chosen when the form opened.
+    /// The entry chosen when the form opened; a checkbox's 1 is checked.
     pub initial: usize,
     /// Choice entries that can't be picked now.
     pub disabled: Vec<usize>,
@@ -197,6 +201,19 @@ impl Field {
         }
     }
 
+    /// A checkbox, checked when `on`.
+    pub fn check(id: FieldId, label: &str, on: bool, look: Look) -> Self {
+        Self {
+            initial: usize::from(on),
+            ..Self::new(id, label, FieldKind::Check(on), look)
+        }
+    }
+
+    /// Whether a checkbox is not as it was when the form opened.
+    pub fn toggled(&self) -> bool {
+        matches!(self.kind, FieldKind::Check(on) if usize::from(on) != self.initial)
+    }
+
     /// A choice of `options`, `selected` chosen.
     pub fn choices(
         id: FieldId,
@@ -270,6 +287,11 @@ impl Field {
                 _ => false,
             };
         }
+        if let FieldKind::Check(on) = self.kind {
+            let toggles = a == Action::Char(' ');
+            self.kind = FieldKind::Check(on ^ toggles);
+            return toggles;
+        }
         if !self.is_text() {
             return false;
         }
@@ -298,7 +320,10 @@ impl Field {
                 .filter(|c| !c.is_control())
                 .collect(),
             FieldKind::Count => unified.chars().filter(char::is_ascii_digit).collect(),
-            FieldKind::Choice(_) | FieldKind::Prompt | FieldKind::ReadOnly => return false,
+            FieldKind::Choice(_)
+            | FieldKind::Check(_)
+            | FieldKind::Prompt
+            | FieldKind::ReadOnly => return false,
         };
         let before = self.edit.text().to_owned();
         self.edit.insert_str(&clean);

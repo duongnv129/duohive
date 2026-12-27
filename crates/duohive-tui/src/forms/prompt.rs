@@ -86,9 +86,9 @@ impl Form {
         self.fields.get(self.focus).is_some_and(is_prompt)
     }
 
-    /// `esc` and Cancel: a prompt that changed asks first.
+    /// `esc` and Cancel: a prompt that changed, or whether it is the goal, asks first.
     pub(super) fn leave(&mut self) -> FormOutcome {
-        let changed = |f: &Field| is_prompt(f) && f.editor.text() != f.opened;
+        let changed = |f: &Field| f.toggled() || (is_prompt(f) && f.editor.text() != f.opened);
         if !self.saving && self.fields.iter().any(changed) {
             self.asking = true;
             return FormOutcome::Continue;
