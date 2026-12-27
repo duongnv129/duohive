@@ -138,7 +138,7 @@ It is kept apart from the status colours, so ivory never reads as amber.
 - **Names:** agent names are monospace identifiers (`auth-service`), never title-cased.
 - **Times:** short form (`2m`, `4h`, `3d`); absolute times only in chat (`10:05`).
 - **Last reply:** shown in `fg.muted`, without quotes, at the end of the agent's row in the org tree (§4.1.5) while the last-reply setting is on and the row has room; a problem or notice line comes under the row.
-- **After a restart (v1.1):** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
+- **After a restart:** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
   One whose session is gone, or could not be listed or used, is `stopped` with `couldn't resume · <reason>` there until you act on it (`enter`).
   One whose launch fails is `errored` with the reason, as for any start (§4.12).
 - **Labels:** sentence case everywhere ("Needs you", "Give work").
@@ -163,7 +163,7 @@ The main screen has three panes (§4.1): the org pane (with Needs you pinned at 
 
 Below 80×24, DuoHive shows only "Make the window at least 80×24" and the current Needs you count.
 
-**Chat hidden (v1.1, the default):** the chat column above is 0 rows and the agent pane takes its rows. `c` shows or hides the chat, and the choice is saved (`show_chat`, TD §7).
+**Chat hidden (the default):** the chat column above is 0 rows and the agent pane takes its rows. `c` shows or hides the chat, and the choice is saved (`show_chat`, TD §7).
 While it is hidden, `tab` moves org → Needs you → agent, `ctrl+↑` / `ctrl+↓` do nothing, and the footer ends with `c chat`.
 Each of Duo's `→` action lines shows once in the footer for 4 seconds.
 **By mouse:** a click on the footer's `c chat` shows the chat, and, while it is shown, a click on `c hide` at the right end of its title bar hides it.
@@ -443,7 +443,7 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **After a restart (v1.1),** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused.
+- **After a restart,** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused.
   The org pane is already drawn behind it, each agent `stopped` until its turn comes, then `starting`, then at rest.
 
 #### 4.1.3 Needs you
@@ -516,7 +516,7 @@ It is the only org layout, at every size (§3). auth-service is selected and Des
   `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent (the parent of a team, or of a role directly under Duo, is Duo's row); `→` unfolds a folded one, or moves to the first child of an unfolded one.
   A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks).
   A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
-  From v1.1, which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
+  Which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
 - **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32.
   It takes a third of the pane's height at most (fewer rows when it has fewer items); beyond that a last row reads `… n more`, and the wheel over it moves the list.
   Names take 12 to 20 cells at 50 columns and 16 at 32.
@@ -689,21 +689,22 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Stacked prompts:** the prompts this agent stacks under are shown read-only above its own prompt, one line per level; empty levels show "(none)".
 - **Moving:** `tab` / `shift+tab` and `↑` / `↓` move to the next and previous field, then `Save`, then `Cancel` (read-only fields are skipped).
   On the `Save` / `Cancel` row `←` and `→` move between the two.
-  In a text field `←` / `→` move the cursor and in a choice they change it, so they never leave the field; inside an open popup `↑↓` choose in it.
+  In a text field `←` / `→` move the cursor and in a select they change its value, so they never leave the field; inside an open list `↑↓` move in it.
   The same keys move between the buttons of a confirmation and of a card (§4.6).
 - **Prompts:** the prompt of the org, a team, a role or an agent is a text box inside its form (§4.4.3): `tab`, `↑↓` or a click puts the cursor in it, and typing and pasting work at once.
 - **Small windows:** a form taller than the screen scrolls so that the focused field shows; its `Save` / `Cancel` row always shows.
   While you write a prompt its box keeps at least 10 rows of text, so in a small window the fields above it scroll out of view, and come back when you leave it.
-- **Cancel:** `esc` and `Cancel` close the form at once, unless the prompt has changed.
+- **Cancel:** `esc` and `Cancel` close the form at once, unless the prompt or what it is used as has changed.
   Then the form asks `Discard your changes?  y discard · n keep editing` in place of its buttons; `esc` keeps editing too, and other keys do nothing until it is answered.
 - **Validation:** checked as you type, with an error line under the field. `Save` stays disabled until the form is valid.
 - **Flags:** error under Flags: `--dangerously-skip-permissions is never allowed` (or the `--allow-…` twin); the form can't be saved.
 - **Renaming:** only while the agent is stopped and has no worktrees; otherwise the name field is read-only with the reason under it.
-- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: the eight hue names (§2.3), four to a line on two lines, each drawn in its own hue, with `←` `→` (or a click) choosing one.
+- **Selects:** every setting picked from a list (CLI, Model, Effort, Worktrees, `Use as`, `Colour`, Duo's `Runs on`) is the same control, `[ value ▾ ]`, with the same keys (below).
+- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: a select of the eight hue names (§2.3), each drawn in its own hue, in the field and in its list.
   A new team or top-level role starts on the next colour no sibling uses.
   A role inside a team has no `Colour` row: it takes its team's.
   Changing it takes effect when the form is saved, and the Org pane redraws.
-- **Running agents:** edits are saved now and apply on the agent's next start.
+- **Running agents:** edits are saved now and apply on the agent's next start; a session goal applies at once (below).
 
 ```
 ┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐
@@ -720,6 +721,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  ┊ Org       Ask before you delete anything.                                 │
 │  ┊ Payments  (none)                                                          │
 │  ┊ Backend   API URLs use hyphens. Run make test before done.                │
+│  Use as      [ prompt ▾ ]                                                    │
 │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │
 │  │ Owns the billing service; invoices and retries.                        │  │
 │  │                                                                        │  │
@@ -731,20 +733,89 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Model and effort dropdown (phase 4).** The closed field is `[ inherit: sonnet ▾ ]`; `enter` or a click opens a popup under it.
+**Session goal.** The agent form has a select over its prompt, `Use as`: `prompt`, the default, or `session goal`; no other form has it.
+
+```
+│  Prompt  (stacks under: Org › Payments › Backend)                            │
+│  ┊ Org       Ask before you delete anything.                                 │
+│  ┊ Payments  One repo; make test must pass before every commit.              │
+│  ┊ Backend   You are the backend engineer. Write the test first.             │
+│  Use as      [ session goal ▾ ]                                              │
+│              say when it is done, and a limit: "or stop after 20 turns"      │
+│  ┌─ Session goal ─────────────────────────────────────────────────────────┐  │
+│  │ Failed payments retry up to 3 times. Done when the retry tests and     │  │
+│  │ make test pass, or stop after 20 turns.                                │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│                                                                              │
+│  billing-api is working: saving stops its turn and sets this goal            │
+│  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
+```
+
+- **Choosing:** the box's title changes at once between `Own prompt` and `Session goal`; its text stays.
+  The hint under the select shows only for `session goal`.
+- **The stacked prompts above** are the agent's instructions; the goal is not added to them.
+- **What saving does** is said on the line above the buttons when the goal is new, changed or cleared:
+
+| The agent is | Line |
+|---|---|
+| stopped, errored | `<agent> starts on this goal at its next start` |
+| finished, idle | `<agent> is idle: saving starts it on this goal` (`finished` when finished) |
+| starting | `<agent> is starting: this goal is set when it is ready` |
+| working | `<agent> is working: saving stops its turn and sets this goal` |
+| waiting | `<agent> is waiting on you: this goal is set after you answer` |
+| running, and the goal was turned off or emptied | `saving clears <agent>'s goal` |
+
+  When a running agent's other fields changed too, `other changes apply on next start` follows on its own line.
+- **Errors under the box:** `a goal has at most 4000 characters (<n>)`, and `"<word>" is a /goal command, not a goal` for a text that is only `clear`, `stop`, `off`, `reset`, `none`, `cancel`, `pause` or `resume`.
+- **While a goal is active** the agent shows `●` working, also between turns; the CLI shows the goal in its own pane.
+- **Row notes** (the line under the agent's row, §4.1.5): `goal waits for your answer`, `goal ended · <reason>` when the CLI gave up on it, and `couldn't set the goal · <reason>`. A goal that is met leaves no note: the agent is `✓` finished.
+- **On a card** (§4.6) the use is one more field: `+ session goal: on`, or `~ session goal: off → on`.
+
+**Selects.** `enter` or a click opens the list under the field, on the value it has.
+
+```
+  Colour   [ slate ▴ ]
+           ┌────────────────────────────┐
+           │ teal                       │
+           │ violet                     │
+           │▌slate                      │
+           │ orchid                     │
+           │ rose                       │
+           │ moss                       │
+           │ ice                        │
+           │ clay                       │
+           └────────────────────────────┘
+           ↑↓ · enter choose · esc close
+```
+
+| Key | Closed | List open |
+|---|---|---|
+| `←` `→` | the previous or next value, round the list | (Model and Effort) move in the typed text |
+| `enter`, click | opens the list | takes the highlighted or clicked row |
+| `↑` `↓` | the previous or next field | move the highlight |
+| `esc` | cancels the form | closes the list, the value unchanged |
+| `tab` | the next field | the next field, without taking the highlighted row |
+
+- **Hints:** with a select focused the form's hint is `←→ change · enter list · ctrl+s save`; an open list has its own under it.
+- **Length:** a fixed list shows all its rows where the screen has room; the Model and Effort lists show at most 6.
+- **The highlighted row** has `▌` and the selection's background; in the `Colour` list its `▌` is in the row's hue.
+
+**Model and Effort** are selects that also take a typed name.
 
 ```
   Model    [ son___________________ ▴ ]
            ┌────────────────────────────────────┐
-           │▌inherit: sonnet                    │
-           │ sonnet                             │
+           │ inherit: sonnet                    │
+           │▌sonnet                             │
            │ use "son" as typed                 │
            └────────────────────────────────────┘
            type to filter · ↑↓ · enter choose · esc close
 ```
 
-- **List and filter:** typing filters the list by substring; `↑↓` move, `enter` chooses, `esc` closes without a change.
-  The list shows at most 6 rows and scrolls (a `… N more` line).
+- **Typing** opens the list and starts a new name; `backspace` edits the one that is there, and a paste replaces it.
+  The list then shows only the names holding the typed text, with the highlight on that very name, or else on the first match.
+  `tab` and `ctrl+s` keep the text as typed.
+  A longer list scrolls (a `… N more` line).
   The first row is `inherit: <value>`; the last is `use "<typed>" as typed`, which sets a model that isn't listed (Claude Code's other models are typed, TD §5.2).
 - **Which list:** the CLI the form resolves to, including an inherited one (a role under a team on OpenCode lists OpenCode's models).
 - **Not installed:** a CLI that isn't installed reports `✕ couldn't list <cli>'s models`, so its fields stop saying `loading models…`.
@@ -778,7 +849,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
   A click on a row picks it, as `enter` does.
 - **Opens** only when the text changes (a typed key, a paste, backspace), never on focus alone; it closes when the field loses focus.
 
-**Form errors:** a duplicate name; worktrees on a directory that isn't a git repo (that radio is disabled, with the reason); the model list failing (while it loads, the field shows "loading models…").
+**Form errors:** a duplicate name; worktrees on a directory that isn't a git repo (`←` `→` skip `on`, its row in the list says `needs a git repo` and can't be chosen, and the reason is under the field); the model list failing (while it loads, the field shows "loading models…").
 
 ```
 ┌─ New agent · Payments › Backend ─────────────────────────────────────────────┐
@@ -787,7 +858,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 │              ✕ an agent named auth-service already exists                    │
 │  CLI         [ inherit: Claude Code ▾ ]                                      │
 │  Directory   [ ~/notes_____________________ ]  ✓ found                       │
-│  Worktrees   (•) agent's directory   (-) new worktree                        │
+│  Worktrees   [ inherit: off ▾ ]                                              │
 │              new worktree needs a git repo; ~/notes isn't one                │
 │  Model       [ inherit: sonnet ▾ ]                                           │
 │              ✕ couldn't list claude's models · type a name or keep inherit   │
@@ -800,8 +871,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 ┌─ New team ───────────────────────────────────────────────────────────┐
 │                                                                      │
 │  Name         [ Growth______________ ]                               │
-│  Colour       ( ) teal   ( ) violet   (•) slate   ( ) orchid         │
-│               ( ) rose   ( ) moss   ( ) ice   ( ) clay               │
+│  Colour       [ slate ▾ ]                                            │
 │  Defaults for its roles and agents (empty = inherit from the org)    │
 │    CLI        [ inherit: Claude Code ▾ ]                             │
 │    Directory  [ ~/code/growth_______________ ]                       │
@@ -816,7 +886,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The team form (and the form of a role directly under Duo) has the `Colour` row; each name is drawn in its own hue and the chosen one is bracketed.
+The team form (and the form of a role directly under Duo) has the `Colour` row.
 
 ```
 ┌─ New role · in Payments ─────────────────────────────────────────────┐
@@ -947,7 +1017,7 @@ It is part of the form it is in; nothing opens over the form.
 
 (Shortened: the form's other fields are in §4.4.1.)
 
-- **Title:** what the text is: `Own prompt`, `Role prompt`, `Team prompt`, `Org prompt` or `Task`.
+- **Title:** what the text is: `Own prompt` (`Session goal` when it is used as one, §4.4.1), `Role prompt`, `Team prompt`, `Org prompt` or `Task`.
 - **Width:** the text wraps at the box's width, at word boundaries; a word wider than the box breaks at its edge.
   The box follows the form, which narrows with the terminal, and resizing keeps the cursor at the same place in the text.
   Wrapping is display only: the text holds only the line breaks you typed.
@@ -1275,7 +1345,7 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 │    Last reply [x]  Reduce motion [ ]                                     │
 │  Restart                                                                 │
 │    [x] Resume working, waiting or starting agents after a restart        │
-│  Learn (v1.1)                                                            │
+│  Learn                                                                   │
 │    [x] Record usage on this machine   [x] Offer a review every 20 tasks  │
 │    [ Review now ]   [ Erase recorded data… ]                             │
 │  Keys                  [ Edit key bindings → ]                           │
@@ -1286,7 +1356,7 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up where you left off*).
+The *Restart* row turns on resuming agents after a restart (PRD *Pick up where you left off*).
 
 **Key bindings** (a phase 4 screen): a list of actions and their keys.
 
@@ -1306,7 +1376,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 ```
 
 - **Scrolling:** the list scrolls with `↑↓` and `PgUp/PgDn`, with `↓ more` at the foot when it doesn't fit.
-- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), Show chat (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card), and New line.
+- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume, Show chat, New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card), and New line.
   Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
 - **New line** is `shift+enter` by default and works in every multi-line text: prompts, the Give work task, the chat, and an agent's own input box while you type to it (§4.1.2).
   It must be a key that types nothing: `enter` with a modifier, a function key, or a character with `ctrl` or `alt`; a key the text box uses (§4.4.3) is reserved.
@@ -1353,7 +1423,7 @@ the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The mock is the 100-column rendering with the v1.1 Resume row left out: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
+The mock is the 100-column rendering with the Resume row left out: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
 
 Below 100 columns it becomes one scrolling column:
 
@@ -1381,13 +1451,13 @@ Below 100 columns it becomes one scrolling column:
 | | `q` | Quit; agents keep running. Not while typing in the chat, a form or the agent pane, and not in the half second a click or `enter` waits for an agent's terminal (§4.1.2) |
 | | `ctrl+c` | Quit, when not typing and not waiting for an agent's terminal (§4.1.2) |
 | | `ctrl+↑` / `ctrl+↓` | Resize the chat pane |
-| | `c` | v1.1: show or hide the chat pane (§3); also a click on the footer's `c chat` or the chat title's `c hide`. Not while typing in the chat, a form or the agent pane. A saved binding of `c` to another action wins, as for `r` (§4.13): the chat then has no key and the Keys screen shows `toggle_chat: c is taken by <action>`; the clicks still work |
+| | `c` | Show or hide the chat pane (§3); also a click on the footer's `c chat` or the chat title's `c hide`. Not while typing in the chat, a form or the agent pane. A saved binding of `c` to another action wins, as for `r` (§4.13): the chat then has no key and the Keys screen shows `toggle_chat: c is taken by <action>`; the clicks still work |
 | Org pane | `↑` `↓` | Move |
 | | `←` `→` | Fold / unfold: `←` folds an unfolded team or role, or moves to the parent from a folded one or an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one |
 | | `enter` | Running agent or Duo: start typing in the agent pane. Stopped or errored agent: start a new session or resume an old one (§4.13). Team or role: fold / unfold |
 | | `space` | Give work (agent or role) |
 | | `s` | Stop: a running agent (asks first) or an errored one (at once). On a stopped agent it does nothing and the footer says `already stopped · enter start · space give work`; on a team or role, the usual note |
-| | `r` | v1.1: the same as `enter` on a stopped or errored agent (§4.13); a running agent says to stop it first. Also in the agent pane's Selected mode |
+| | `r` | The same as `enter` on a stopped or errored agent (§4.13); a running agent says to stop it first. Also in the agent pane's Selected mode |
 | | `n` | New here… |
 | | `e` | Edit; on Duo, Edit org |
 | | `m` | Move to… |
@@ -1399,13 +1469,13 @@ Below 100 columns it becomes one scrolling column:
 | Agent pane | `enter` / `ctrl+q` | Start / stop typing (`enter` on a stopped or errored agent starts or resumes it, §4.13); `ctrl+q` also moves focus to the org pane with the agent still selected (zoomed, focus stays) so `↑` `↓` pick another agent (a click inside the pane on a running agent also starts typing; a click on an agent's row only selects it) |
 | | `z` | Zoom / restore |
 | | `space` | Give work |
-| | `r` | v1.1: as `enter` on a stopped or errored agent (§4.13), as in the org pane; not while typing |
+| | `r` | As `enter` on a stopped or errored agent (§4.13), as in the org pane; not while typing |
 | | `PgUp` / `PgDn` | Scroll the agent's scrollback (sent to the agent when its CLI takes the mouse, §4.1.2) |
 | Chat | `enter` / `shift+enter` | Send / new line |
 | | `@` / `/` | Agent / command suggestions |
 | | `PgUp` / `PgDn` | Scroll the chat history |
 | Card dialog | `y` / `e` / `n`, `←→↑↓`, `enter`, `esc` | Approve / edit / reject; move between buttons; press the focused one; close (§4.6) |
-| Dialogs and forms | `↑` `↓`, `tab` / `shift+tab`, `enter`, `esc`, `ctrl+s` | Move between fields and buttons (`↑↓` and `tab` everywhere; `←→` on a button row), act on the focused button, cancel, save. `↑↓` are the popup's inside an open Model, Effort or Directory popup (and `enter` picks the highlighted folder there, `tab` goes into it). In a prompt they are the text's (§4.4.3); `←→` stay a text field's cursor and a choice's options |
+| Dialogs and forms | `↑` `↓`, `tab` / `shift+tab`, `enter`, `esc`, `ctrl+s` | Move between fields and buttons (`↑↓` and `tab` everywhere; `←→` on a button row), act on the focused button, cancel, save. `enter` opens a select's list (§4.4.1). `↑↓` are the list's inside an open one or a Directory popup (and `enter` picks the highlighted folder there, `tab` goes into it). In a prompt they are the text's (§4.4.3); `←→` stay a text field's cursor and a select's value |
 | Prompt or task | `enter` / `shift+enter`, arrows, `Home` / `End`, `alt+←` / `alt+→`, `PgUp` / `PgDn` | New line, and move in the text (§4.4.3) |
 | Give work | `ctrl+s` | Give the work; the rest is as in a form |
 | | `↑` `↓` | In "Goes to", pick the agent |
@@ -1492,9 +1562,9 @@ Settings opens, with the note `settings.toml has an error · changes last until 
 └────────────────────────────────────────────────┘
 ```
 
-### 4.13 Resume an old session (v1.1)
+### 4.13 Resume an old session
 
-v1.1 (PRD *Resume an old session*; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md)).
+The screen for the PRD's *Resume an old session*.
 `enter` on a stopped or errored agent (in the org pane, in Needs you or in the agent pane) is the one way to bring it up: it reads the agent's sessions and opens this picker, with `＋ New session` pinned first and highlighted.
 An agent with no sessions skips the picker: `enter` starts a new session at once.
 `r` does the same.
@@ -1564,7 +1634,7 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 - **Empty:** the picker is not shown; `enter` starts a new session at once.
   **Unreadable** (an untested Claude Code session format, or `opencode session list` failing): `Couldn't read <CLI>'s sessions: <reason>` in `status.error`, and the picker opens with `＋ New session` only.
 
-### 4.14 Learn from your own use (v1.1)
+### 4.14 Learn from your own use
 
 **The review card** is answered in the card dialog (§4.6), titled `◆ Review your org? · 1 of N`.
 It lists the headline figures, one row for each of the three roles with the most counted tasks, and the buttons `[ y Approve ]  [ e Edit ]  [ n Reject ]`.

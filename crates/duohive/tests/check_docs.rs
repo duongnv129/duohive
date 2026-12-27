@@ -1,6 +1,6 @@
 //! `scripts/check-docs.sh` against throwaway repositories: a good one passes, and each kind of
-//! drift (a broken link, a missing changelog entry, a release target the README does not list)
-//! fails with a message that names it.
+//! drift (a broken link, a missing changelog entry, a release target the README does not list, a
+//! plan the status board leaves out or disagrees with) fails with a message that names it.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -126,6 +126,73 @@ fn check_docs_wants_every_release_target_in_the_readme() {
         "{}",
         stderr(&out)
     );
+}
+
+/// Adds one plan with this `State` line, and a status board holding this table row.
+fn with_plan(root: &Path, state: &str, row: &str) {
+    write(
+        root,
+        "docs/plans/demo-plan.md",
+        &format!("# Demo\n\n**State:** {state}\n"),
+    );
+    write(
+        root,
+        "docs/plans/status.md",
+        &format!(
+            "# Status board\n\n| Plan | Delivers | State | Release |\n|---|---|---|---|\n{row}\n"
+        ),
+    );
+}
+
+#[test]
+fn check_docs_accepts_a_board_that_agrees_with_the_plan() {
+    for (state, row) in [
+        (
+            "Shipped in 0.1.0-alpha.3 (#59) · hand check open",
+            "| [demo](demo-plan.md) | A demo | Shipped | 0.1.0-alpha.3 (#59) |",
+        ),
+        (
+            "In progress · two tasks left",
+            "| [demo](demo-plan.md) | A demo | In progress | – |",
+        ),
+    ] {
+        let repo = good_repo();
+        with_plan(repo.path(), state, row);
+        let out = check(repo.path());
+        assert_eq!(out.status.code(), Some(0), "{state}: {}", stderr(&out));
+    }
+}
+
+#[test]
+fn check_docs_names_a_plan_the_board_disagrees_with() {
+    for (state, row, message) in [
+        (
+            "Built",
+            "| Another plan | – | Built | – |",
+            "demo-plan.md: no row in docs/plans/status.md",
+        ),
+        (
+            "Built · hand check open",
+            "| [demo](demo-plan.md) | A demo | Planned | – |",
+            "demo-plan.md: is 'Built', but docs/plans/status.md says otherwise",
+        ),
+        (
+            "Shipped in 0.1.0-alpha.1 (#5)",
+            "| [demo](demo-plan.md) | A demo | Shipped | 0.1.0-alpha.10 (#5) |",
+            "demo-plan.md: is 'Shipped' in 0.1.0-alpha.1, but docs/plans/status.md says otherwise",
+        ),
+        (
+            "Nearly there",
+            "| [demo](demo-plan.md) | A demo | Built | – |",
+            "demo-plan.md: its State line starts with none of",
+        ),
+    ] {
+        let repo = good_repo();
+        with_plan(repo.path(), state, row);
+        let out = check(repo.path());
+        assert_eq!(out.status.code(), Some(1), "{state}");
+        assert!(stderr(&out).contains(message), "{}", stderr(&out));
+    }
 }
 
 #[test]

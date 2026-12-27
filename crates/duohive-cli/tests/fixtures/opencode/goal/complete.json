@@ -1,0 +1,20 @@
+{
+  "id": "evt_goal",
+  "created": 1798291698562,
+  "type": "rpc.opencode.goal.changed",
+  "location": {
+    "directory": "/private/tmp/goal"
+  },
+  "data": {
+    "sessionID": "ses_goal",
+    "goal": {
+      "id": "goal-1",
+      "objective": "Run: echo BETA. Met when BETA is shown.",
+      "status": "complete",
+      "reason": "The assistant ran the shell command `echo BETA` and the tool output returned `BETA`.",
+      "rounds": 0,
+      "maxRounds": 50,
+      "updatedAt": 1798291698561
+    }
+  }
+}

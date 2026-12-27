@@ -251,6 +251,63 @@ fn propose_change_shapes_parse() {
     }
 }
 
+/// Whether the agent `change` adds or edits has a goal.
+fn goal_of_change(change: &Value) -> bool {
+    match parse_call("propose_org_change", &json!({ "change": change })) {
+        Ok(ToolCall::ProposeOrgChange { change, .. }) => match *change {
+            OrgEdit::AddAgent { agent: d, .. } | OrgEdit::EditAgent { draft: d, .. } => d.goal,
+            other => panic!("{other:?}"),
+        },
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn goal_is_read_for_agents() {
+    for (fields, want) in [
+        (json!({"prompt": "Ship it.", "goal": true}), true),
+        (json!({"prompt": "Ship it.", "goal": false}), false),
+        (json!({"prompt": "Ship it.", "goal": null}), false),
+        (json!({"prompt": "Ship it."}), false),
+    ] {
+        let add = json!({"op": "add_agent", "role": {"role": "Generalist"}, "name": "web",
+                         "fields": fields});
+        assert_eq!(goal_of_change(&add), want, "{add}");
+        let edit = json!({"op": "edit_agent", "agent": "web", "name": "web", "fields": fields});
+        assert_eq!(goal_of_change(&edit), want, "{edit}");
+    }
+}
+
+#[test]
+fn goal_on_a_team_or_role_is_invalid() {
+    let fields = json!({"goal": true});
+    for change in [
+        json!({"op": "add_team", "name": "Web", "fields": fields}),
+        json!({"op": "edit_team", "team": "Web", "name": "Web", "fields": fields}),
+        json!({"op": "add_role", "name": "QA", "fields": fields}),
+        json!({"op": "edit_role", "role": {"role": "QA"}, "name": "QA", "fields": fields}),
+    ] {
+        let (c, message) = code(parse_call(
+            "propose_org_change",
+            &json!({ "change": change }),
+        ));
+        assert_eq!(c, ErrorCode::InvalidArguments);
+        assert_eq!(message, "change.fields.goal: only an agent has a goal");
+    }
+}
+
+#[test]
+fn goal_must_be_a_boolean() {
+    let change = json!({"op": "edit_agent", "agent": "web", "name": "web",
+                        "fields": {"goal": "ship it"}});
+    let (c, message) = code(parse_call(
+        "propose_org_change",
+        &json!({ "change": change }),
+    ));
+    assert_eq!(c, ErrorCode::InvalidArguments);
+    assert_eq!(message, "change.fields.goal: must be true or false");
+}
+
 #[test]
 fn parse_call_refuses_bad_arguments() {
     let cases = [

@@ -80,6 +80,15 @@ impl Engine {
         if rt.delivery.as_ref().is_some_and(|d| d.due <= now) {
             out.extend(self.not_taken(agent, NO_SIGN.to_owned()));
         }
+        let goal_due = self.agents.get(agent).and_then(|rt| rt.goal.due());
+        if goal_due.is_some_and(|due| due <= now) {
+            self.goal_not_set(agent, NO_SIGN, out);
+        }
+        let hold_due = self.agents.get(agent).and_then(|rt| rt.goal.hold_due());
+        let look = hold_due.is_some_and(|due| due <= now);
+        if look {
+            self.look_at_goal(agent);
+        }
         out.extend(self.expire_creation(agent, now));
         let Some(rt) = self.agents.get(agent) else {
             return;
@@ -93,10 +102,14 @@ impl Engine {
         let quiet_since = quiet_at(rt, self.settings.quiet_after())
             .filter(|at| *at <= now)
             .map(|_| rt.last_signal_at);
-        // D2: a waiting agent is read whatever its coverage (no hook reports a declined prompt).
+        // D2: a waiting agent is read whatever its coverage (no hook reports a declined prompt),
+        // and so is one between a goal's turns (SG-D2).
         let settle_read = settle
+            && !look
             && rt.status.state.is_running()
-            && (rt.status.state == AgentState::Waiting || !self.complete_coverage(agent));
+            && (rt.status.state == AgentState::Waiting
+                || rt.goal.is_between_turns()
+                || !self.complete_coverage(agent));
         let rt = self.rt_mut(agent);
         if settle {
             rt.settle_due = None;
@@ -237,7 +250,8 @@ impl Engine {
 
     /// When the next timer is due: settle reads, start timeouts, pre-timeout
     /// reads, zero exits waiting for their end hook, quiet thresholds,
-    /// deliveries waiting for a sign they were taken, worktree creations
+    /// deliveries and goals waiting for a sign they were taken, turn ends held back by a
+    /// goal, worktree creations
     /// waiting for git, Duo's waits and reads (P3-D23), and, while there are
     /// worktrees, the 10-minute check.
     /// Each is cleared or acted on by the `Tick` that reaches it.
@@ -254,6 +268,8 @@ impl Engine {
                     rt.exit_pending.as_ref().map(|p| p.due),
                     quiet_at(rt, quiet_after),
                     rt.delivery.as_ref().map(|d| d.due),
+                    rt.goal.due(),
+                    rt.goal.hold_due(),
                     rt.creating.as_ref().map(Creating::due),
                 ]
             })

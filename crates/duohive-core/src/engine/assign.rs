@@ -123,7 +123,7 @@ impl Engine {
         matches!(
             rt.status.state,
             AgentState::Stopped | AgentState::Finished | AgentState::Idle
-        ) && rt.delivery.is_none()
+        ) && !rt.is_pending()
             && rt.creating.is_none()
             && !rt.stopping
     }
@@ -161,7 +161,7 @@ impl Engine {
 }
 
 /// The clone card's change (P3-D15): a new agent named by D11, with the own
-/// fields of the role's first agent, holding the task and the clone's
+/// fields of the role's first agent (not a prompt used as its goal), holding the task and the clone's
 /// resolved worktree default as its Run. `None` when the role is gone or no
 /// name is left.
 pub(super) fn clone_card(org: &Org, role: &RoleKey, task: String) -> Option<CardChange> {
@@ -169,7 +169,11 @@ pub(super) fn clone_card(org: &Org, role: &RoleKey, task: String) -> Option<Card
     let name = next_agent_names(org, role.team.as_ref(), &role.role, 1)
         .into_iter()
         .next()?;
-    let fields = first.map(|a| a.fields.clone()).unwrap_or_default();
+    let mut fields = first.map(|a| a.fields.clone()).unwrap_or_default();
+    // A goal is one agent's, so the clone gets neither it nor its text (TD §5.9).
+    if first.is_some_and(|a| a.goal) {
+        fields.prompt = None;
+    }
     let worktree = fields.worktree.unwrap_or_else(|| {
         inherited_for(org, &NodeKey::Role(role.clone()))
             .worktree
@@ -177,7 +181,11 @@ pub(super) fn clone_card(org: &Org, role: &RoleKey, task: String) -> Option<Card
     });
     Some(CardChange::NewAgent {
         role: role.clone(),
-        agent: AgentDraft { name, fields },
+        agent: AgentDraft {
+            name,
+            fields,
+            goal: false,
+        },
         task,
         run: if worktree {
             RunIn::NewWorktree

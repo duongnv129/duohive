@@ -262,6 +262,7 @@ fn paste_failure_drops_with_reason() {
     let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("pay-qa"),
         reason: "a dialog stayed open".into(),
+        dialog: false,
     }));
     let reason = "a dialog stayed open".to_owned();
     assert!(

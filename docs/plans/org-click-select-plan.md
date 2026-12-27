@@ -1,10 +1,10 @@
 # A click on an org row selects; it no longer starts Typing — Implementation Plan
 
-**State:** Shipped in 0.1.0-alpha.5 (#72) · the hand check (OCS.4) is not recorded as done
+**State:** Shipped in 0.1.0-alpha.6 (#72) · the hand check (OCS.4) is not recorded as done
 
 **History:** Plan, 2026-11-15. Approved by the author 2026-11-15: option A (click only selects), applied to Needs you rows too, with an `enter type` hint in the org footer. Not built.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** Clicking an agent's row in the org pane (or Needs you) selects it and leaves focus on that pane, so `↑` `↓` keep moving the selection; Typing starts with `enter` or a click inside the agent pane, and the org footer says so.
 

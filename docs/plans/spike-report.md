@@ -848,7 +848,7 @@ Task 4.5, step 1. The plan assumed OpenCode 2.0's `opencode models --verbose` gi
 
 ## R1 Claude Code `--resume`
 
-Task R.1 of the v1.1 plan. Claude Code **2.1.316** (the installed build; DuoHive's adapter lists `2.1`). Run on 2026-10-31 in a throwaway tree `/tmp/duohive-r1.q12J8s/` (`proj`: a git repo on branch `feature-x` with one commit; `wt`: a `git worktree` of it on branch `wt-branch`; `we ird_é.dir`: a plain non-git directory). Hooks: a per-launch `--settings` file whose `SessionStart` and `Stop` commands append the payload to a file. `-p` calls used `--model haiku`; one interactive check used a throwaway tmux socket (`tmux -L duohive-r1-spike`). Nothing under `~/.claude` was edited by hand. The spike's sessions are in `~/.claude/projects/-private-tmp-duohive-r1-q12J8s-{proj,wt,we-ird---dir}/` (left in place). The one interactive launch had to answer Claude Code's trust dialog for the throwaway `proj` directory ("Yes, I trust this folder"), which Claude Code records in its own state; `-p` never shows that dialog.
+Task R.1 of the [resume plan](resume-plan.md). Claude Code **2.1.316** (the installed build; DuoHive's adapter lists `2.1`). Run on 2026-10-31 in a throwaway tree `/tmp/duohive-r1.q12J8s/` (`proj`: a git repo on branch `feature-x` with one commit; `wt`: a `git worktree` of it on branch `wt-branch`; `we ird_é.dir`: a plain non-git directory). Hooks: a per-launch `--settings` file whose `SessionStart` and `Stop` commands append the payload to a file. `-p` calls used `--model haiku`; one interactive check used a throwaway tmux socket (`tmux -L duohive-r1-spike`). Nothing under `~/.claude` was edited by hand. The spike's sessions are in `~/.claude/projects/-private-tmp-duohive-r1-q12J8s-{proj,wt,we-ird---dir}/` (left in place). The one interactive launch had to answer Claude Code's trust dialog for the throwaway `proj` directory ("Yes, I trust this folder"), which Claude Code records in its own state; `-p` never shows that dialog.
 
 ### R1.1 `--resume` with the per-launch flags
 
@@ -881,7 +881,7 @@ Not run: `--effort=e` and the `mcp__duohive__*` permission entry were not combin
 
 **Addendum (2026-11-01).** A scan of real session files found `ai-title` records (`{"type":"ai-title","aiTitle":"…","sessionId":…}`, repeated through a session) that the original spike missed. The reader now uses them: the last `custom-title` or `agent-name` record (a title the user set) wins, else the last `ai-title`, else the first prompt. Whether this matches the ordering Claude Code's own `/resume` uses exactly is to be confirmed by hand (R4).
 
-A comparison with the author's Claude Code `/resume` list (17 sessions) on 2026-11-02 changed the fallback: titles now fall back to the last prompt (`last-prompt.lastPrompt`, else the last real user prompt) instead of the first, injected text (`isMeta` records, skill and caveat text, command wrappers, system reminders) is skipped, and a session of slash commands only shows the command name (`/clear`, `/effort`, `/doctor`). Also found: Claude Code hides sessions with `entrypoint: sdk-cli` (48 of the 66 files in this project); DuoHive does not yet filter them (open item for the author, see the v1.1 roadmap).
+A comparison with the author's Claude Code `/resume` list (17 sessions) on 2026-11-02 changed the fallback: titles now fall back to the last prompt (`last-prompt.lastPrompt`, else the last real user prompt) instead of the first, injected text (`isMeta` records, skill and caveat text, command wrappers, system reminders) is skipped, and a session of slash commands only shows the command name (`/clear`, `/effort`, `/doctor`). Also found: Claude Code hides sessions with `entrypoint: sdk-cli` (48 of the 66 files in this project); DuoHive does not yet filter them (open item for the author, see the [resume plan](resume-plan.md#open-items)).
 
 ### R1.3 Decision
 
@@ -892,7 +892,7 @@ A comparison with the author's Claude Code `/resume` list (17 sessions) on 2026-
 
 ## R2 OpenCode session list and `--session`
 
-Task R.2 of the v1.1 plan. OpenCode **v2.2.5** (the installed build; TD §5.2 was written against 2.0.29). Run on 2026-10-31 in a throwaway tree `/tmp/duohive-r2.bun7VK/`: `a` (git repo, branch `feat-a`), `wt` (a `git worktree` of `a`, branch `wt-branch`), `b` (a separate git repo, branch `feat-b`), `c` (a separate git repo with a different root commit, branch `feat-c`), `ng` (not a git repository). One session each was made with `opencode run -m opencode/big-pickle "Reply with just: ONE-<dir>"` (a free model), run in that directory. The resume check used a throwaway tmux socket (`tmux -L duohive-r2-spike`), a per-launch `OPENCODE_CONFIG` file in `/tmp/duohive-r2.bun7VK/run/` naming DuoHive's real plugin (`crates/duohive-cli/src/assets/opencode-plugin/index.js`, copied as `opencode-plugin/index.js`, loaded by `plugins: [{"package": "file://…/opencode-plugin"}]`), and a stub hook executable (`DUOHIVE_HOOK_EXE`) that appends its arguments and stdin to a log. The global OpenCode configuration was not touched. Sessions live in OpenCode's SQLite store `~/.local/share/opencode/opencode.db` (table `session_v2`); the spike's sessions were left there.
+Task R.2 of the [resume plan](resume-plan.md). OpenCode **v2.2.5** (the installed build; TD §5.2 was written against 2.0.29). Run on 2026-10-31 in a throwaway tree `/tmp/duohive-r2.bun7VK/`: `a` (git repo, branch `feat-a`), `wt` (a `git worktree` of `a`, branch `wt-branch`), `b` (a separate git repo, branch `feat-b`), `c` (a separate git repo with a different root commit, branch `feat-c`), `ng` (not a git repository). One session each was made with `opencode run -m opencode/big-pickle "Reply with just: ONE-<dir>"` (a free model), run in that directory. The resume check used a throwaway tmux socket (`tmux -L duohive-r2-spike`), a per-launch `OPENCODE_CONFIG` file in `/tmp/duohive-r2.bun7VK/run/` naming DuoHive's real plugin (`crates/duohive-cli/src/assets/opencode-plugin/index.js`, copied as `opencode-plugin/index.js`, loaded by `plugins: [{"package": "file://…/opencode-plugin"}]`), and a stub hook executable (`DUOHIVE_HOOK_EXE`) that appends its arguments and stdin to a log. The global OpenCode configuration was not touched. Sessions live in OpenCode's SQLite store `~/.local/share/opencode/opencode.db` (table `session_v2`); the spike's sessions were left there.
 
 ### R2.1 `opencode session list`
 
@@ -958,7 +958,7 @@ with `opencode.json` = `{"plugins":[{"package":"file://$R/opencode-plugin","opti
 
 ## R3 OpenCode plugin session id
 
-Task R.3 of the v1.1 plan. OpenCode **v2.2.5**. Run on 2026-10-31 in a throwaway tree `/tmp/duohive-r3.YtZrdE/` (`proj`, a git repo; a scratch copy of DuoHive's real plugin `crates/duohive-cli/src/assets/opencode-plugin/index.js` that additionally appends to a log file the keys of `ctx` in `setup(ctx)`, every bus event `{type, data}` and every hook delivery; a stub `DUOHIVE_HOOK_EXE`; a per-launch `OPENCODE_CONFIG` naming the plugin and the free model `opencode/big-pickle`). Three runs: `opencode run --standalone -m opencode/big-pickle "Reply with just: R3A"` (fresh), the same with `--session <that id> "…R3B"` (resume), and the interactive TUI on a throwaway tmux socket (`tmux -L duohive-r3-spike`), fresh and with `--standalone --session <id>`, each idle and then after one prompt. The global configuration was not touched; the 2 sessions made are in OpenCode's own store (`~/.local/share/opencode/opencode.db`) and were left there.
+Task R.3 of the [resume plan](resume-plan.md). OpenCode **v2.2.5**. Run on 2026-10-31 in a throwaway tree `/tmp/duohive-r3.YtZrdE/` (`proj`, a git repo; a scratch copy of DuoHive's real plugin `crates/duohive-cli/src/assets/opencode-plugin/index.js` that additionally appends to a log file the keys of `ctx` in `setup(ctx)`, every bus event `{type, data}` and every hook delivery; a stub `DUOHIVE_HOOK_EXE`; a per-launch `OPENCODE_CONFIG` naming the plugin and the free model `opencode/big-pickle`). Three runs: `opencode run --standalone -m opencode/big-pickle "Reply with just: R3A"` (fresh), the same with `--session <that id> "…R3B"` (resume), and the interactive TUI on a throwaway tmux socket (`tmux -L duohive-r3-spike`), fresh and with `--standalone --session <id>`, each idle and then after one prompt. The global configuration was not touched; the 2 sessions made are in OpenCode's own store (`~/.local/share/opencode/opencode.db`) and were left there.
 
 ### R3.1 What carries the session id
 
@@ -1001,7 +1001,7 @@ Trimmed hook payloads:
 
 ## R4 Hand check (author)
 
-Task R.14 of the v1.1 plan, step 1. **This section is for the author.** An agent cannot do it: it needs iTerm2 and the real CLIs. Nothing below is checked yet. Run it once for Claude Code (2.1.316 was used for the readers) and once for OpenCode (2.2.5), on the branch `feat/resume-session`, at 80x24 and again at 160x48, and tick each box (or note what failed).
+Task R.14 of the [resume plan](resume-plan.md), step 1. **This section is for the author.** An agent cannot do it: it needs iTerm2 and the real CLIs. Nothing below is checked yet. Run it once for Claude Code (2.1.316 was used for the readers) and once for OpenCode (2.2.5), on the branch `feat/resume-session`, at 80x24 and again at 160x48, and tick each box (or note what failed).
 
 For each of Claude Code and OpenCode:
 
@@ -1017,3 +1017,52 @@ For each of Claude Code and OpenCode:
 - [ ] 80x24: the picker, the confirmation and the footer fit and read well.
 - [ ] 160x48: the same.
 - [ ] Claude Code only: compare the picker's titles for one directory against Claude Code's own `/resume` list for the same directory (5 to 10 sessions) and report any title that differs.
+
+## G1 Session goals
+
+Run on 2026-12-26 with Claude Code **2.1.355** (Haiku 5.5, `--setting-sources project`, manual permission mode, a hook recorder in `--settings`) and OpenCode **2.2.5** (`--standalone`, `OPENCODE_CONFIG`), each in a new folder under `/tmp`, in tmux 3.8 on a throwaway socket.
+Text was pasted as DuoHive does (`load-buffer`, `paste-buffer -d -p`, then `Enter`). Each check ran once.
+
+| Check | Claude Code | OpenCode |
+|---|---|---|
+| Multi-line `/goal` as the first prompt | Works (`-- "/goal …"`); starts a turn at once | Works (`--prompt=/goal …`); starts a turn at once |
+| Goes on by itself when not met | Yes; `Stop` fired after each turn, the next `PreToolUse` 3 s later, no `UserPromptSubmit` | Yes; the turns are one execution, with one `session.execution.succeeded` at the end |
+| Interrupt a turn | One `Escape`; the input box is empty after it and the goal still active | Two `Escape`s, 300 ms apart (`esc again to interrupt` after the first); the goal shows `goal paused` |
+| New `/goal` after the interrupt | Replaces the old one | Replaces the old one |
+| New `/goal` typed while working, no interrupt | The goal changes at once, but the running command finishes first | Not tried |
+| `/goal clear` | Works at rest and while working; the turn itself goes on | Works at rest |
+| Sign that it is met | Screen line `✔ Goal achieved (…)`, and no `/goal active` in the footer; transcript record `goal_status` with `met: true` and a `reason`. Both come about 1.5 s after the `Stop` hook (the check ran 1.3 to 1.5 s), and no hook follows | Event `rpc.opencode.goal.changed` with `status: "complete"` and `reason`; `active`, `rounds` and `maxRounds: 50` before that |
+
+[Claude Code's documentation](https://code.claude.com/docs/en/goal) adds: at most 4,000 characters, unavailable with `disableAllHooks`, and an active goal comes back on `--resume`.
+
+Goals after a resume, goals given up on and vim mode are in [G2](#g2-session-goal-edge-cases).
+
+## G2 Session goal edge cases
+
+Run on 2026-12-26 with the versions and setup of G1. Each check ran once; the screens and events are fixtures in `crates/duohive-cli/tests/fixtures/{claude,opencode}/goal/`.
+
+| Check | Claude Code | OpenCode |
+|---|---|---|
+| Window killed mid-goal, then resumed | The goal is active (`◎ /goal active` in the footer), at rest; no turn starts by itself. The next message goes on with it | `◎ goal paused`, at rest; no turn starts by itself |
+| A goal given up on | After one turn: `✘ Goal couldn't be achieved (…)`, the reason indented below it, and no goal in the footer | Event with `status: "paused"` and the check's `reason`. A pause by `Escape` has the reason `Stopped by the user` |
+| `/goal clear` while working | Works (G1) | Works: event with `goal: null` at once; the turn goes on |
+| `"editorMode": "vim"` | One `Escape` only leaves insert mode. The new goal still replaces the old one, but its message is queued until the running command ends | Not applicable |
+| Goal in the footer | At 80 and 160 columns; at 80 on the line below the mode line. Also while `running Stop hooks…` | Not needed: the event says it |
+
+A second `Escape` for vim mode is not worth it: on an agent that has just come to rest, two open Claude Code's rewind menu.
+
+## G3 Early interrupts and long goals
+
+Run on 2026-12-27 with the versions of G1, asking whether a goal interrupted before any output returns to the input box as an ordinary prompt does (S1.9).
+
+| Check | Claude Code | OpenCode |
+|---|---|---|
+| Interrupt soon after `/goal` | 0.1, 0.4 and 0.8 s after `Enter`: the box is empty each time, and the goal stays | 0.1 and 0.8 s after: the box is empty, `goal paused` |
+| New `/goal` 0.5 s after an interrupt at 0.3 s | Replaces the old one; the box needs no clearing | Not tried |
+| `/goal …` pasted whole | Set up to 3 lines; from 6 lines, or 1,456 characters on one line, the box shows `[Pasted text #1 …]` and it runs as an ordinary prompt: no goal, though the hook's `prompt` starts with `/goal ` | Set, also at 3,900 characters |
+| `/goal ` as keys, then only the text pasted | Set and met, up to 3,774 characters and 59 lines; the hook's `prompt` holds the whole text | Set and met, same sizes |
+| `/goal` of 41 lines as the launch prompt | Set and met | Not tried |
+| `/goal clear` typed the same way | Clears it; no `UserPromptSubmit` | Clears it |
+| One `C-c` on the empty box | `ctrl+c again to exit` | Quits OpenCode |
+
+So the box is not cleared before the new goal: a blind `C-c` could quit the CLI.

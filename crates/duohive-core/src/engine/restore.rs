@@ -177,19 +177,24 @@ impl Engine {
         let rt = self.rt_mut(agent);
         rt.interrupted_from = None;
         rt.restore_note = Some(format!("couldn't resume \u{b7} {reason}"));
+        self.goal_lost(agent, out);
         // It no longer holds the worktree its session ran in.
         self.update_run(agent, out, |rt| rt.worktree = None);
         self.delete_row(agent, out);
         self.refresh_notice(agent, out);
     }
 
-    /// Shows the version notice and the restore note together under the row (RR-D3).
+    /// Shows the version notice, the restore note and the goal's note together under the row (RR-D3).
     pub(super) fn refresh_notice(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
         let rt = self.rt_mut(agent);
-        let parts: Vec<&str> = [rt.version_notice.as_deref(), rt.restore_note.as_deref()]
-            .into_iter()
-            .flatten()
-            .collect();
+        let parts: Vec<&str> = [
+            rt.version_notice.as_deref(),
+            rt.restore_note.as_deref(),
+            rt.goal.note(rt.status.state),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         let shown = (!parts.is_empty()).then(|| parts.join(" \u{b7} "));
         if rt.notice != shown {
             rt.notice.clone_from(&shown);

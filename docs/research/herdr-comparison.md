@@ -1,7 +1,7 @@
 # DuoHive vs herdr: comparison and roadmap input
 
 **Status:** Research note, 2026-11-09 · Not a specification. Nothing here changes the PRD, the UI/UX spec or the technical design until the author accepts an item and it is edited into them (see `AGENTS.md`).
-**Sources:** [herdr.dev/tui](https://herdr.dev/tui/), [Concepts](https://herdr.dev/tui/docs/concepts/), [docs index](https://herdr.dev/tui/docs/), the [repo](https://github.com/herdrdev/herdr), its [top open discussions](https://github.com/herdrdev/herdr/discussions?discussions_q=is%3Aopen+sort%3Atop) (pages 1–2, 35 entries) and the first page of its [issues](https://github.com/herdrdev/herdr/issues) (25 of 431 open). Compared against our [PRD](../product/prd.md), [v1 roadmap](../plans/v1-roadmap.md) and [v1.1 roadmap](../plans/v1.1-roadmap.md).
+**Sources:** [herdr.dev/tui](https://herdr.dev/tui/), [Concepts](https://herdr.dev/tui/docs/concepts/), [docs index](https://herdr.dev/tui/docs/), the [repo](https://github.com/herdrdev/herdr), its [top open discussions](https://github.com/herdrdev/herdr/discussions?discussions_q=is%3Aopen+sort%3Atop) (pages 1–2, 35 entries) and the first page of its [issues](https://github.com/herdrdev/herdr/issues) (25 of 431 open). Compared against our [PRD](../product/prd.md) and [roadmap](../plans/v1-roadmap.md).
 
 **Confidence.** The pages were read through a summarising fetch, not by hand. Herdr's own figures (about 49.7k stars, 2.1 million installs, 2,065 plugins, 22 agent CLIs) are self-reported and unverified; treat them as "very large". The issues page does not show reaction counts, so the issue list below is by page order and labels, not by demand. Discussion upvotes are shown and are the better demand signal.
 
@@ -49,7 +49,7 @@ An **org chart of standing agents** on top of tmux: teams → roles → agents w
 | Terminal ownership | tmux (mature, but we inherit its limits) | Own VT parser and server | Theirs is more controllable, far more work, and the source of most of their bugs |
 | Extensibility | None in v1 | Plugins and a marketplace | **Their edge**; a big part of their reach |
 | Mouse and keys | Every action by key and mouse; rebindable Keys screen | Mouse-native; prefix configurable only by request | Roughly even |
-| Session resume | v1.1: pick an old session, including ones started outside DuoHive | Native resume of supported agents after restart | Similar; ours is user-picked, theirs automatic |
+| Session resume | Pick an old session, including ones started outside DuoHive | Native resume of supported agents after restart | Similar; ours is user-picked, theirs automatic |
 | Terminal features | Whatever tmux gives | Copy mode, selection, Kitty/Sixel requests, scrollback | Their edge, and a heavy bug surface |
 | Distribution | alpha pre-releases, crates.io and Homebrew pending | 2.1M installs claimed, Homebrew, mise, curl | Their edge |
 
@@ -137,11 +137,11 @@ These are proposals for the author to accept or reject. None is decided.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| 1 | **Third CLI**: how do we open the CLI set? | (a) Codex only, as already planned; (b) a documented adapter interface so the community adds CLIs; (c) generic "any CLI, screen-read status only" adapter | (c) as a **fallback adapter in v1.1**, status always `~`. It answers the most-voted demand without breaking "two CLIs done well", and our honest-status rule already covers it |
+| 1 | **Third CLI**: how do we open the CLI set? | (a) Codex only, as already planned; (b) a documented adapter interface so the community adds CLIs; (c) generic "any CLI, screen-read status only" adapter | (c) as a **fallback adapter after v1**, status always `~`. It answers the most-voted demand without breaking "two CLIs done well", and our honest-status rule already covers it |
 | 2 | **Zero-config first run** | Keep templates only, or add "Blank + detect running agents" | Add a Blank-first path that lists agent CLIs found on `PATH`; templates stay |
 | 3 | **Remote machines** | None, SSH-in-tmux by hand, or first-class | **Not v1.** Document `ssh` + tmux as the supported route; revisit after the 30-day test |
 
-### C. After V1 (v1.1 candidates)
+### C. After V1 (candidates)
 
 1. Fallback "generic CLI" adapter and the next named CLIs (Mistral Vibe, Kiro).
 2. Jujutsu workspace option beside git worktrees.
@@ -178,7 +178,7 @@ Walked through one by one with the author. These are agreed in principle; the PR
 ## 8. Open items for the author
 
 1. Confirm the key for mark unread (`u` is proposed; check it is free).
-2. Later list, for the v1.1 roadmap if wanted: per-agent mute, header status when zoomed.
+2. Later list, for the roadmap's *After v1* if wanted: per-agent mute, header status when zoomed.
 3. Re-run the issue sweep with reaction counts (`gh issue list --repo herdrdev/herdr --state open --json number,title,reactionGroups,comments`) before treating the issue-side findings as demand data.
 
 *Not verified:* herdr's usage figures; which of their open bugs are fixed on `master` since the pages were read.

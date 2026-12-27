@@ -198,6 +198,9 @@ pub struct AgentDraft {
     pub name: AgentName,
     /// Its own fields.
     pub fields: Fields,
+    /// Its own prompt is its session goal (TD §5.9).
+    #[serde(default)]
+    pub goal: bool,
 }
 
 /// A change to the org.

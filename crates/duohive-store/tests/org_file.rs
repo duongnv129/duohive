@@ -65,6 +65,7 @@ fn full_org() -> Org {
             agents: vec![AgentDef {
                 name: n("auth-service"),
                 fields: fields.clone(),
+                goal: false,
             }],
             color: None,
         }],
@@ -79,6 +80,7 @@ fn full_org() -> Org {
                 worktree: Some(false),
                 ..Fields::default()
             },
+            goal: false,
         }],
         color: None,
     }];
@@ -370,4 +372,30 @@ fn a_mixed_file_derives_missing_colours_by_position() {
         role: NodeName::parse("Generalist").unwrap(),
     });
     assert_eq!(org.colour_of(&key), Some(TeamColour::Slate));
+}
+
+#[test]
+fn goal_round_trips_on_agents_only() {
+    let (_tmp, p) = temp_paths();
+    let mut org = fixed(example_org());
+    org.teams[0].roles[0].agents[1].goal = true;
+    org.teams[0].roles[0].agents[1].fields.prompt = Some("Ship it.".into());
+    org.roles[0].agents[0].goal = true;
+    save_org(&p, &org).unwrap();
+    let text = std::fs::read_to_string(p.org_toml()).unwrap();
+    assert_eq!(text.matches("goal = true").count(), 2, "{text}");
+    assert!(!text.contains("goal = false"));
+    assert_eq!(load_org(&p.org_toml()).unwrap(), Some(org));
+    for (a, b, c) in [
+        ("goal = true", "", ""),
+        ("[[team.role]]\nname = \"QA\"\ngoal = true", "", ""),
+        ("", "", "goal = true"),
+    ] {
+        let text = two_teams(a, b, c);
+        std::fs::write(p.org_toml(), &text).unwrap();
+        let err = load_org(&p.org_toml()).unwrap_err();
+        let at = text.lines().position(|l| l == "goal = true").unwrap() + 1;
+        assert_eq!(err.line, Some(at), "{err:?}");
+        assert!(err.message.contains("goal"), "{}", err.message);
+    }
 }

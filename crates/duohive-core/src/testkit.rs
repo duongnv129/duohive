@@ -1,13 +1,14 @@
 //! Test-only fixtures and fakes shared across crates.
 
 use crate::adapter::{
-    CliAdapter, CliPresence, DialogCheck, HookCoverage, HookSignal, LaunchError, ModelList,
-    ModelListError, ScreenSignal, ScreenState,
+    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, Interrupt,
+    LaunchError, ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use crate::alert::Alert;
 use crate::card::{Card, CardId};
 use crate::chat::{ChatEntry, ChatKind};
 use crate::cli_kind::CliKind;
+use crate::goal::GoalRow;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId, MessageStatus};
 use crate::inherit::expand_home;
@@ -45,6 +46,7 @@ fn agent(name: &str) -> AgentDef {
     AgentDef {
         name: n(name),
         fields: Fields::default(),
+        goal: false,
     }
 }
 
@@ -198,6 +200,8 @@ pub enum RuntimeCall {
     Kill(AgentName, WindowId),
     /// `paste`: agent, before keys, text, submit keys.
     Paste(AgentName, Vec<Key>, String, Vec<Key>),
+    /// `interrupt_and_paste`: agent, interrupt, text, submit keys.
+    InterruptPaste(AgentName, Interrupt, String, Vec<Key>),
     /// `capture`.
     Capture(AgentName),
     /// `inventory`.
@@ -240,6 +244,22 @@ impl Runtime for FakeRuntime {
         self.dialog_checks.lock().unwrap().push(dialog);
         self.record(RuntimeCall::Paste(agent.clone(), before, text, submit));
     }
+    fn interrupt_and_paste(
+        &mut self,
+        agent: &AgentName,
+        interrupt: Interrupt,
+        dialog: Option<DialogCheck>,
+        text: String,
+        submit: Vec<Key>,
+    ) {
+        self.dialog_checks.lock().unwrap().push(dialog);
+        self.record(RuntimeCall::InterruptPaste(
+            agent.clone(),
+            interrupt,
+            text,
+            submit,
+        ));
+    }
     fn capture(&mut self, agent: &AgentName) {
         self.record(RuntimeCall::Capture(agent.clone()));
     }
@@ -273,6 +293,8 @@ pub struct FakeStoreState {
     pub deleted_sessions: Vec<AgentName>,
     /// Worktree rows by agent and task.
     pub worktrees: BTreeMap<(AgentName, TaskId), WorktreeRow>,
+    /// Goals by agent.
+    pub goals: BTreeMap<AgentName, GoalRow>,
     /// Queued hooks, oldest first.
     pub pending: Vec<HookMessage>,
     /// Tool calls queued while closed, oldest first.
@@ -314,6 +336,7 @@ impl Default for FakeStoreState {
             sessions: BTreeMap::new(),
             deleted_sessions: Vec::new(),
             worktrees: BTreeMap::new(),
+            goals: BTreeMap::new(),
             pending: Vec::new(),
             queued_tool_calls: Vec::new(),
             messages: BTreeMap::new(),
@@ -420,6 +443,19 @@ impl Store for FakeStore {
         let mut st = self.state.lock().unwrap();
         st.sessions.remove(agent);
         st.deleted_sessions.push(agent.clone());
+        Ok(())
+    }
+    fn load_goals(&mut self) -> Result<Vec<GoalRow>, StoreError> {
+        Ok(self.state.lock().unwrap().goals.values().cloned().collect())
+    }
+    fn save_goal(&mut self, row: &GoalRow) -> Result<(), StoreError> {
+        let mut st = self.state.lock().unwrap();
+        Self::check_save(&mut st)?;
+        st.goals.insert(row.agent.clone(), row.clone());
+        Ok(())
+    }
+    fn delete_goal(&mut self, agent: &AgentName) -> Result<(), StoreError> {
+        self.state.lock().unwrap().goals.remove(agent);
         Ok(())
     }
     fn load_worktrees(&mut self) -> Result<Vec<WorktreeRow>, StoreError> {
@@ -653,6 +689,8 @@ pub struct StubAdapter {
     pub before_paste: Vec<Key>,
     /// What `dialog_check()` returns.
     pub dialog: Option<DialogCheck>,
+    /// What `question_check()` returns.
+    pub question: Option<DialogCheck>,
     /// What `list_models()` returns.
     pub models: Result<ModelList, ModelListError>,
     /// How many times `list_models` ran; shared by clones.
@@ -681,6 +719,7 @@ impl StubAdapter {
             launch_error: None,
             before_paste: Vec::new(),
             dialog: None,
+            question: None,
             models: Err(ModelListError::Unsupported),
             list_calls: Arc::new(Mutex::new(0)),
         }
@@ -702,6 +741,21 @@ impl StubAdapter {
     pub fn with_launch_error(mut self, reason: &str) -> Self {
         self.launch_error = Some(reason.to_owned());
         self
+    }
+}
+
+/// `active`, `paused`, `met`, `cleared`, or `ended <reason>`.
+fn stub_goal(text: &str) -> Option<GoalSignal> {
+    match text.trim() {
+        "active" => Some(GoalSignal::Active),
+        "paused" => Some(GoalSignal::Paused),
+        "met" => Some(GoalSignal::Met),
+        "cleared" => Some(GoalSignal::Cleared),
+        other => other
+            .strip_prefix("ended ")
+            .map(|reason| GoalSignal::Ended {
+                reason: reason.to_owned(),
+            }),
     }
 }
 
@@ -747,6 +801,10 @@ impl CliAdapter for StubAdapter {
             files: Vec::new(),
         })
     }
+    /// Any event whose payload has a string `goal`, as [`stub_goal`] reads it.
+    fn goal_signal(&self, _event: &str, payload: &serde_json::Value) -> Option<GoalSignal> {
+        payload["goal"].as_str().and_then(stub_goal)
+    }
     /// Any event whose payload has a string `session_id`.
     fn cli_session_id(&self, _event: &str, payload: &serde_json::Value) -> Option<String> {
         payload["session_id"].as_str().map(str::to_owned)
@@ -773,8 +831,17 @@ impl CliAdapter for StubAdapter {
     }
     /// The last non-blank line names the state (`BUSY`, `ASK`, `REST`, or `TRUST`
     /// for a trust dialog); at rest, the non-blank line above it is the last reply.
+    /// A `GOAL <word>` line anywhere is the goal, as [`stub_goal`] reads it.
     fn read_screen(&self, screen: &str) -> ScreenSignal {
-        let mut lines = screen.lines().rev().filter(|l| !l.trim().is_empty());
+        let goal = screen
+            .lines()
+            .rev()
+            .find_map(|l| l.trim().strip_prefix("GOAL "))
+            .and_then(stub_goal);
+        let mut lines = screen
+            .lines()
+            .rev()
+            .filter(|l| !l.trim().is_empty() && !l.trim().starts_with("GOAL "));
         let last = lines.next().map(str::trim_end);
         let waiting_on = (last == Some("TRUST")).then_some(WaitingOn::TrustFolder);
         let state = match last {
@@ -791,6 +858,7 @@ impl CliAdapter for StubAdapter {
             state,
             last_reply,
             waiting_on,
+            goal,
         }
     }
     fn quit_keys(&self) -> Vec<Key> {
@@ -804,6 +872,9 @@ impl CliAdapter for StubAdapter {
     }
     fn dialog_check(&self) -> Option<DialogCheck> {
         self.dialog
+    }
+    fn question_check(&self) -> Option<DialogCheck> {
+        self.question
     }
     fn startup_prompts(&self) -> bool {
         self.startup_prompts
@@ -1106,6 +1177,7 @@ pub fn change_examples() -> Vec<(serde_json::Value, crate::command::OrgEdit)> {
                 agent: AgentDraft {
                     name: agent("pay-web"),
                     fields: claude.clone(),
+                    goal: false,
                 },
             },
         ),
@@ -1143,6 +1215,7 @@ pub fn change_examples() -> Vec<(serde_json::Value, crate::command::OrgEdit)> {
                 draft: AgentDraft {
                     name: agent("pay-web"),
                     fields: claude,
+                    goal: false,
                 },
             },
         ),

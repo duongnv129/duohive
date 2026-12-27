@@ -4,7 +4,7 @@
 
 **History:** Done 2026-10-04 · every task built and reviewed (results in [bench-results.md](bench-results.md)); decisions made during execution are folded into the tasks and decision log.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** You can define an org (teams, roles, agents), start and stop standing agents on Claude Code and OpenCode in `tmux -L duohive`, see their status live in a minimal org tree, edit the org through forms, and run a basic `duohive bench` at 10 agents.
 

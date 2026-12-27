@@ -116,6 +116,35 @@ fn specs_match_rights() {
     }
 }
 
+/// Only the agent operations offer a session goal.
+#[test]
+fn only_agent_changes_offer_a_goal() {
+    let specs = specs(Rights::Duo);
+    let propose = specs
+        .iter()
+        .find(|s| s.name == "propose_org_change")
+        .unwrap();
+    let ops = propose.input_schema["properties"]["change"]["oneOf"]
+        .as_array()
+        .unwrap();
+    for op in ops {
+        let name = op["properties"]["op"]["const"].as_str().unwrap();
+        let goal = &op["properties"]["fields"]["properties"]["goal"];
+        if name.ends_with("_agent") {
+            assert_eq!(
+                goal,
+                &json!({
+                    "type": "boolean",
+                    "description": "Agents only: use prompt as the session goal.",
+                }),
+                "{name}"
+            );
+        } else {
+            assert!(goal.is_null(), "{name}");
+        }
+    }
+}
+
 fn ok_json(r: &ToolResult) -> Value {
     match render(r) {
         SockAnswer::Ok(v) => v,

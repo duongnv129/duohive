@@ -1,8 +1,8 @@
 //! The Claude Code adapter (spike S1, Claude Code 2.1.288).
 
 use duohive_core::adapter::{
-    CliAdapter, CliPresence, HookCoverage, HookSignal, LaunchError, ModelList, ModelListError,
-    ScreenSignal, ScreenState,
+    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, LaunchError,
+    ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use duohive_core::cli_kind::CliKind;
 use duohive_core::launch::{Key, LaunchCommand, LaunchFile, LaunchSpec};
@@ -14,6 +14,7 @@ use duohive_core::worktree::TaskId;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+use crate::claude_goal;
 use crate::claude_sessions::read_claude_sessions;
 use crate::detect::probe_version;
 use crate::hooks_json::command_hooks;
@@ -193,11 +194,27 @@ impl CliAdapter for ClaudeAdapter {
     /// The reply comes from the hook, so only the state is read (S1.7).
     fn read_screen(&self, screen: &str) -> ScreenSignal {
         let read = screen_state(screen);
+        let state = read.map(|(state, _)| state);
+        let goal = (state == Some(ScreenState::AtRest))
+            .then(|| {
+                let lines = visible_lines(screen);
+                let (open, close) = input_box(&lines)?;
+                claude_goal::screen_goal(&lines[..open], &lines[close + 1..])
+            })
+            .flatten();
         ScreenSignal {
-            state: read.map(|(state, _)| state),
+            state,
             last_reply: None,
             waiting_on: read.and_then(|(_, on)| on),
+            goal,
         }
+    }
+
+    fn goal_signal(&self, event: &str, payload: &Value) -> Option<GoalSignal> {
+        (event == "busy")
+            .then(|| text_field(payload, "prompt"))
+            .flatten()
+            .and_then(claude_goal::prompt_goal)
     }
 
     /// Safe in both editor modes (checked live, TD §5.5). An interrupted turn puts
@@ -219,6 +236,12 @@ impl CliAdapter for ClaudeAdapter {
 
     fn submit_keys(&self) -> Vec<Key> {
         vec![Key::Enter]
+    }
+
+    fn question_check(&self) -> Option<DialogCheck> {
+        Some(|screen| {
+            screen_state(screen).is_some_and(|(state, _)| state == ScreenState::NeedsInput)
+        })
     }
 
     /// The workspace-trust dialog (S1.8).
@@ -351,24 +374,36 @@ const RULE_MIN: usize = 20;
 /// text below the last rule is checked for the trust dialog (which the agent
 /// then waits on, P2-D23) or an approval prompt.
 fn screen_state(screen: &str) -> Option<(ScreenState, Option<WaitingOn>)> {
-    let lines: Vec<&str> = screen.lines().map(str::trim_end).collect();
-    let end = lines.iter().rposition(|l| !l.is_empty())? + 1;
-    let lines = &lines[..end];
-    if lines[end - 1].contains("Pane is dead (") {
+    let lines = visible_lines(screen);
+    if lines.last()?.contains("Pane is dead (") {
         return None;
     }
-    let closing = lines.iter().rposition(|l| is_rule(l));
-    if let Some(c) = closing
-        && let Some(open) = lines[..c].iter().rposition(|l| is_rule(l))
-        && is_input_box(&lines[open + 1..c])
-    {
+    if let Some((open, _)) = input_box(&lines) {
         return Some((above_input_box(&lines[..open]), None));
     }
+    let closing = lines.iter().rposition(|l| is_rule(l));
     let tail = &lines[closing.map_or(0, |c| c + 1)..];
     if is_trust_dialog(tail) {
         return Some((ScreenState::NeedsInput, Some(WaitingOn::TrustFolder)));
     }
     is_approval(tail).then_some((ScreenState::NeedsInput, None))
+}
+
+/// The screen's lines without trailing spaces or trailing blank lines.
+fn visible_lines(screen: &str) -> Vec<&str> {
+    let lines: Vec<&str> = screen.lines().map(str::trim_end).collect();
+    let end = lines
+        .iter()
+        .rposition(|l| !l.is_empty())
+        .map_or(0, |i| i + 1);
+    lines[..end].to_vec()
+}
+
+/// The rules above and below the input box, when the last two rules hold one.
+fn input_box(lines: &[&str]) -> Option<(usize, usize)> {
+    let close = lines.iter().rposition(|l| is_rule(l))?;
+    let open = lines[..close].iter().rposition(|l| is_rule(l))?;
+    is_input_box(&lines[open + 1..close]).then_some((open, close))
 }
 
 fn is_rule(line: &str) -> bool {

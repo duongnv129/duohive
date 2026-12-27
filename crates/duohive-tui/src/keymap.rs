@@ -376,7 +376,7 @@ fn defaults() -> BTreeMap<ActionId, Binding> {
 /// (OIT-D4).
 const LEGACY_ORG_LAYOUT: &str = "org_layout";
 
-/// Actions whose default key arrived after some users saved their own bindings: Resume (v1.1)
+/// Actions whose default key arrived after some users saved their own bindings.
 /// A saved binding on the same key wins over the default.
 const NEW_DEFAULTS: [ActionId; 2] = [ActionId::Resume, ActionId::ToggleChat];
 

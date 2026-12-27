@@ -1,0 +1,28 @@
+---
+source: crates/duohive-tui/src/forms/tests/select.rs
+expression: "screen_text_at(&m, w, h)"
+---
+ DuoHive  ● 1 · ◆ 0                                                             
+┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ──────┐
+┃ ⬢ ┌─ New team ───────────────────────────────────────────────────────────┐   │
+┃ ▾ │                                                                      │   │
+┃   │  Name         [ ____________________ ]                               │   │
+┃   │  Colour      ▌[ slate ▴ ]                                            │   │
+┃▌  │  Defaults for ┌──────────────────────────┐from the org)              │   │
+┃   │    CLI        │ teal                     │                           │   │
+┃   │    Directory  │ violet                   │]                          │   │
+┃ ▾ │    Model      │▌slate                    │                           │   │
+┃  ○│    Effort     │ orchid                   │                           │   │
+┃  ○│    Flags      │ rose                     │]                          │   │
+┃  ○│    Worktrees  │ moss                     │                           │   │
+┃   │  ┌─ Team promp│ ice                      │────────────────────────┐  │   │
+┃   │  │            │ clay                     │                        │  │   │
+┃   │  │            └──────────────────────────┘                        │  │   │
+┃   │  │            ↑↓ · enter choose · esc close                          │   │
+┣━ N│  └────────────────────────────────────────────────────────────────┘  │   │
+┗━━━│                                                                      │───┘
+┌─ ⬢│                                          [ Create ]  [ Cancel ]      │e ─┐
+│   └──────────────────────────────────────────────────────────────────────┘   │
+│ ❯                                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ · enter choose · esc close

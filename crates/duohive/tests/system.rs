@@ -122,6 +122,7 @@ fn bench_org(agent: &str, dir: &str) -> Org {
         agents: vec![AgentDef {
             name: n(agent),
             fields: Fields::default(),
+            goal: false,
         }],
         color: None,
     }];

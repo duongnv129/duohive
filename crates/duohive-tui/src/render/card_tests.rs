@@ -276,6 +276,7 @@ fn flags_change_is_shown_and_marked() {
                 flags: Some(flags.to_owned()),
                 ..Fields::default()
             },
+            goal: false,
         },
     });
     let m = with_card(c.clone());
@@ -303,6 +304,7 @@ fn flags_change_is_shown_and_marked() {
                 flags: Some(long.clone()),
                 ..Fields::default()
             },
+            goal: false,
         },
     });
     let rows = card_body(&c, &m, m.now, BODY, usize::MAX, &p);
@@ -374,6 +376,7 @@ fn add_agent_card_lists_all_set_fields() {
                 worktree: Some(false),
                 prompt: Some("Test the web app.\nAll of it.".to_owned()),
             },
+            goal: false,
         },
     });
     assert_eq!(
@@ -394,6 +397,7 @@ fn add_agent_card_lists_all_set_fields() {
         agent: AgentDraft {
             name: n("pay-web"),
             fields: Fields::default(),
+            goal: false,
         },
     });
     assert_eq!(
@@ -483,4 +487,59 @@ fn edit_card_snapshot() {
     ] {
         assert!(text.contains(want), "{want}\n{text}");
     }
+}
+
+/// The body lines of a card that edits pay-qa's goal from `was` to `now`.
+fn goal_edit(was: bool, now: bool) -> Vec<String> {
+    let c = org_card(OrgEdit::EditAgent {
+        key: n("pay-qa"),
+        draft: AgentDraft {
+            name: n("pay-qa"),
+            fields: Fields::default(),
+            goal: now,
+        },
+    });
+    let mut m = with_card(c.clone());
+    let agent = m
+        .org
+        .teams
+        .iter_mut()
+        .flat_map(|t| &mut t.roles)
+        .flat_map(|r| &mut r.agents)
+        .find(|a| a.name == n("pay-qa"))
+        .unwrap();
+    agent.goal = was;
+    body_of(&c, &m)
+}
+
+#[test]
+fn a_changed_session_goal_is_a_card_row() {
+    let head = "~ Edit agent pay-qa";
+    assert_eq!(goal_edit(false, true), [head, "  ~ session goal: off → on"]);
+    assert_eq!(goal_edit(true, false), [head, "  ~ session goal: on → off"]);
+    assert_eq!(goal_edit(true, true), [head, "  no changes"]);
+}
+
+#[test]
+fn an_added_session_goal_is_a_card_row() {
+    let body = |goal: bool| {
+        let c = org_card(OrgEdit::AddAgent {
+            role: qa_role(),
+            agent: AgentDraft {
+                name: n("pay-web"),
+                fields: Fields {
+                    prompt: Some("Ship it.".into()),
+                    ..Fields::default()
+                },
+                goal,
+            },
+        });
+        body_of(&c, &with_card(c.clone()))
+    };
+    let head = "+ Add agent pay-web in Payments › QA";
+    assert_eq!(
+        body(true),
+        [head, "  + prompt: Ship it.", "  + session goal: on"]
+    );
+    assert_eq!(body(false), [head, "  + prompt: Ship it."]);
 }

@@ -166,6 +166,10 @@ impl Engine {
     /// no delivery pending, not stopping, not being typed into (P3-D19), no
     /// worktree being got ready, and not during the start-up replay.
     pub(super) fn deliver_next(&mut self, agent: &AgentName, out: &mut Vec<Event>) {
+        // A goal goes before any message (TD §5.9).
+        if self.deliver_goal(agent, out) {
+            return;
+        }
         if self.replaying || self.typing.as_ref() == Some(agent) || self.creating_worktree(agent) {
             return;
         }

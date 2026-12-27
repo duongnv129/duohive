@@ -5,10 +5,11 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::adapter::DialogCheck;
+use crate::adapter::{DialogCheck, Interrupt};
 use crate::alert::Alert;
 use crate::card::Card;
 use crate::chat::ChatEntry;
+use crate::goal::GoalRow;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId};
 use crate::launch::{Key, LaunchCommand, Token, WindowId};
@@ -45,6 +46,7 @@ pub trait Runtime: Send {
     /// Kills that window only, never a newer one for the same agent.
     fn kill(&mut self, agent: &AgentName, window: &WindowId);
     /// Sends `before` (if any) and waits a key pause, pastes `text`, then sends `submit`.
+    /// A `/goal ` that starts `text` is typed as keys ([`crate::goal::typed_part`]).
     /// With `dialog`, the screen is read before the paste (a dialog: `before`
     /// again, a bounded number of times) and after it (a dialog: `before` to
     /// close it, no `submit`, `PasteFailed`), so `submit` never lands on one.
@@ -52,6 +54,16 @@ pub trait Runtime: Send {
         &mut self,
         agent: &AgentName,
         before: Vec<Key>,
+        dialog: Option<DialogCheck>,
+        text: String,
+        submit: Vec<Key>,
+    );
+    /// Interrupts the agent's turn, waits for its input box, then pastes and submits as
+    /// `paste` does with no `before` keys. A failure is `PasteFailed`.
+    fn interrupt_and_paste(
+        &mut self,
+        agent: &AgentName,
+        interrupt: Interrupt,
         dialog: Option<DialogCheck>,
         text: String,
         submit: Vec<Key>,
@@ -115,6 +127,8 @@ pub enum RuntimeEvent {
         agent: AgentName,
         /// Why.
         reason: String,
+        /// Whether a dialog or a question on the screen held it back: nothing was submitted.
+        dialog: bool,
     },
     /// The live windows.
     Inventory(Vec<LiveWindow>),
@@ -247,6 +261,12 @@ pub trait Store: Send {
     fn save_session(&mut self, row: &SessionRow) -> Result<(), StoreError>;
     /// Removes an agent's session row.
     fn delete_session(&mut self, agent: &AgentName) -> Result<(), StoreError>;
+    /// Every agent's goal, by agent.
+    fn load_goals(&mut self) -> Result<Vec<GoalRow>, StoreError>;
+    /// Inserts or replaces an agent's goal.
+    fn save_goal(&mut self, row: &GoalRow) -> Result<(), StoreError>;
+    /// Removes an agent's goal; one that is not there is fine.
+    fn delete_goal(&mut self, agent: &AgentName) -> Result<(), StoreError>;
     /// All worktree rows.
     fn load_worktrees(&mut self) -> Result<Vec<WorktreeRow>, StoreError>;
     /// Inserts or replaces a worktree row, keyed by agent and task.

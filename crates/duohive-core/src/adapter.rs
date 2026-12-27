@@ -1,6 +1,7 @@
 //! The adapter port: what each agent CLI contributes (TD §5).
 
 use std::collections::{BTreeMap, HashMap};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +70,35 @@ pub enum HookSignal {
     SessionEnded,
 }
 
+/// What a CLI says about its session's goal (TD §5.9).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GoalSignal {
+    /// Set, and being worked towards.
+    Active,
+    /// Still set, but the user stopped it.
+    Paused,
+    /// Reached.
+    Met,
+    /// Given up on.
+    Ended {
+        /// Why.
+        reason: String,
+    },
+    /// Removed.
+    Cleared,
+}
+
+/// The keys that interrupt a turn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Interrupt {
+    /// The key to press.
+    pub key: Key,
+    /// How many times.
+    pub presses: u8,
+    /// How long to wait between two presses.
+    pub gap: Duration,
+}
+
 /// What a screen read says the agent is doing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScreenState {
@@ -90,6 +120,9 @@ pub struct ScreenSignal {
     /// The prompt shown, when the state is [`ScreenState::NeedsInput`] and DuoHive knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_on: Option<WaitingOn>,
+    /// What the screen says about the session's goal, at rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal: Option<GoalSignal>,
 }
 
 /// Which of the five Sn.3 events a CLI hooks, and where the reply comes from.
@@ -164,6 +197,18 @@ pub trait CliAdapter: Send + Sync {
     fn cli_session_id(&self, _event: &str, _payload: &serde_json::Value) -> Option<String> {
         None
     }
+    /// What a hook says about the session's goal; `None` when it says nothing.
+    fn goal_signal(&self, _event: &str, _payload: &serde_json::Value) -> Option<GoalSignal> {
+        None
+    }
+    /// How to interrupt a turn.
+    fn interrupt(&self) -> Interrupt {
+        Interrupt {
+            key: Key::Escape,
+            presses: 1,
+            gap: Duration::ZERO,
+        }
+    }
     /// Reads what the screen shows.
     fn read_screen(&self, screen: &str) -> ScreenSignal;
     /// Keys that quit the CLI.
@@ -180,6 +225,11 @@ pub trait CliAdapter: Send + Sync {
     /// sends `submit_keys` (TD §5.5). `None` reads nothing.
     fn dialog_check(&self) -> Option<DialogCheck> {
         None
+    }
+    /// Reads the screen around a paste into a working agent, which may be asking you
+    /// something DuoHive hasn't heard of yet: while it does, nothing is submitted (TD §5.9).
+    fn question_check(&self) -> Option<DialogCheck> {
+        self.dialog_check()
     }
     /// Sn.8 lists a start-up prompt (trust, login, update notice): D2, Task 13.
     fn startup_prompts(&self) -> bool;

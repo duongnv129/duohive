@@ -1,7 +1,6 @@
 //! The Colour row of the team and top-level role forms (UI §4.4.1).
 
 use duohive_core::colour::TeamColour;
-use ratatui::style::Modifier;
 
 use super::*;
 
@@ -88,16 +87,15 @@ fn save_sends_the_colour_in_the_draft() {
     assert_eq!(role.color, None);
 }
 
-/// The Colour row's two lines: four names on the row, four on the one below (UI §4.4.1).
-fn colour_lines(m: &UiModel) -> (ratatui::buffer::Buffer, [(usize, String); 2]) {
+/// The Colour row: its line and its text (UI §4.4.1).
+fn colour_line(m: &UiModel) -> (ratatui::buffer::Buffer, usize, String) {
     let buf = render_buffer(m, &ctx(), 100, 30);
     let lines = crate::fixtures::lines_of(&buf);
     let y = lines
         .iter()
         .position(|l| l.contains("Colour"))
         .expect("the Colour row");
-    let pair = [(y, lines[y].clone()), (y + 1, lines[y + 1].clone())];
-    (buf, pair)
+    (buf, y, lines[y].clone())
 }
 
 fn new_team_model() -> UiModel {
@@ -112,59 +110,31 @@ fn new_team_model() -> UiModel {
 }
 
 #[test]
-fn the_colour_row_shows_all_eight_names_in_two_lines_each_in_its_hue() {
-    let m = new_team_model();
-    let (buf, lines) = colour_lines(&m);
+fn the_colour_is_one_choice_drawn_in_its_hue() {
+    let mut m = new_team_model();
     let p = crate::theme::Palette::dark();
-    for (row, name, hue, chosen) in [
-        (0, "teal", TeamColour::Teal, false),
-        (0, "violet", TeamColour::Violet, false),
-        (0, "slate", TeamColour::Slate, true),
-        (0, "orchid", TeamColour::Orchid, false),
-        (1, "rose", TeamColour::Rose, false),
-        (1, "moss", TeamColour::Moss, false),
-        (1, "ice", TeamColour::Ice, false),
-        (1, "clay", TeamColour::Clay, false),
-    ] {
-        let (y, line) = &lines[row];
-        let at = line
-            .find(name)
-            .unwrap_or_else(|| panic!("no {name} in {line}"));
-        let col = line[..at].chars().count();
-        let cell = &buf[(u16::try_from(col).unwrap(), u16::try_from(*y).unwrap())];
-        assert_eq!(cell.fg, p.hue(hue), "{name}");
-        assert_eq!(cell.modifier.contains(Modifier::BOLD), chosen, "{name}");
-    }
-    assert!(lines[0].1.contains("(•) slate"), "{}", lines[0].1);
-    assert!(!lines[1].1.contains("violet"), "{}", lines[1].1);
-}
-
-#[test]
-fn the_second_line_aligns_with_the_first() {
-    let m = new_team_model();
-    let (_, lines) = colour_lines(&m);
-    let first = lines[0].1.find("( )").expect("a mark on line one");
-    let second = lines[1].1.find("( )").expect("a mark on line two");
-    assert_eq!(
-        lines[0].1[..first].chars().count(),
-        lines[1].1[..second].chars().count()
-    );
-}
-
-#[test]
-fn a_click_on_clay_steps_the_choice_there() {
-    let m = new_team_model();
-    let (_, lines) = colour_lines(&m);
-    let (y, line) = &lines[1];
-    let col = line[..line.find("clay").expect("clay")].chars().count();
-    let at = ratatui::layout::Position {
-        x: u16::try_from(col).unwrap(),
-        y: u16::try_from(*y).unwrap(),
+    let o = org();
+    let Some(Dialog::Form(f)) = &mut m.dialog else {
+        panic!("no form");
     };
-    let keys = crate::render::keys_at(&m, at).expect("clay is clickable");
-    // Slate is the third name, clay the eighth: five steps right.
-    let rights = keys.iter().filter(|k| **k == crate::input::Action::Right);
-    assert_eq!(rights.count(), 5);
+    f.focus_field(FieldId::Colour);
+    for _ in TeamColour::ALL {
+        let Some(Dialog::Form(f)) = &mut m.dialog else {
+            panic!("no form");
+        };
+        press(f, &o, Action::Right);
+        let hue = colour(f);
+        let (buf, y, line) = colour_line(&m);
+        let at = line
+            .find(&format!("[ {} ▾ ]", hue.name()))
+            .unwrap_or_else(|| panic!("no {} in {line}", hue.name()));
+        let col = line[..at].chars().count() + 2;
+        let cell = &buf[(u16::try_from(col).unwrap(), u16::try_from(y).unwrap())];
+        assert_eq!(cell.fg, p.hue(hue), "{}", hue.name());
+        let arrow = col + hue.name().len() + 1;
+        let cell = &buf[(u16::try_from(arrow).unwrap(), u16::try_from(y).unwrap())];
+        assert_eq!(cell.fg, p.fg_muted, "only the name is in the hue");
+    }
 }
 
 #[test]

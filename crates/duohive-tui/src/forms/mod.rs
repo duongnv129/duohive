@@ -10,12 +10,14 @@ mod dir_keys;
 mod dropdown;
 mod field;
 mod give_work;
+mod goal;
 mod line_edit;
 mod move_to;
 mod org;
 mod prompt;
 mod resume_picker;
 mod role;
+mod select_keys;
 mod settings;
 mod team;
 
@@ -35,7 +37,7 @@ use ratatui::layout::Rect;
 pub use chooser::{Chooser, ChooserItem, NewKind};
 pub use dropdown::{DropRow, Dropdown, EFFORT_NEEDS_MODEL, Models, VISIBLE_ROWS};
 pub(crate) use field::clean_prompt;
-pub use field::{COLOUR_NAMES_PER_ROW, COLOUR_ROWS, Field, FieldId, FieldKind, Look};
+pub use field::{Field, FieldId, FieldKind, Look};
 pub use give_work::{GiveFocus, GiveOutcome, GiveWork, Variant};
 pub use line_edit::LineEdit;
 pub use move_to::{InheritedChange, MoveOption, MoveTo, node_name, valid_targets};
@@ -103,7 +105,10 @@ pub fn form_for_card(card: &Card, m: &UiModel) -> Option<Form> {
             role, agent, task, ..
         } => {
             let f = Form::new_agent(org, role, dirs, home);
-            let mut f = filled(f, agent.name.as_str(), &agent.fields);
+            let mut f = filled(f, agent.name.as_str(), &agent.fields).with_goal(agent.goal, org);
+            // It starts on its task, whatever its goal.
+            f.saved = None;
+            f.goal_line = None;
             f.footer = Some(format!("{TASK}{}", task.lines().next().unwrap_or_default()));
             f
         }
@@ -137,11 +142,12 @@ pub fn form_for_card(card: &Card, m: &UiModel) -> Option<Form> {
                 Form::new_agent(org, role, dirs, home),
                 agent.name.as_str(),
                 &agent.fields,
-            ),
+            )
+            .with_goal(agent.goal, org),
             OrgEdit::EditAgent { key, draft } => {
                 let has_worktrees = m.worktrees.iter().any(|r| &r.agent == key);
                 let f = Form::edit_agent(org, key, m.view(key), has_worktrees, dirs, home);
-                filled(f, draft.name.as_str(), &draft.fields)
+                filled(f, draft.name.as_str(), &draft.fields).with_goal(draft.goal, org)
             }
             OrgEdit::EditOrgDefaults { defaults, duo } => {
                 let proposed = Org {
@@ -186,6 +192,8 @@ pub struct Form {
     pub focus: usize,
     /// The prompts an agent stacks under, `(level, prompt)`, read-only (UI §4.4.1).
     pub stacked: Vec<(String, Option<String>)>,
+    /// What saving does to the agent's session goal, above `footer` (UI §4.4.1).
+    pub goal_line: Option<String>,
     /// A line above the buttons (`<agent> is running: changes apply on next start`).
     pub footer: Option<String>,
     /// The engine refused the last save for a reason no field owns.
@@ -203,6 +211,8 @@ pub struct Form {
     /// The screen it is drawn on, which sizes the prompt's box; set before each event.
     pub screen: Rect,
     pub(crate) target: Target,
+    /// The agent as saved, for an agent's form.
+    pub(crate) saved: Option<goal::Saved>,
     /// The directory the form inherits, when it has a Directory field.
     pub(crate) inherited_dir: Option<String>,
     /// The last directory probed and what was found.
@@ -222,6 +232,7 @@ impl Form {
             fields,
             focus: 0,
             stacked: Vec::new(),
+            goal_line: None,
             footer: None,
             rejected: None,
             saving: false,
@@ -231,6 +242,7 @@ impl Form {
             asking: false,
             screen: Rect::default(),
             target,
+            saved: None,
             inherited_dir: None,
             probed: None,
             models: Models::new(),
@@ -273,7 +285,7 @@ impl Form {
                     };
                     f.initial = f.selected;
                 }
-                FieldId::DuoCli | FieldId::Agents | FieldId::Colour => {}
+                FieldId::DuoCli | FieldId::Agents | FieldId::Colour | FieldId::Goal => {}
             }
         }
         self.ready(org, dirs, home)
@@ -327,7 +339,7 @@ impl Form {
         if let Some(out) = self.prompt_key(a, org) {
             return out;
         }
-        if let Some(out) = self.dropdown_key(a, org) {
+        if let Some(out) = self.select_key(a, org) {
             return out;
         }
         if let Some(out) = self.dir_key(a, org) {
@@ -353,7 +365,6 @@ impl Form {
                 let changed = self.fields.get_mut(self.focus).is_some_and(|f| f.apply(a));
                 if changed {
                     self.revalidate(org);
-                    self.refresh_lists(self.focused_is(FieldId::Model));
                 }
             }
         }
@@ -376,7 +387,7 @@ impl Form {
     }
 
     /// Whether the focused field edits `id`.
-    fn focused_is(&self, id: FieldId) -> bool {
+    pub(crate) fn focused_is(&self, id: FieldId) -> bool {
         self.fields.get(self.focus).is_some_and(|f| f.id == id)
     }
 
@@ -396,53 +407,6 @@ impl Form {
         dropdown::refresh(&mut self.fields, &self.models, cli, model_changed);
     }
 
-    /// Keys for a Model or Effort field: `enter` opens the popup, `↑↓` move in it, typing
-    /// filters, `enter` chooses and `esc` closes it unchanged. `None` leaves the key to the form.
-    fn dropdown_key(&mut self, a: Action, org: &Org) -> Option<FormOutcome> {
-        let focus = self.focus;
-        let f = self.fields.get_mut(focus)?;
-        if f.kind != FieldKind::Dropdown || f.locked {
-            return None;
-        }
-        if !f.drop.open {
-            if a != Action::DialogEnter {
-                return None;
-            }
-            f.drop_open();
-            return Some(FormOutcome::Continue);
-        }
-        match a {
-            Action::Esc => f.drop_close(true),
-            Action::Up => f.drop_move(false),
-            Action::Down => f.drop_move(true),
-            Action::DialogEnter => {
-                f.drop_choose();
-                let model = f.id == FieldId::Model;
-                self.revalidate(org);
-                self.refresh_lists(model);
-            }
-            Action::Char(_)
-            | Action::Backspace
-            | Action::DeleteForward
-            | Action::Left
-            | Action::Right
-            | Action::Home
-            | Action::End => {
-                let changed = f.apply(a);
-                f.drop.cursor = 0;
-                if changed {
-                    self.revalidate(org);
-                    self.refresh_lists(false);
-                }
-            }
-            _ => {
-                f.drop_close(false);
-                return None;
-            }
-        }
-        Some(FormOutcome::Continue)
-    }
-
     /// Pastes into the focused field.
     pub fn paste(&mut self, text: &str, org: &Org) {
         if self.asking || self.prompt_paste(text, org) {
@@ -451,7 +415,10 @@ impl Form {
         let changed = self
             .fields
             .get_mut(self.focus)
-            .is_some_and(|f| f.paste(text));
+            .is_some_and(|f| match f.kind {
+                FieldKind::Dropdown => f.paste_name(text),
+                _ => f.paste(text),
+            });
         if changed {
             self.revalidate(org);
         }
@@ -591,6 +558,7 @@ impl Form {
         if let Some(edit) = self.edit(org) {
             self.engine_errors(org, &edit);
         }
+        self.sync_goal();
     }
 
     fn check_name(&mut self, org: &Org) {
@@ -648,6 +616,7 @@ impl Form {
             let id = match e.path.strip_prefix(node.as_str()) {
                 Some(".name") => FieldId::Name,
                 Some(".flags") => FieldId::Flags,
+                Some(".prompt") => FieldId::Prompt,
                 _ => continue,
             };
             if let Some(f) = self.field_mut(id).filter(|f| f.error.is_none()) {

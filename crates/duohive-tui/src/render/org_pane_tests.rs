@@ -24,6 +24,7 @@ fn role(name: &str, agents: &[&str]) -> Role {
             .map(|a| AgentDef {
                 name: n(a),
                 fields: Fields::default(),
+                goal: false,
             })
             .collect(),
         color: None,

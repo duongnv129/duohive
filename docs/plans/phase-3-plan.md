@@ -4,7 +4,7 @@
 
 **History:** Done 2026-10-18 · acceptance passed on Claude Code and OpenCode ([bench results](bench-results.md#phase-3-acceptance)). Expanded 2026-10-18 from the outline written 2026-10-05. Phase 2's three-day run without `tmux attach` (Task 2.19 Step 2) passed 2026-10-19; phase 3 started alongside it by the author's choice, and nothing here depended on that run.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** You direct the team through Duo.
 - **Duo** sees the org, messages agents, starts and stops them, and proposes org changes you approve on cards.

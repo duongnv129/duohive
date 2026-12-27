@@ -59,6 +59,9 @@ pub struct AgentDef {
     pub name: AgentName,
     /// Its own settings.
     pub fields: Fields,
+    /// Its own prompt is its session goal, not part of its instructions (TD §5.9).
+    #[serde(default)]
+    pub goal: bool,
 }
 
 /// A role and its agents.

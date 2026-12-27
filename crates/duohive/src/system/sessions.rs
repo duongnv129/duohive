@@ -1,4 +1,4 @@
-//! The session catalog (v1.1, TD §5.6): lists a CLI's past sessions off the engine's task and
+//! The session catalog (TD §5.6): lists a CLI's past sessions off the engine's task and
 //! reports each answer to the core as `Input::SessionsListed`.
 
 use std::path::{Path, PathBuf};

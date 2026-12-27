@@ -4,7 +4,7 @@
 
 **History:** Done 2026-10-19 · Tasks 2.1–2.18 merged in `b497418` (2026-10-14). 2.19: friction log, live checks and the three-day run without `tmux attach` done. 2.21–2.23 done. 2.20 (2026-10-17): the UX pass, its fixes (every friction-log entry but 5 and 13) and the docs are done. Entry 22 was not seen and is closed; entry 26 (resume after a tmux server exit) is carried to v1.1.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** One screen shows the org, the selected agent's live terminal and a Duo pane, so you never need `tmux attach`.
 - **The agent pane:** you can watch the selected agent's terminal, type into it and zoom it.
@@ -41,7 +41,7 @@ New in this phase:
 - [UI/UX spec](../ux/ui-spec.md): §2–§5 and §8.
 - [Technical design](../design/technical-design.md): §3, §4.2, §4.3, §5.1, §5.3, §6.3 and §7–§9.
 - [Roadmap](v1-roadmap.md): row 2.
-- [Roadmap: Planning](v1-roadmap.md#planning) and [traceability](v1-traceability.md).
+- [Writing a plan](../README.md#writing-a-plan) and [traceability](v1-traceability.md).
 
 ## Global Constraints
 
@@ -1067,7 +1067,7 @@ This is acceptance, with no code under test.
 - [x] **Step 1: Start the friction log** the day Tasks 2.1–2.18 are merged. Each entry has the date, the screen, what was slow, confusing or missed, and a severity from 1 to 3.
 - [x] **Step 2: Run the author's daily org** for at least three working days without `tmux attach`. Any moment that needs it is a severity-1 entry.
   - Status 2026-10-16: day 1 needed `tmux attach` (reason not recorded); the count starts again.
-  - Status 2026-10-19: done. Three working days with no `tmux attach`. The one issue found, entry 26 (after an iTerm crash the tmux server exited and `Retry` could not resume the old agent session), is carried to v1.1 feature 1 and does not reset the count.
+  - Status 2026-10-19: done. Three working days with no `tmux attach`. The one issue found, entry 26 (after an iTerm crash the tmux server exited and `Retry` could not resume the old agent session), is carried to [Resume an old session](resume-plan.md) and does not reset the count.
 - [x] **Step 3: Run the live checks** carried from phase 1 and S3, and record each result:
   - a newline and non-ASCII text in OpenCode's `--prompt=`;
   - `--effort=` on a real turn;
@@ -1256,7 +1256,7 @@ This is validated by snapshot diffs and the checklist below.
   - `docs/plans/v1-traceability.md`.
 
 - [x] **Step 1: Fix the top friction-log items.**
-  - Status 2026-10-17: every severity 1–3 entry is fixed except 5 (OpenCode's own drawing, not ours) and 13 (the P2-D8 chat pane, replaced in 3.9). Entry 22 was not seen in the three-day run and closed 2026-10-19; entry 26 goes to v1.1. Severity 1: 1, 2, 20. Severity 2: 3, 4, 7, 9, 11, 12, 21, 23 (Task 2.21), 24 (Task 2.22), 25 (Task 2.23). Severity 3: 6, 8, 10, 14, 15, 16, 18 (P2-D28), 19; 17 is resolved under `auto` by P2-D26. The carried long-name item passes.
+  - Status 2026-10-17: every severity 1–3 entry is fixed except 5 (OpenCode's own drawing, not ours) and 13 (the P2-D8 chat pane, replaced in 3.9). Entry 22 was not seen in the three-day run and closed 2026-10-19; entry 26 goes to [Resume an old session](resume-plan.md). Severity 1: 1, 2, 20. Severity 2: 3, 4, 7, 9, 11, 12, 21, 23 (Task 2.21), 24 (Task 2.22), 25 (Task 2.23). Severity 3: 6, 8, 10, 14, 15, 16, 18 (P2-D28), 19; 17 is resolved under `auto` by P2-D26. The carried long-name item passes.
   - P2-D25 (friction entries 21 and 23) is built in [Task 2.21](#task-221-tui--touchpad-scrolling-and-click-to-select-p2-d25), before this step.
   - Every severity-1 item, then severity-2 items by count.
   - Also check the carried item "long agent names in the 50-column pane": UI §2.4's middle cut (`billing-…-worker`) stays. If the pass changes how names fit, the change is numbered and UI §2.4 is edited.

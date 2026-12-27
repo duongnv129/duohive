@@ -1,0 +1,12 @@
+{
+  "id": "evt_goal",
+  "created": 1798291689092,
+  "type": "rpc.opencode.goal.changed",
+  "location": {
+    "directory": "/private/tmp/goal"
+  },
+  "data": {
+    "sessionID": "ses_goal",
+    "goal": null
+  }
+}

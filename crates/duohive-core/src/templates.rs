@@ -234,6 +234,7 @@ fn one_agent(
         agents: vec![AgentDef {
             name: free_plain(base, taken),
             fields: Fields::default(),
+            goal: false,
         }],
         color: None,
     })
@@ -291,6 +292,7 @@ fn build_squad(s: &SquadInput, taken: &mut BTreeSet<AgentName>) -> Result<OrgTre
         .map(|_| AgentDef {
             name: free_numbered("squad", taken),
             fields: Fields::default(),
+            goal: false,
         })
         .collect();
     Ok(OrgTree {

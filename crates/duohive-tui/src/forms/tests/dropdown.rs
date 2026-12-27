@@ -73,9 +73,6 @@ fn typeahead_filters_117_models() {
 fn custom_name_accepted() {
     let (mut f, org) = open_model(&claude_lists());
     typed(&mut f, &org, "claude-x");
-    for _ in 0..4 {
-        press(&mut f, &org, Action::Down);
-    }
     press(&mut f, &org, Action::DialogEnter);
     assert_eq!(text(&f, FieldId::Model), "claude-x");
     assert!(!model_field(&f).drop.open);
@@ -87,7 +84,8 @@ fn inherit_row_first_and_sets_inherit() {
     typed(&mut f, &org, "opus");
     let first = model_field(&f).drop_rows()[0].clone();
     assert!(matches!(first, DropRow::Inherit(l) if l == "inherit: sonnet"));
-    // Cursor sits on the inherit row: choosing it clears the value.
+    // Typing highlights the match; the inherit row above it clears the value.
+    press(&mut f, &org, Action::Up);
     press(&mut f, &org, Action::DialogEnter);
     assert_eq!(text(&f, FieldId::Model), "");
 }
@@ -154,6 +152,7 @@ fn effort_resets_when_model_changes() {
     f.focus_field(FieldId::Model);
     clear(&mut f, &org);
     typed(&mut f, &org, "a/one");
+    press(&mut f, &org, Action::Tab);
     assert_eq!(text(&f, FieldId::Effort), "", "max isn't a/one's variant");
 }
 

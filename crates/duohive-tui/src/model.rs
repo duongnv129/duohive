@@ -341,10 +341,7 @@ impl UiModel {
                 }
             }
             Event::AgentStatusChanged { agent, status } => {
-                self.start_queued.remove(&agent);
-                let changed = self.update_view(&agent, |v| v.status = status);
-                self.sync_give_work(&agent);
-                return changed;
+                return self.status_changed(&agent, status);
             }
             Event::LastReplyChanged { agent, reply } => {
                 return self.update_view(&agent, |v| v.last_reply = reply);
@@ -437,6 +434,17 @@ impl UiModel {
             Event::SessionsUnreadable { agent, reason } => self.sessions_failed(&agent, &reason),
         }
         true
+    }
+
+    /// An agent's new status, for its view and an open form or Give work about it.
+    fn status_changed(&mut self, agent: &AgentName, status: Status) -> bool {
+        self.start_queued.remove(agent);
+        if let Some(Dialog::Form(f)) = &mut self.dialog {
+            f.sync_agent_state(agent, status.state);
+        }
+        let changed = self.update_view(agent, |v| v.status = status);
+        self.sync_give_work(agent);
+        changed
     }
 
     /// The engine refused a command: whatever was waiting on it says so.

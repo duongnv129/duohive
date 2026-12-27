@@ -5,6 +5,7 @@ use std::sync::Arc;
 use duohive_core::adapter::Adapters;
 use duohive_core::card::Card;
 use duohive_core::chat::ChatEntry;
+use duohive_core::goal::GoalRow;
 use duohive_core::hook::HookMessage;
 use duohive_core::inbox::{Message, MessageId};
 use duohive_core::names::AgentName;
@@ -82,6 +83,18 @@ impl Store for EnrichingStore {
 
     fn delete_session(&mut self, agent: &AgentName) -> Result<(), StoreError> {
         self.inner.delete_session(agent)
+    }
+
+    fn load_goals(&mut self) -> Result<Vec<GoalRow>, StoreError> {
+        self.inner.load_goals()
+    }
+
+    fn save_goal(&mut self, row: &GoalRow) -> Result<(), StoreError> {
+        self.inner.save_goal(row)
+    }
+
+    fn delete_goal(&mut self, agent: &AgentName) -> Result<(), StoreError> {
+        self.inner.delete_goal(agent)
     }
 
     fn load_worktrees(&mut self) -> Result<Vec<WorktreeRow>, StoreError> {

@@ -4,7 +4,7 @@
 
 **History:** Plan, drafted 2026-11-03 · tasks CT.1 to CT.5 built on the branch `feat/click-to-type-impl` (2026-11-05), not merged · CT.6 step 2, the hand check, is open (for the author)
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** One click on a running agent, or `enter` on its row, starts Typing in the agent pane (today: click or `enter` focuses the pane in Selected mode, and a second `enter` types).
 
@@ -127,4 +127,4 @@ crates/duohive-tui/src/
 
 - [ ] **Step 1:** `make check` passes.
 - [ ] **Step 2: Hand check (the author).** iTerm2, Claude Code and OpenCode, 80×24 and 160×48: click a running agent, type a line, `ctrl+q`, click another agent, press `enter` on a row, drag a node to another team (no Typing), select text in the agent pane (no Typing), click a stopped agent (Selected). Record the result in [status.md](status.md).
-- [ ] **Step 3:** Add the feature to [status.md](status.md) and, if the author wants it listed, to the [v1.1 roadmap](v1.1-roadmap.md).
+- [ ] **Step 3:** Add the feature to [status.md](status.md) and, if the author wants it listed, to the [roadmap](v1-roadmap.md).

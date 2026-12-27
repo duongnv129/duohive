@@ -29,18 +29,19 @@ use duohive_core::adapter::{
 };
 use duohive_core::alert::{Alert, AlertKind};
 use duohive_core::cli_kind::CliKind;
-use duohive_core::command::{Command, OrgEdit};
+use duohive_core::command::{AgentDraft, Command, OrgEdit};
 use duohive_core::event::{Event, Snapshot};
+use duohive_core::goal::GoalState;
 use duohive_core::launch::{Key, LaunchCommand, LaunchSpec};
 use duohive_core::names::{AgentName, NodeName};
 use duohive_core::org::{AgentDef, Fields, Org, Role};
-use duohive_core::ports::PaneView;
+use duohive_core::ports::{PaneView, Store};
 use duohive_core::status::{AgentState, Status};
 use duohive_core::templates::TemplateInput;
 use duohive_core::testkit::{FakeNotifier, n};
 use duohive_core::view::{PaneChunk, PaneInput, PaneKey, PaneSize};
 use duohive_core::worktree::{RunIn, WorktreeRow};
-use duohive_store::{Paths, save_org};
+use duohive_store::{Paths, SqliteStore, save_org};
 use duohive_tmux::TmuxPaneView;
 use tokio::sync::mpsc::Receiver;
 
@@ -190,6 +191,7 @@ fn org(agents: &[&str], cli: CliKind, duo_cli: CliKind, dir: &Path) -> Org {
             .map(|a| AgentDef {
                 name: n(a),
                 fields: Fields::default(),
+                goal: false,
             })
             .collect(),
         color: None,
@@ -362,6 +364,70 @@ async fn e2e_start_work_finish_view() {
     })
     .await;
     h.shutdown().await;
+}
+
+/// A goal runs over several turns; a new one saved meanwhile interrupts it and takes over.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn e2e_goal_is_set_replaced_and_met() {
+    let env = Env::new();
+    let mut o = org(&["e2e-1"], CliKind::Claude, CliKind::Claude, &env.work);
+    let agent = &mut o.roles[0].agents[0];
+    agent.fields.prompt = Some("Ship it.".into());
+    agent.goal = true;
+    save_org(&env.paths, &o).unwrap();
+    let mut h = env.start().await;
+    let a = n("e2e-1");
+    send(&h, Command::StartAgent { agent: a.clone() }).await;
+    let mut events = events_until(&mut h, START, "working", |e| {
+        is_state(e, &a, AgentState::Working)
+    })
+    .await;
+    let window = env.window_of("e2e-1");
+    let pane = || env.tmux(&["capture-pane", "-p", "-S", "-", "-t", &window]);
+    eventually(START, "the first goal's first turn", || {
+        pane().contains("done: Ship it.")
+    })
+    .await;
+
+    let draft = AgentDraft {
+        name: a.clone(),
+        fields: Fields {
+            prompt: Some("Test it.".into()),
+            ..Fields::default()
+        },
+        goal: true,
+    };
+    let edit = OrgEdit::EditAgent {
+        key: a.clone(),
+        draft,
+    };
+    send(&h, Command::EditOrg(edit)).await;
+    events.extend(
+        events_until(&mut h, START, "finished", |e| {
+            is_state(e, &a, AgentState::Finished)
+        })
+        .await,
+    );
+    assert_eq!(
+        moves(&events, &a),
+        [
+            AgentState::Starting,
+            AgentState::Working,
+            AgentState::Finished
+        ],
+        "one finished, at the new goal's end"
+    );
+    let pane = pane();
+    assert_eq!(pane.matches("done: Test it.").count(), 3, "{pane}");
+    assert!(pane.matches("done: Ship it.").count() < 3, "{pane}");
+    h.shutdown().await;
+    let mut store = SqliteStore::open(&env.paths).unwrap();
+    let goals = store.load_goals().unwrap();
+    assert_eq!(goals.len(), 1);
+    assert_eq!(
+        (goals[0].state, &goals[0].reason),
+        (GoalState::Ended, &None)
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

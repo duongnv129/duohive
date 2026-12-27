@@ -1,8 +1,9 @@
 //! Forms and the New chooser over the main screen (UI §4.4.1–4.4.2).
 
+use duohive_core::colour::TeamColour;
 use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::{Color, Style};
 
 use super::button_row::{self, Button};
 use super::form_layout::{PromptBox, Row, layout};
@@ -10,7 +11,7 @@ use super::text_box::{self, TextBox};
 use super::{LIGHT, draw_box, fg, put};
 use crate::dir_suggest::DirSuggest;
 use crate::format::{one_line, pad_right, truncate_end, width};
-use crate::forms::{COLOUR_NAMES_PER_ROW, Chooser, Field, FieldId, FieldKind, Form, VISIBLE_ROWS};
+use crate::forms::{Chooser, Field, FieldId, FieldKind, Form, VISIBLE_ROWS};
 use crate::input::Action;
 use crate::theme::Palette;
 
@@ -20,17 +21,22 @@ pub(super) const TEXT_X: u16 = 2;
 /// Cells between a control and the next one on its line.
 const ROW_GAP: u16 = 3;
 pub(super) const FOCUS: &str = "▌";
-pub(super) const HINT: &str = "tab next field · ctrl+s save · esc cancel";
+const HINT: &str = "tab next field · ctrl+s save · esc cancel";
 /// The same with the cursor in a prompt; the footer adds `esc cancel`.
-pub(super) const PROMPT_HINT: &str = "enter new line · tab next field · ctrl+s save";
+const PROMPT_HINT: &str = "enter new line · tab next field · ctrl+s save";
+/// The same with a select focused; the footer adds `esc cancel`.
+const SELECT_HINT: &str = "←→ change · enter list · ctrl+s save";
 const CHOOSER_WIDTH: u16 = 40;
 pub(super) const CHOOSER_HINT: &str = "↑↓ choose · enter open form · esc";
 const INHERIT: &str = "inherit: ";
+const LIST_HINT: &str = "↑↓ · enter choose · esc close";
 const POPUP_HINT: &str = "type to filter · ↑↓ · enter choose · esc close";
 /// The hint under a Directory field's folder popup.
 const SUGGEST_HINT: &str = "↑↓ · enter pick · tab into · esc close";
 /// After a git repository's name in the folder popup.
 const GIT_TAIL: &str = "   git";
+/// After a value that can't be chosen: worktrees `on` where there is no repository.
+const NEEDS_REPO: &str = "   needs a git repo";
 /// The popup is at least this wide inside its border.
 const POPUP_MIN: usize = 24;
 
@@ -96,12 +102,6 @@ pub(super) fn draw_form(buf: &mut Buffer, area: Rect, f: &Form, p: &Palette) -> 
             Row::Fields(group) => {
                 if let Some(c) = draw_fields(buf, line, f, group, p, &mut popup) {
                     cursor = Some(c);
-                }
-            }
-            Row::Colours(i) => {
-                if let Some(fld) = f.fields.get(*i) {
-                    let x = line.x0 + fld.look.indent + fld.look.label_w;
-                    draw_colours(buf, line, x, (f, *i), 1, p);
                 }
             }
             Row::Buttons if f.asking => {
@@ -209,13 +209,8 @@ fn draw_fields<'a>(
         if focused && (fld.drop.open || fld.suggest.open) {
             *popup = Some((cx, line.y, fld));
         }
-        let (next, at) = if fld.id == FieldId::Colour {
-            (draw_colours(buf, line, cx, (f, i), 0, p), None)
-        } else {
-            let drawn = draw_control(buf, line, cx, fld, focused, p);
-            record_field(f, i, fld, cx, drawn.0, line.y);
-            drawn
-        };
+        let (next, at) = draw_control(buf, line, cx, fld, focused, p);
+        record_field(f, i, fld, cx, next, line.y);
         cursor = cursor.or(at);
         cx = next;
         if let Some(s) = &fld.suffix {
@@ -232,6 +227,28 @@ fn draw_fields<'a>(
     cursor
 }
 
+/// The footer's keys for a form: those of the focused field, or of its open list.
+pub(super) fn form_hint(f: &Form) -> String {
+    if let Some(fld) = f.fields.get(f.focus).filter(|x| x.drop.open) {
+        return list_hint(fld).to_owned();
+    }
+    if f.on_prompt() {
+        return format!("{PROMPT_HINT} · esc cancel");
+    }
+    if f.on_select() {
+        return format!("{SELECT_HINT} · esc cancel");
+    }
+    HINT.to_owned()
+}
+
+/// The keys of an open list; a Model's or Effort's is also typed in.
+fn list_hint(fld: &Field) -> &'static str {
+    match fld.kind {
+        FieldKind::Choice(_) => LIST_HINT,
+        _ => POPUP_HINT,
+    }
+}
+
 /// The keys of a click, led by `esc` while a folder popup is open: the click first closes the
 /// popup, so the `tab` or `enter` that follows moves on instead of taking a folder.
 fn after_popup(f: &Form, mut keys: Vec<Action>) -> Vec<Action> {
@@ -241,19 +258,17 @@ fn after_popup(f: &Form, mut keys: Vec<Action>) -> Vec<Action> {
     keys
 }
 
-/// A click on a field focuses it; on a choice it also steps it, on a dropdown it opens it.
+/// A click on a field focuses it; on a select it also opens its list.
 fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
     if fld.locked || fld.kind == FieldKind::ReadOnly || to <= from {
         return;
     }
-    let mut keys = vec![Action::Tab; f.tabs_to(i)];
-    match fld.kind {
-        FieldKind::Choice(_) => keys.push(Action::Right),
-        FieldKind::Dropdown if !fld.drop.open => keys.push(Action::DialogEnter),
-        _ => {}
-    }
     if fld.drop.open && f.focus == i {
         return;
+    }
+    let mut keys = vec![Action::Tab; f.tabs_to(i)];
+    if fld.is_select() {
+        keys.push(Action::DialogEnter);
     }
     super::hits::record(
         Rect {
@@ -264,71 +279,6 @@ fn record_field(f: &Form, i: usize, fld: &Field, from: u16, to: u16, y: u16) {
         },
         after_popup(f, keys),
     );
-}
-
-/// One line of the Colour row: its four of the eight hue names, each drawn in its own hue,
-/// the chosen one marked `(•)` and bold; `←` `→` or a click on a name choose it (UI §4.4.1).
-/// `row` 0 is the field's own line, drawn from `x`; row 1 is the line below.
-fn draw_colours(
-    buf: &mut Buffer,
-    line: Line,
-    x: u16,
-    (f, i): (&Form, usize),
-    row: usize,
-    p: &Palette,
-) -> u16 {
-    let Some(fld) = f.fields.get(i) else {
-        return x;
-    };
-    let FieldKind::Choice(names) = &fld.kind else {
-        return x;
-    };
-    let focused = f.focus == i;
-    let mut cx = x;
-    let from = row * COLOUR_NAMES_PER_ROW;
-    for (k, name) in names
-        .iter()
-        .enumerate()
-        .skip(from)
-        .take(COLOUR_NAMES_PER_ROW)
-    {
-        let hue = duohive_core::colour::TeamColour::ALL
-            .get(k)
-            .map_or(p.fg, |c| p.hue(*c));
-        let chosen = k == fld.selected;
-        let mark = if chosen { "(•) " } else { "( ) " };
-        let start = cx;
-        let bracket = if focused && chosen {
-            p.border_focus
-        } else {
-            p.fg
-        };
-        cx = line.put(cx, mark, fg(bracket), buf);
-        let style = if chosen {
-            fg(hue).add_modifier(Modifier::BOLD)
-        } else {
-            fg(hue)
-        };
-        cx = line.put(cx, name, style, buf);
-        // A click on a name steps the choice there: `→` once per name to go.
-        let n = names.len();
-        let steps = (k + n - fld.selected) % n;
-        let mut keys = vec![Action::Tab; f.tabs_to(i)];
-        keys.extend(std::iter::repeat_n(Action::Right, steps));
-        if cx > start {
-            super::hits::record(
-                Rect {
-                    x: start,
-                    y: line.y,
-                    width: cx - start,
-                    height: 1,
-                },
-                after_popup(f, keys),
-            );
-        }
-        cx = line.put(cx, "   ", fg(p.fg), buf);
-    }
-    cx
 }
 
 /// `[ value ▾ ]` or `[ text____ ]`; returns the next x and, for focused text, the cursor.
@@ -351,15 +301,19 @@ fn draw_control(
     let text = control_text(fld, avail, p);
     let text_x = x;
     let x = line.put(x, &text.shown, fg(text.color), buf);
-    let pad = "_".repeat(avail.saturating_sub(width(&text.shown)));
-    let x = line.put(x, &pad, fg(p.fg_muted), buf);
+    // A closed select is as wide as its value; there is room to type once its list is open.
+    let x = if arrow && !fld.drop.open {
+        x
+    } else {
+        let pad = "_".repeat(avail.saturating_sub(width(&text.shown)));
+        line.put(x, &pad, fg(p.fg_muted), buf)
+    };
     let x = if arrow {
-        let mark = if fld.drop.open { " ▴" } else { " ▾" };
-        line.put(x, mark, fg(p.fg_muted), buf)
+        line.put(x, arrow_mark(fld), fg(p.fg_muted), buf)
     } else {
         x
     };
-    let cursor = (focused && !read_only).then(|| Position {
+    let cursor = (focused && !read_only && (!arrow || fld.drop.open)).then(|| Position {
         x: text_x + u16::try_from(text.col).unwrap_or(0),
         y: line.y,
     });
@@ -377,7 +331,8 @@ fn bracket_style(focused: bool, read_only: bool, p: &Palette) -> Style {
     }
 }
 
-/// `choice ▾ ]` of a choice field, after its opening bracket; returns the next x.
+/// `choice ▾ ]` of a choice field, after its opening bracket; a colour's name is in its hue.
+/// Returns the next x.
 fn draw_choice(
     buf: &mut Buffer,
     line: Line,
@@ -392,8 +347,23 @@ fn draw_choice(
     } else {
         p.fg
     };
-    let x = line.put(x, &format!("{choice} ▾"), fg(color), buf);
+    let color = hue_of(fld, fld.selected, p).unwrap_or(color);
+    let x = line.put(x, choice, fg(color), buf);
+    let x = line.put(x, arrow_mark(fld), fg(p.fg_muted), buf);
     line.put(x, " ]", bracket, buf)
+}
+
+/// The hue entry `i` of a Colour field names; `None` for other fields.
+fn hue_of(fld: &Field, i: usize, p: &Palette) -> Option<Color> {
+    let hue = TeamColour::ALL
+        .get(i)
+        .filter(|_| fld.id == FieldId::Colour)?;
+    Some(p.hue(*hue))
+}
+
+/// ` ▴` over an open list, ` ▾` on a closed select.
+fn arrow_mark(fld: &Field) -> &'static str {
+    if fld.drop.open { " ▴" } else { " ▾" }
 }
 
 /// The cells a text control's text may use inside its brackets.
@@ -442,32 +412,48 @@ fn control_text(fld: &Field, avail: usize, p: &Palette) -> ControlText {
     }
 }
 
-/// The popup under a Model or Effort field (UI §4.4.1): at most six rows, `… N more` when
-/// the list goes on, and a key hint under it. It is clipped to the screen.
+/// The list under a select, or a Directory's folders (UI §4.4.1): `… N more` when it goes on,
+/// and a key hint under it. It is clipped to the screen.
 fn draw_popup(buf: &mut Buffer, area: Rect, at: (u16, u16), fld: &Field, right: u16, p: &Palette) {
     let popup = if fld.suggest.open {
         suggest_popup(&fld.suggest)
     } else {
         let rows = fld.drop_rows();
         Popup {
+            // A choice is short, so all of it shows where the screen has room.
+            most: match fld.kind {
+                FieldKind::Choice(_) => rows.len(),
+                _ => VISIBLE_ROWS,
+            },
             rows: rows
                 .iter()
-                .map(|r| PopRow {
-                    text: r.label(),
-                    tail: String::new(),
+                .enumerate()
+                .map(|(i, r)| {
+                    let off = fld.drop_disabled(i);
+                    PopRow {
+                        text: r.label(),
+                        tail: if off { NEEDS_REPO } else { "" }.to_owned(),
+                        color: if off {
+                            Some(p.fg_muted)
+                        } else {
+                            hue_of(fld, i, p)
+                        },
+                    }
                 })
                 .collect(),
             cursor: fld.drop.cursor,
-            hint: POPUP_HINT,
+            hint: list_hint(fld),
         }
     };
     draw_rows_popup(buf, area, at, &popup, right, p);
 }
 
-/// One popup row: its text, and a muted tail after it (`git`).
+/// One popup row: its text, a muted tail after it (`git`), and the text's colour when it
+/// isn't the usual one.
 struct PopRow {
     text: String,
     tail: String,
+    color: Option<Color>,
 }
 
 /// What a popup shows: its rows, the highlighted one and the key hint under it.
@@ -475,6 +461,8 @@ pub(super) struct Popup {
     rows: Vec<PopRow>,
     cursor: usize,
     hint: &'static str,
+    /// The most rows shown at once.
+    most: usize,
 }
 
 /// A Directory field's folder popup, as the forms and the first-run wizard both draw it.
@@ -482,15 +470,17 @@ pub(super) fn suggest_popup(s: &DirSuggest) -> Popup {
     let rows = s.rows.iter().map(|r| PopRow {
         text: r.label.clone(),
         tail: if r.is_git { GIT_TAIL } else { "" }.to_owned(),
+        color: None,
     });
     Popup {
         rows: rows.collect(),
         cursor: s.cursor,
         hint: SUGGEST_HINT,
+        most: VISIBLE_ROWS,
     }
 }
 
-/// A popup of rows under a field, shared by the Model, Effort and Directory popups.
+/// A popup of rows under a field, shared by every select and the Directory popup.
 pub(super) fn draw_rows_popup(
     buf: &mut Buffer,
     area: Rect,
@@ -526,11 +516,13 @@ pub(super) fn draw_rows_popup(
     if geo.more > 0 {
         draw_more_line(buf, r, geo.more, inside.fg(p.fg_muted));
     }
-    // Under the box, over whatever the form has there.
-    let hint_w = usize::from(right.saturating_sub(r.x));
+    // Under the box, over whatever the form has there; from further left when it needs the room.
+    let need = u16::try_from(width(popup.hint)).unwrap_or(u16::MAX);
+    let hint_x = r.x.min(right.saturating_sub(need));
+    let hint_w = usize::from(right.saturating_sub(hint_x));
     let hint_style = Style::default().fg(p.fg_muted).bg(p.bg_panel);
     let hint = pad_right(popup.hint, hint_w);
-    put(buf, r.x, r.bottom(), &hint, hint_w, hint_style);
+    put(buf, hint_x, r.bottom(), &hint, hint_w, hint_style);
 }
 
 /// `… N more · ↓ scroll`, the last line inside the box `r`.
@@ -565,7 +557,7 @@ fn popup_geometry(popup: &Popup, area: Rect, (x, y): (u16, u16)) -> Option<Popup
     let top = y + 1;
     let room = usize::from(area.bottom().saturating_sub(top)).saturating_sub(3);
     let total = popup.rows.len();
-    let (first, shown, more) = (1..=VISIBLE_ROWS.min(total)).rev().find_map(|cap| {
+    let (first, shown, more) = (1..=popup.most.min(total)).rev().find_map(|cap| {
         let first = (popup.cursor + 1).saturating_sub(cap);
         let shown = total.saturating_sub(first).min(cap);
         let more = total.saturating_sub(first + shown);
@@ -609,7 +601,16 @@ fn draw_popup_row(
     super::hits::record(area, super::hits::row_keys(delta));
     let text = format!("{}{}", if focused { FOCUS } else { " " }, row.text);
     let w = usize::from(area.width);
-    put(buf, area.x, area.y, &pad_right(&text, w), w, style);
+    // On the highlight's wash the text keeps its colour and the bar takes the row's.
+    let plain = if focused {
+        style
+    } else {
+        style.fg(row.color.unwrap_or(p.fg))
+    };
+    put(buf, area.x, area.y, &pad_right(&text, w), w, plain);
+    if let Some(color) = row.color.filter(|_| focused) {
+        put(buf, area.x, area.y, FOCUS, w, style.fg(color));
+    }
     if !row.tail.is_empty() {
         let tail_x = area.x + u16::try_from(width(&text)).unwrap_or(0);
         let room = usize::from(area.right().saturating_sub(tail_x));
@@ -622,6 +623,9 @@ fn draw_buttons(buf: &mut Buffer, line: Line, f: &Form, p: &Palette) {
     let errors = f.error_count();
     let (left, color) = match errors {
         0 if f.on_prompt() => (PROMPT_HINT.to_owned(), p.fg_muted),
+        // An open list has its own hint under it.
+        0 if f.list_open() => (String::new(), p.fg_muted),
+        0 if f.on_select() => (SELECT_HINT.to_owned(), p.fg_muted),
         0 => (HINT.to_owned(), p.fg_muted),
         1 => ("fix 1 error to save".to_owned(), p.error),
         n => (format!("fix {n} errors to save"), p.error),
@@ -638,7 +642,11 @@ fn draw_buttons(buf: &mut Buffer, line: Line, f: &Form, p: &Palette) {
         label: "[ Cancel ]".to_owned(),
         focused: f.on_cancel(),
         enabled: true,
-        keys: after_popup(f, vec![Action::Esc]),
+        keys: if f.list_open() {
+            vec![Action::Esc; 2]
+        } else {
+            after_popup(f, vec![Action::Esc])
+        },
     };
     button_row::draw(buf, line, margin, (&left, color), [save, cancel], p);
 }

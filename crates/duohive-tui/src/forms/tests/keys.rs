@@ -6,13 +6,13 @@ use super::*;
 fn esc_cancels_without_command() {
     let org = org();
     let mut f = edit_billing(&org, &running());
-    f.focus_field(FieldId::Model);
-    typed(&mut f, &org, "opus");
+    f.focus_field(FieldId::Flags);
+    typed(&mut f, &org, "--verbose");
     assert_eq!(press(&mut f, &org, Action::Esc), FormOutcome::Cancel);
     let mut m = model();
     update(&mut m, Action::Edit);
-    form_mut(&mut m).focus_field(FieldId::Model);
-    assert_eq!(update(&mut m, Action::Char('o')), []);
+    form_mut(&mut m).focus_field(FieldId::Flags);
+    assert_eq!(update(&mut m, Action::Char('-')), []);
     assert_eq!(update(&mut m, Action::Esc), []);
     assert_eq!(m.dialog, None);
 }
@@ -77,11 +77,16 @@ fn tab_enter_and_alt_enter_move_and_edit() {
         f.on_cancel(),
         "shift+tab from the first field wraps to Cancel"
     );
-    // enter moves to the next field; from a prompt, which it opens, tab goes on to Save.
+    // enter moves to the next field, and opens a list; from a prompt tab goes on to Save.
     f.focus_field(FieldId::Flags);
     press(&mut f, &org, Action::DialogEnter);
     assert!(f.focused_is(FieldId::Worktrees));
-    f.focus_field(FieldId::Prompt);
+    press(&mut f, &org, Action::DialogEnter);
+    assert!(f.focused_is(FieldId::Worktrees), "its list opened");
+    press(&mut f, &org, Action::Tab);
+    assert!(f.focused_is(FieldId::Goal));
+    press(&mut f, &org, Action::Tab);
+    assert!(f.focused_is(FieldId::Prompt));
     press(&mut f, &org, Action::Tab);
     assert!(f.on_save());
     // enter on Save saves; on Cancel cancels.
@@ -213,7 +218,15 @@ fn footer_shows_the_open_dialog_keys() {
     let mut m = model();
     let footer = |m: &UiModel| screen_text(m).lines().last().unwrap().trim_end().to_owned();
     update(&mut m, Action::Edit);
+    form_mut(&mut m).focus_field(FieldId::Flags);
     assert_eq!(footer(&m), " tab next field · ctrl+s save · esc cancel");
+    form_mut(&mut m).focus_field(FieldId::Cli);
+    let select = " ←→ change · enter list · ctrl+s save · esc cancel";
+    assert_eq!(footer(&m), select);
+    update(&mut m, Action::DialogEnter);
+    assert_eq!(footer(&m), " ↑↓ · enter choose · esc close");
+    update(&mut m, Action::Esc);
+    assert_eq!(footer(&m), select);
     form_mut(&mut m).focus_field(FieldId::Prompt);
     assert_eq!(
         footer(&m),

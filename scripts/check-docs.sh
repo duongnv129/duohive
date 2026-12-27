@@ -3,6 +3,8 @@
 #   1. Every relative link in the core docs points at a file that exists.
 #   2. CHANGELOG.md has an entry for the workspace version.
 #   3. README.md names every release target that release-binaries.yml builds.
+#   4. docs/plans/status.md has a row for every plan, with the state and release of the plan's
+#      own State line.
 # Needs only sh, grep, sed and mktemp.
 #
 #   scripts/check-docs.sh
@@ -42,6 +44,42 @@ workflow=.github/workflows/release-binaries.yml
 if [ -f "$workflow" ]; then
     for t in $(sed -n 's/^ *- target: *//p' "$workflow"); do
         grep -qF "$t" README.md || echo "README.md: does not list the release target $t" >>"$problems"
+    done
+fi
+
+board=docs/plans/status.md
+if [ -f "$board" ]; then
+    for f in docs/plans/*-plan.md; do
+        [ -f "$f" ] || continue
+        plan=$(basename "$f")
+        line=$(sed -n 's/^\*\*State:\*\* *//p' "$f" | head -n 1)
+        case "$line" in
+            Planned*) state=Planned ;;
+            "In progress"*) state="In progress" ;;
+            Built*) state=Built ;;
+            Shipped*) state=Shipped ;;
+            Superseded*) state=Superseded ;;
+            *)
+                echo "$plan: its State line starts with none of Planned, In progress, Built, Shipped, Superseded" >>"$problems"
+                continue
+                ;;
+        esac
+        row=$(grep "^| \[[^]]*\]($plan) |" "$board" | head -n 1)
+        if [ -z "$row" ]; then
+            echo "$plan: no row in $board" >>"$problems"
+            continue
+        fi
+        want="| $state |"
+        said="'$state'"
+        if [ "$state" = Shipped ]; then
+            release=$(echo "$line" | sed -n 's/^Shipped in \([^ ]*\).*/\1/p')
+            want="| Shipped | $release "
+            said="'Shipped' in $release"
+        fi
+        case "$row" in
+            *"$want"*) ;;
+            *) echo "$plan: is $said, but $board says otherwise" >>"$problems" ;;
+        esac
     done
 fi
 

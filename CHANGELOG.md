@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.10] - 2026-12-27
+
+### Added
+
+- **An agent can work toward a goal.** Set *Use as* to `session goal` in its form and its own prompt becomes the session's goal, set through the `/goal` command of Claude Code or OpenCode. The org, team and role prompts stay its instructions. It works turn after turn, and is finished only when the goal ends.
+- **Saving a changed goal replaces it in the running session.** A working agent stops its turn and takes the new one; an agent waiting for your answer takes it after you answer. Set *Use as* back to `prompt` to clear the goal.
+- **Duo can propose a goal** for an agent, and the approval card shows it.
+
+### Changed
+
+- **Every setting picked from a list works the same in the forms**: CLI, Model, Effort, Worktrees, Colour and Duo's *Runs on*. `←` `→` change the value, and `enter` or a click opens the list on it. Before, `enter` left some of them, a click took the next value, and `←` `→` in Model and Effort moved the text cursor.
+- **Colour is one line**, `[ slate ▾ ]`, and its list shows the eight names in their own hues.
+- **Typing a model or effort highlights its match**, so `enter` takes it. Before, the highlight stayed on `inherit`, and `enter` cleared the field. Reopening the list shows all of it, not only the names like the current one.
+
+### Fixed
+
+- **A click on *Cancel* with a list open closes the form.** Before, it only closed the list.
+
 ## [0.1.0-alpha.9] - 2026-12-23
 
 ### Added
@@ -41,6 +59,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [0.1.0-alpha.7] - 2026-12-04
 
+Published without binaries, because one macOS build never ran. Its changes are in the 0.1.0-alpha.8 binaries.
+
 ### Changed
 
 - **`enter` starts or resumes a stopped agent, and `s` only stops.** `enter` on a stopped or errored agent opens a picker whose first row is `＋ New session` (highlighted, so `enter enter` starts a fresh one) above its old sessions; an agent with no sessions starts at once, and Duo starts directly. `s` on a stopped agent says `already stopped · enter start · space give work`. The footer, the stopped pane and the right-click menu (`Start…`) say so, and `r` stays as an alias.
@@ -64,6 +84,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - A `settings.toml` that has an `org_layout` line from a build that offered an Org layout setting still loads; the line is ignored and not written back, and so is an `org_layout` key binding.
 
 ## [0.1.0-alpha.5] - 2026-11-15
+
+Never published: these changes first shipped in 0.1.0-alpha.6.
 
 ### Added
 

@@ -6,8 +6,9 @@ use std::path::{Component, Path};
 use std::sync::Arc;
 use std::time::Duration;
 
-use duohive_core::adapter::DialogCheck;
+use duohive_core::adapter::{DialogCheck, Interrupt};
 use duohive_core::engine::Input;
+use duohive_core::goal::typed_part;
 use duohive_core::launch::{Key, LaunchCommand, WindowId, sh_quote};
 use duohive_core::names::AgentName;
 use duohive_core::ports::{Runtime, RuntimeEvent};
@@ -26,6 +27,9 @@ const POLL_EVERY: Duration = Duration::from_secs(1);
 /// The wait between two keys sent in a row (see `key_steps`).
 const KEY_PAUSE: Duration = Duration::from_millis(150);
 
+/// How long an interrupted CLI gets to show its input box again (spike G1).
+const INTERRUPT_SETTLE: Duration = Duration::from_millis(500);
+
 /// How many times the keys before a paste are sent while a dialog shows.
 const DIALOG_TRIES: u32 = 3;
 
@@ -35,6 +39,7 @@ enum Req {
     Stop(AgentName, Vec<Key>, Duration),
     Kill(WindowId),
     Paste(AgentName, Vec<Key>, Option<DialogCheck>, String, Vec<Key>),
+    InterruptPaste(AgentName, Interrupt, Option<DialogCheck>, String, Vec<Key>),
     Capture(AgentName),
     Inventory,
 }
@@ -151,6 +156,23 @@ impl Runtime for TmuxRuntime {
         self.send(Req::Paste(agent.clone(), before, dialog, text, submit));
     }
 
+    fn interrupt_and_paste(
+        &mut self,
+        agent: &AgentName,
+        interrupt: Interrupt,
+        dialog: Option<DialogCheck>,
+        text: String,
+        submit: Vec<Key>,
+    ) {
+        self.send(Req::InterruptPaste(
+            agent.clone(),
+            interrupt,
+            dialog,
+            text,
+            submit,
+        ));
+    }
+
     fn capture(&mut self, agent: &AgentName) {
         self.send(Req::Capture(agent.clone()));
     }
@@ -246,6 +268,9 @@ async fn request_loop(shared: Arc<Shared>, mut requests: mpsc::UnboundedReceiver
             Req::Kill(window) => kill(&shared, &window).await,
             Req::Paste(agent, before, dialog, text, submit) => {
                 paste(&shared, agent, &before, dialog, &text, &submit).await;
+            }
+            Req::InterruptPaste(agent, interrupt, dialog, text, submit) => {
+                interrupt_and_paste(&shared, agent, &interrupt, dialog, &text, &submit).await;
             }
             Req::Capture(agent) => capture(&shared, agent).await,
             Req::Inventory => inventory(&shared).await,
@@ -402,6 +427,31 @@ async fn kill(shared: &Shared, window: &WindowId) {
     }
 }
 
+/// Why nothing was submitted.
+struct HeldPaste {
+    reason: String,
+    /// The screen showed a dialog or a question.
+    dialog: bool,
+}
+
+impl HeldPaste {
+    fn by_dialog(reason: &str) -> Self {
+        Self {
+            reason: reason.to_owned(),
+            dialog: true,
+        }
+    }
+}
+
+impl From<String> for HeldPaste {
+    fn from(reason: String) -> Self {
+        Self {
+            reason,
+            dialog: false,
+        }
+    }
+}
+
 async fn paste(
     shared: &Shared,
     agent: AgentName,
@@ -410,11 +460,55 @@ async fn paste(
     text: &str,
     submit: &[Key],
 ) {
-    if let Err(reason) = try_paste(shared, &agent, before, dialog, text, submit).await {
+    if let Err(HeldPaste { reason, dialog }) =
+        try_paste(shared, &agent, before, dialog, text, submit).await
+    {
         shared
-            .emit(RuntimeEvent::PasteFailed { agent, reason })
+            .emit(RuntimeEvent::PasteFailed {
+                agent,
+                reason,
+                dialog,
+            })
             .await;
     }
+}
+
+/// Interrupts the turn, then pastes (TD §5.9). A failed interrupt pastes nothing.
+async fn interrupt_and_paste(
+    shared: &Shared,
+    agent: AgentName,
+    interrupt: &Interrupt,
+    dialog: Option<DialogCheck>,
+    text: &str,
+    submit: &[Key],
+) {
+    match press(shared, &agent, interrupt).await {
+        Ok(()) => paste(shared, agent, &[], dialog, text, submit).await,
+        Err(reason) => {
+            shared
+                .emit(RuntimeEvent::PasteFailed {
+                    agent,
+                    reason,
+                    dialog: false,
+                })
+                .await;
+        }
+    }
+}
+
+/// The interrupt's presses, then the wait for the input box.
+async fn press(shared: &Shared, agent: &AgentName, interrupt: &Interrupt) -> Result<(), String> {
+    let window = current_window(shared, agent)
+        .await
+        .ok_or_else(|| "no window".to_owned())?;
+    for i in 0..interrupt.presses {
+        if i > 0 {
+            tokio::time::sleep(interrupt.gap).await;
+        }
+        send_keys(shared, &window, std::slice::from_ref(&interrupt.key)).await?;
+    }
+    tokio::time::sleep(INTERRUPT_SETTLE).await;
+    Ok(())
 }
 
 /// `before` keys first, then a key pause so the paste's opening ESC is not read
@@ -434,7 +528,7 @@ async fn try_paste(
     dialog: Option<DialogCheck>,
     text: &str,
     submit: &[Key],
-) -> Result<(), String> {
+) -> Result<(), HeldPaste> {
     let window = current_window(shared, agent)
         .await
         .ok_or_else(|| "no window".to_owned())?;
@@ -444,6 +538,11 @@ async fn try_paste(
     }
     if let Some(open) = dialog {
         close_dialog(shared, &window, before, open).await?;
+    }
+    let (typed, text) = typed_part(text);
+    if !typed.is_empty() {
+        send_keys(shared, &window, &[Key::Text(typed.to_owned())]).await?;
+        tokio::time::sleep(KEY_PAUSE).await;
     }
     server::load_buffer(&shared.cfg, text).await?;
     let line = format!(
@@ -456,10 +555,10 @@ async fn try_paste(
         tokio::time::sleep(KEY_PAUSE).await;
         if open(&screen_text(shared, &window).await?) {
             send_keys(shared, &window, before).await?;
-            return Err("a dialog opened during the paste".to_owned());
+            return Err(HeldPaste::by_dialog("a dialog opened during the paste"));
         }
     }
-    send_keys(shared, &window, submit).await
+    Ok(send_keys(shared, &window, submit).await?)
 }
 
 /// Sends `before` again while the screen shows a dialog, up to
@@ -469,7 +568,7 @@ async fn close_dialog(
     window: &WindowId,
     before: &[Key],
     open: DialogCheck,
-) -> Result<(), String> {
+) -> Result<(), HeldPaste> {
     for sent in 1..=DIALOG_TRIES {
         if !open(&screen_text(shared, window).await?) {
             return Ok(());
@@ -480,7 +579,7 @@ async fn close_dialog(
         send_keys(shared, window, before).await?;
         tokio::time::sleep(KEY_PAUSE).await;
     }
-    Err("a dialog stayed open".to_owned())
+    Err(HeldPaste::by_dialog("a dialog stayed open"))
 }
 
 /// The window's screen, as `capture` reports it.

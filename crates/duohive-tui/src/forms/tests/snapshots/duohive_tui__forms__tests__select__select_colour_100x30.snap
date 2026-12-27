@@ -1,0 +1,34 @@
+---
+source: crates/duohive-tui/src/forms/tests/select.rs
+expression: "screen_text_at(&m, w, h)"
+---
+ DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
+┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
+┃ ⬢ Duo  ◦ idle                nothing needs you ┃│                                                │
+┃ ▾ Payments ─────────────────────────────── ● 1 ┃│    ● working                                   │
+┃   ▾ Backend                                    ┃│                                                │
+┃    ○ auth-se┌─ New team ───────────────────────────────────────────────────────────┐             │
+┃▌   ● billing│                                                                      │             │
+┃   ▾ QA      │  Name         [ ____________________ ]                               │             │
+┃    ○ pay-qa │  Colour      ▌[ slate ▴ ]                                            │             │
+┃ ▾ Generalist│  Defaults for ┌──────────────────────────┐from the org)              │             │
+┃  ○ squad-1  │    CLI        │ teal                     │                           │             │
+┃  ○ squad-2  │    Directory  │ violet                   │]                          │             │
+┃  ○ squad-3  │    Model      │▌slate                    │                           │             │
+┃             │    Effort     │ orchid                   │                           │             │
+┃             │    Flags      │ rose                     │]                          │             │
+┃             │    Worktrees  │ moss                     │                           │             │
+┃             │  ┌─ Team promp│ ice                      │────────────────────────┐  │             │
+┃             │  │            │ clay                     │                        │  │             │
+┃             │  │            └──────────────────────────┘                        │  │             │
+┃             │  │            ↑↓ · enter choose · esc close                          │             │
+┃             │  └────────────────────────────────────────────────────────────────┘  │             │
+┣━ Needs you (│                                                                      │             │
+┗━━━━━━━━━━━━━│                                          [ Create ]  [ Cancel ]      │─────────────┘
+┌─ ⬢ Duo · ◦ i└──────────────────────────────────────────────────────────────────────┘──── c hide ─┐
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│ ❯                                                                                                │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ ↑↓ · enter choose · esc close

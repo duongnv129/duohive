@@ -371,6 +371,7 @@ fn an_eight_field_card_at_80x24_keeps_its_title_and_buttons() {
         agent: AgentDraft {
             name: n("pay-web"),
             fields,
+            goal: false,
         },
     };
     let mut m = with_cards(vec![card(1, clock(10, 15), CardChange::Org(edit))]);

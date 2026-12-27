@@ -4,12 +4,6 @@ use crate::forms::line_edit::LineEdit;
 use crate::input::Action;
 use crate::text_editor::TextEditor;
 
-/// Lines of the Colour row: eight names, [`COLOUR_NAMES_PER_ROW`] to a line (UI §4.4.1).
-pub const COLOUR_ROWS: u16 = 2;
-
-/// Colour names drawn on one line of the Colour row.
-pub const COLOUR_NAMES_PER_ROW: usize = 4;
-
 /// Which setting a field edits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FieldId {
@@ -31,9 +25,11 @@ pub enum FieldId {
     Worktrees,
     /// This level's own prompt.
     Prompt,
+    /// What an agent's own prompt is used as: its prompt or its session goal (UI §4.4.1).
+    Goal,
     /// How many agents a new role creates (D11).
     Agents,
-    /// A team's or top-level role's colour: one of the four hues (UI §4.4.1).
+    /// A team's or top-level role's colour: one of the eight hues (UI §4.4.1).
     Colour,
 }
 
@@ -42,13 +38,13 @@ pub enum FieldId {
 pub enum FieldKind {
     /// One line of text.
     Text,
-    /// One of these, cycled with ←→; the first is `inherit: <value>` where the field inherits.
+    /// One of these, picked as a select (UI §4.4.1); the first is `inherit: <value>` where the field inherits.
     Choice(Vec<String>),
     /// A prompt, written in its text box (UI §4.4.3).
     Prompt,
     /// Digits only.
     Count,
-    /// Text with a popup of the CLI's models or efforts (UI §4.4.1).
+    /// A select of the CLI's models or efforts, which also takes typed text (UI §4.4.1).
     Dropdown,
     /// Shown, never edited, never focused.
     ReadOnly,
@@ -108,7 +104,7 @@ pub struct Field {
     pub touched: bool,
     /// Placement.
     pub look: Look,
-    /// A dropdown's popup state.
+    /// A select's list.
     pub drop: super::dropdown::Dropdown,
     /// Shown but not focusable now (OpenCode's Effort before a model is known).
     pub locked: bool,
@@ -234,16 +230,6 @@ impl Field {
         (!t.is_empty()).then(|| t.to_owned())
     }
 
-    /// Rows the field takes on its own line and below: one, except the Colour row, which takes
-    /// [`COLOUR_ROWS`] for its eight names. A prompt's box is sized by the form's layout.
-    pub fn height(&self) -> u16 {
-        if self.id == FieldId::Colour {
-            COLOUR_ROWS
-        } else {
-            1
-        }
-    }
-
     /// Whether tab stops here.
     pub fn focusable(&self) -> bool {
         self.kind != FieldKind::ReadOnly && !self.locked
@@ -259,17 +245,6 @@ impl Field {
 
     /// Applies an editing key; `true` when the value changed.
     pub fn apply(&mut self, a: Action) -> bool {
-        if let FieldKind::Choice(options) = &self.kind {
-            let n = options.len();
-            if n == 0 {
-                return false;
-            }
-            return match a {
-                Action::Left => self.cycle(n, n - 1),
-                Action::Right => self.cycle(n, 1),
-                _ => false,
-            };
-        }
         if !self.is_text() {
             return false;
         }
@@ -322,7 +297,7 @@ impl Field {
     }
 
     /// Steps `by` (mod `n`) to the next entry that isn't disabled.
-    fn cycle(&mut self, n: usize, by: usize) -> bool {
+    pub(super) fn cycle(&mut self, n: usize, by: usize) -> bool {
         let next = (1..n)
             .map(|k| (self.selected + k * by) % n)
             .find(|i| !self.disabled.contains(i));

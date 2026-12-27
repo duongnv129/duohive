@@ -70,7 +70,11 @@ macro_rules! node_file {
     };
 }
 
-node_file!(AgentFile(AgentName) {});
+// Only an agent has a session goal, so the other nodes have no `goal` key (TD §5.9).
+node_file!(AgentFile(AgentName) {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    goal: bool
+});
 node_file!(RoleFile(NodeName) {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     agent: Vec<AgentFile>
@@ -161,6 +165,7 @@ impl AgentFile {
     fn into_core(self) -> AgentDef {
         AgentDef {
             name: self.name.clone(),
+            goal: self.goal,
             fields: take_fields!(self),
         }
     }
@@ -203,7 +208,7 @@ impl TeamFile {
 }
 
 fn agent_file(a: &AgentDef) -> AgentFile {
-    file_node!(AgentFile, a.name.clone(), &a.fields,)
+    file_node!(AgentFile, a.name.clone(), &a.fields, goal: a.goal)
 }
 
 fn role_file(r: &Role) -> RoleFile {

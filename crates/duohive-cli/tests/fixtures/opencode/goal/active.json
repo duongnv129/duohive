@@ -1,0 +1,19 @@
+{
+  "id": "evt_goal",
+  "created": 1798291692458,
+  "type": "rpc.opencode.goal.changed",
+  "location": {
+    "directory": "/private/tmp/goal"
+  },
+  "data": {
+    "sessionID": "ses_goal",
+    "goal": {
+      "id": "goal-1",
+      "objective": "Run: echo BETA. Met when BETA is shown.",
+      "status": "active",
+      "rounds": 0,
+      "maxRounds": 50,
+      "updatedAt": 1798291692458
+    }
+  }
+}

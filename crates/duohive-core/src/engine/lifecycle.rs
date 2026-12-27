@@ -5,11 +5,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::timers::DELIVERY_WAIT;
-use super::{Delivery, Engine, reject};
+use super::{AgentRt, Delivery, Engine, reject};
 use crate::adapter::{CliAdapter, CliPresence, untested_notice};
 use crate::cli_kind::CliKind;
 use crate::command::Command;
 use crate::event::Event;
+use crate::goal::set_command;
 use crate::inbox::MessageId;
 use crate::inherit::{expand_home, resolve};
 use crate::launch::{Key, LaunchSpec, ResumeTarget};
@@ -116,10 +117,7 @@ impl Engine {
             }
             // P2-D11: one delivery at a time.
             AgentState::Finished | AgentState::Idle
-                if self
-                    .agents
-                    .get(agent)
-                    .is_some_and(|rt| rt.delivery.is_some()) =>
+                if self.agents.get(agent).is_some_and(AgentRt::is_pending) =>
             {
                 Err(GiveRefusal::Pending)
             }
@@ -301,9 +299,15 @@ impl Engine {
         let (worktree, cwd) = worktree.unzip();
         let resumed_id = resume.as_ref().map(|r| r.session_id.clone());
         let stacked_prompt = r.prompt.clone();
+        if resume.is_none() {
+            self.goal_lost(agent, &mut out);
+        }
+        let goal = (task.is_none() && resume.is_none())
+            .then(|| self.launch_goal(agent, &mut out))
+            .flatten();
         let spec = LaunchSpec {
             agent: r,
-            task: task.clone(),
+            task: task.clone().or_else(|| goal.as_deref().map(set_command)),
             run_dir: self.cfg.data_dir.join("run").join(agent.as_str()),
             hook_exe: self.cfg.hook_exe.clone(),
             home,
@@ -336,7 +340,7 @@ impl Engine {
         rt.interrupted_from = None;
         rt.last_hook_sent_at = 0;
         rt.cli = Some(cli);
-        rt.task_at_launch = task.is_some();
+        rt.task_at_launch = task.is_some() || goal.is_some();
         rt.last_task = task;
         rt.start_deadline = Some(deadline);
         rt.last_signal_at = now;
@@ -352,6 +356,7 @@ impl Engine {
             rt.worktree = worktree;
             rt.delivery = None;
         });
+        self.goal_launched(agent, goal.as_deref(), &mut out);
         self.usage_launch(agent, &stacked_prompt, &mut out);
         self.change(agent, &Trigger::Launch, None, &mut out);
         // Your message to a stopped agent is taken by the launch it starts (P3-D18).
@@ -430,12 +435,20 @@ impl Engine {
     }
 
     /// `PasteFailed`: a pending delivery is reported not taken, with the reason.
-    pub(super) fn on_paste_failed(&mut self, agent: &AgentName, reason: String) -> Vec<Event> {
-        if !self
-            .agents
-            .get(agent)
-            .is_some_and(|rt| rt.delivery.is_some())
+    pub(super) fn on_paste_failed(
+        &mut self,
+        agent: &AgentName,
+        reason: String,
+        dialog: bool,
+    ) -> Vec<Event> {
+        let mut out = Vec::new();
+        if self.agents.contains_key(agent)
+            && self.goal_paste_failed(agent, &reason, dialog, &mut out)
         {
+            return out;
+        }
+        let rt = self.agents.get(agent);
+        if !rt.is_some_and(|rt| rt.delivery.is_some()) {
             tracing::debug!(%agent, reason, "paste failed with no delivery pending");
             return Vec::new();
         }

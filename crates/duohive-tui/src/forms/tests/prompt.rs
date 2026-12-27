@@ -122,7 +122,7 @@ fn arrows_leave_the_prompt_at_its_ends() {
     press(&mut f, &org, Action::Up);
     assert!(f.focused_is(FieldId::Prompt));
     press(&mut f, &org, Action::Up);
-    assert!(f.focused_is(FieldId::Worktrees));
+    assert!(f.focused_is(FieldId::Goal));
     press(&mut f, &org, Action::Down);
     press(&mut f, &org, Action::Down);
     press(&mut f, &org, Action::Down);
@@ -136,15 +136,12 @@ fn tab_leaves_the_prompt() {
     let (f, _) = prompt_form("one\ntwo");
     let mut m = prompt_model(f);
     for (code, on) in [
-        (KeyCode::Tab, None),
-        (KeyCode::BackTab, Some(FieldId::Prompt)),
+        (KeyCode::BackTab, FieldId::Goal),
+        (KeyCode::Tab, FieldId::Prompt),
     ] {
         let a = map_key(&m, KeyEvent::new(code, KeyModifiers::NONE)).expect("mapped");
         update(&mut m, a);
-        match on {
-            None => assert!(form(&m).on_save()),
-            Some(id) => assert!(form(&m).focused_is(id)),
-        }
+        assert!(form(&m).focused_is(on));
     }
 }
 

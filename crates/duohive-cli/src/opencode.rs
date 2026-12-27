@@ -10,10 +10,11 @@
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use duohive_core::adapter::{
-    CliAdapter, CliPresence, DialogCheck, HookCoverage, HookSignal, LaunchError, ModelList,
-    ModelListError, ScreenSignal, ScreenState,
+    CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, Interrupt,
+    LaunchError, ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use duohive_core::cli_kind::CliKind;
 use duohive_core::launch::{Key, LaunchCommand, LaunchFile, LaunchSpec};
@@ -44,9 +45,32 @@ const REPLY_FIELD: &str = "duohive_last_reply";
 /// The turn end of a turn that failed (S2.14, P2-D24).
 const FAILED_TURN: &str = "session.execution.failed";
 
+/// Why a goal is paused when the user stopped its turn.
+const STOPPED_BY_USER: &str = "Stopped by the user";
+/// Between the two `Escape`s that interrupt a turn.
+const ESCAPE_GAP: Duration = Duration::from_millis(300);
+
 /// OpenCode.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OpencodeAdapter;
+
+/// What a `goal` event says ([`OpencodeAdapter`]'s and the fake CLI's).
+pub(crate) fn goal_event(event: &str, payload: &Value) -> Option<GoalSignal> {
+    if event != "goal" {
+        return None;
+    }
+    let field = |key: &str| payload.get(key).and_then(Value::as_str);
+    let reason = field("reason").filter(|r| !r.is_empty());
+    Some(match (field("status"), reason) {
+        (None, _) => GoalSignal::Cleared,
+        (Some("active"), _) => GoalSignal::Active,
+        (Some("complete"), _) => GoalSignal::Met,
+        (Some("paused"), None | Some(STOPPED_BY_USER)) => GoalSignal::Paused,
+        (Some(status), reason) => GoalSignal::Ended {
+            reason: reason.unwrap_or(status).to_owned(),
+        },
+    })
+}
 
 impl CliAdapter for OpencodeAdapter {
     fn kind(&self) -> CliKind {
@@ -203,6 +227,22 @@ impl CliAdapter for OpencodeAdapter {
             state: screen_state(screen),
             last_reply: None,
             waiting_on: None,
+            goal: None,
+        }
+    }
+
+    /// The plugin's `goal` event: `{status, reason}`, with no status once the goal is
+    /// cleared. OpenCode gives a goal up as `paused` with its reason (spike G2).
+    fn goal_signal(&self, event: &str, payload: &Value) -> Option<GoalSignal> {
+        goal_event(event, payload)
+    }
+
+    /// The first `Escape` asks, the second within a few seconds interrupts (spike G1).
+    fn interrupt(&self) -> Interrupt {
+        Interrupt {
+            key: Key::Escape,
+            presses: 2,
+            gap: ESCAPE_GAP,
         }
     }
 
@@ -228,6 +268,10 @@ impl CliAdapter for OpencodeAdapter {
     /// 6), so the screen is read again before the paste and before `Enter`.
     fn dialog_check(&self) -> Option<DialogCheck> {
         Some(dialog_open)
+    }
+
+    fn question_check(&self) -> Option<DialogCheck> {
+        Some(|screen| dialog_open(screen) || screen_state(screen) == Some(ScreenState::NeedsInput))
     }
 
     /// One `opencode session list` per directory, filtered by `directory` (R2).

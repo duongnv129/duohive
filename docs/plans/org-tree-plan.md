@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-11-29. The design was approved by the author on 2026-11-29 and is written into the three living documents on `docs/org-inline-tree`. Built on `feat/org-tree` (2026-11-29), not merged. It supersedes [org-boxes-plan](org-boxes-plan.md): the boxes, the Manager card, the wordmark, the classic connector tree and the Org layout setting are removed; the team colour (OB.1 to OB.3a, OB.8) stays.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax. The specs land first: the author merges `docs/org-inline-tree`. Then work on a branch `feat/org-tree` from `main`, one commit per task.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** The org pane is one inline tree at every size: a line per team, role and agent, folded with `▾` `▸`, a rule in the team's colour after each team's name, and each agent's glyph, name, time and last reply on one line. Selecting a row never changes any row's height.
 

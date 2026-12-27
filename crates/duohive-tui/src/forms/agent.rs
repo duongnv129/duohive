@@ -10,6 +10,7 @@ use duohive_core::org::{Fields, NodeKey, Org, RoleKey};
 use duohive_core::status::AgentState;
 use duohive_core::validate::{DirProbe, next_agent_names};
 
+use super::goal::{OWN_PROMPT, Saved, use_as};
 use super::{
     Field, FieldId, FieldKind, Form, Look, RENAME_WHILE_STOPPED, Target, cli_choice, placeholder,
     worktree_choice,
@@ -45,7 +46,13 @@ impl Form {
         let parent = NodeKey::Role(role.clone());
         let title = format!("New agent · {}", org.breadcrumb(&parent));
         let target = Target::NewAgent(role.clone());
-        build(org, &parent, title, target, &name, &Fields::default()).ready(org, dirs, home)
+        let saved = Saved {
+            name: None,
+            state: AgentState::Stopped,
+            fields: Fields::default(),
+            goal: false,
+        };
+        build(org, &parent, title, target, &name, saved).ready(org, dirs, home)
     }
 
     /// Edits `name`; renaming only while it is stopped and has no worktree row
@@ -58,28 +65,32 @@ impl Form {
         dirs: &dyn DirProbe,
         home: &Path,
     ) -> Form {
-        let (parent, own) = match org.find_agent(name) {
+        let (parent, own, goal) = match org.find_agent(name) {
             Some(loc) => (
                 NodeKey::Role(RoleKey {
                     team: loc.team.map(|t| t.name.clone()),
                     role: loc.role.name.clone(),
                 }),
                 loc.agent.fields.clone(),
+                loc.agent.goal,
             ),
-            None => (NodeKey::Duo, Fields::default()),
+            None => (NodeKey::Duo, Fields::default(), false),
         };
         let title = format!(
             "Edit agent · {}",
             org.breadcrumb(&NodeKey::Agent(name.clone()))
         );
         let target = Target::EditAgent(name.clone());
-        let mut f = build(org, &parent, title, target, name.as_str(), &own);
         let state = view.status.state;
+        let saved = Saved {
+            name: Some(name.clone()),
+            state,
+            fields: own,
+            goal,
+        };
+        let mut f = build(org, &parent, title, target, name.as_str(), saved);
         if state != AgentState::Stopped || has_worktrees {
             lock_name(&mut f);
-        }
-        if state.is_running() {
-            f.footer = Some(format!("{name} is running: changes apply on next start"));
         }
         f.ready(org, dirs, home)
     }
@@ -100,14 +111,15 @@ fn build(
     title: String,
     target: Target,
     name: &str,
-    own: &Fields,
+    saved: Saved,
 ) -> Form {
+    let own = &saved.fields;
     let inherited = inherited_for(org, parent);
     let levels: Vec<&str> = inherited.prompts.iter().map(|(l, _)| l.as_str()).collect();
-    let prompt_look = Look {
+    let use_look = Look {
         heading: Some(format!("Prompt  (stacks under: {})", levels.join(SEP))),
         blank_before: true,
-        ..Look::default()
+        ..look(0)
     };
     let effort_look = Look {
         same_row: true,
@@ -137,11 +149,13 @@ fn build(
         Field::text(FieldId::Flags, "Flags", own.flags.as_deref(), look(30))
             .with_placeholder(placeholder(inherited.flags.as_ref())),
         worktree_choice(&inherited, own.worktree, look(0)),
-        Field::prompt("Own prompt", own.prompt.as_deref(), prompt_look),
+        use_as(saved.goal, use_look),
+        Field::prompt(OWN_PROMPT, own.prompt.as_deref(), Look::default()),
     ];
     let mut f = Form::build(title, target, fields, WIDTH);
     f.stacked = inherited.prompts.clone();
     f.inherited_dir = inherited.directory.map(|d| d.value);
+    f.saved = Some(saved);
     f
 }
 
@@ -151,6 +165,7 @@ pub(super) fn edit(f: &Form) -> Option<OrgEdit> {
     let draft = AgentDraft {
         name,
         fields: f.fields_value(),
+        goal: f.goal_on(),
     };
     Some(match &f.target {
         Target::NewAgent(role) => OrgEdit::AddAgent {

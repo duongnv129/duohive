@@ -1,0 +1,20 @@
+{
+  "id": "evt_goal",
+  "created": 1798291687605,
+  "type": "rpc.opencode.goal.changed",
+  "location": {
+    "directory": "/private/tmp/goal"
+  },
+  "data": {
+    "sessionID": "ses_goal",
+    "goal": {
+      "id": "goal-1",
+      "objective": "Run: sleep 41; echo ALPHA. Met when ALPHA is shown.",
+      "status": "paused",
+      "reason": "Stopped by the user",
+      "rounds": 0,
+      "maxRounds": 50,
+      "updatedAt": 1798291687605
+    }
+  }
+}

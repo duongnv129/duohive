@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::cli_kind::CliKind;
 use crate::duo::DUO_PROMPT;
+use crate::goal::goal_of;
 use crate::names::{AgentName, NodeName};
 use crate::org::{Fields, NodeKey, Org, RoleKey};
 use crate::validate::FieldError;
@@ -35,6 +36,8 @@ pub struct ResolvedAgent {
     pub worktree: bool,
     /// The stacked prompt.
     pub prompt: String,
+    /// Its session goal: its own prompt, trimmed and left out of the stack (TD §5.9).
+    pub goal: Option<String>,
 }
 
 /// One level of the prompt stack.
@@ -218,6 +221,7 @@ pub fn resolve(org: &Org, agent: &AgentName) -> Result<ResolvedAgent, FieldError
                 (PromptLevel::Org, d.prompt.as_deref()),
                 (PromptLevel::Duo, Some(DUO_PROMPT)),
             ]),
+            goal: None,
         });
     }
     let Some(loc) = org.find_agent(agent) else {
@@ -235,7 +239,12 @@ pub fn resolve(org: &Org, agent: &AgentName) -> Result<ResolvedAgent, FieldError
         None => Vec::new(),
     };
     let mut stack = vec![(PromptLevel::Org, d.prompt.as_deref())];
-    stack.extend(lv.iter().map(|(l, f)| (l.clone(), f.prompt.as_deref())));
+    stack.extend(
+        lv.iter()
+            .filter(|(l, _)| !(loc.agent.goal && matches!(l, PromptLevel::Agent(_))))
+            .map(|(l, f)| (l.clone(), f.prompt.as_deref())),
+    );
+    let goal = goal_of(loc.agent.goal, loc.agent.fields.prompt.as_deref()).map(str::to_owned);
     Ok(ResolvedAgent {
         name: agent.clone(),
         is_duo: false,
@@ -247,6 +256,7 @@ pub fn resolve(org: &Org, agent: &AgentName) -> Result<ResolvedAgent, FieldError
             .map_or_else(|| d.effort.clone(), |v| Some(v.value)),
         worktree: nearest(&lv, |f| f.worktree).map_or(d.worktree, |v| v.value),
         prompt: stack_prompt(&stack),
+        goal,
     })
 }
 
@@ -298,6 +308,39 @@ mod tests {
             resolve(&org, &n("billing-api")).unwrap().prompt,
             "# Org\nAsk before you delete anything.\n\n# Role: Backend\nAPI URLs use hyphens.\n\n# Agent: billing-api\nOwns billing."
         );
+    }
+
+    #[test]
+    fn a_goal_is_left_out_of_the_instructions() {
+        let mut org = example_org();
+        set_prompts(&mut org);
+        let billing = &mut org.teams[0].roles[0].agents[1];
+        billing.goal = true;
+        billing.fields.prompt = Some("  Ship it.  ".into());
+        let r = resolve(&org, &n("billing-api")).unwrap();
+        assert_eq!(r.goal.as_deref(), Some("Ship it."));
+        assert_eq!(
+            r.prompt,
+            "# Org\nAsk before you delete anything.\n\n# Role: Backend\nAPI URLs use hyphens."
+        );
+        assert_eq!(resolve(&org, &n("auth-service")).unwrap().goal, None);
+    }
+
+    #[test]
+    fn without_the_flag_or_a_prompt_there_is_no_goal() {
+        let mut org = example_org();
+        set_prompts(&mut org);
+        let r = resolve(&org, &n("billing-api")).unwrap();
+        assert_eq!(r.goal, None);
+        assert!(r.prompt.ends_with("# Agent: billing-api\nOwns billing."));
+        for blank in [None, Some(""), Some("  \n")] {
+            let billing = &mut org.teams[0].roles[0].agents[1];
+            billing.goal = true;
+            billing.fields.prompt = blank.map(str::to_owned);
+            let r = resolve(&org, &n("billing-api")).unwrap();
+            assert_eq!(r.goal, None);
+            assert!(r.prompt.ends_with("# Role: Backend\nAPI URLs use hyphens."));
+        }
     }
 
     #[test]

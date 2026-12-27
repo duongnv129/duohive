@@ -2,11 +2,13 @@
 
 use std::path::{Path, PathBuf};
 
-use duohive_core::adapter::{CliAdapter, HookCoverage, HookSignal, LaunchError, ScreenState};
+use duohive_core::adapter::{
+    CliAdapter, GoalSignal, HookCoverage, HookSignal, Interrupt, LaunchError, ScreenState,
+};
 use duohive_core::cli_kind::CliKind;
 use duohive_core::launch::{Key, LaunchCommand, LaunchFile, LaunchSpec};
 use duohive_core::testkit::{example_org, n};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::*;
 
@@ -818,5 +820,61 @@ fn opencode_launch_resume_has_no_task_prompt() {
     assert_eq!(
         plain.args.last().map(String::as_str),
         Some("--prompt=do the thing")
+    );
+}
+
+/// The hook payload the plugin sends for a recorded goal event.
+fn goal_payload(name: &str) -> Value {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/opencode/goal");
+    let text = std::fs::read_to_string(format!("{dir}/{name}.json")).unwrap();
+    let event: Value = serde_json::from_str(&text).unwrap();
+    let goal = &event["data"]["goal"];
+    json!({"status": goal["status"], "reason": goal["reason"]})
+}
+
+#[test]
+fn goal_events_say_how_the_goal_is() {
+    let signal = |payload: &Value| OpencodeAdapter.goal_signal("goal", payload);
+    assert_eq!(signal(&goal_payload("active")), Some(GoalSignal::Active));
+    assert_eq!(signal(&goal_payload("paused")), Some(GoalSignal::Paused));
+    assert_eq!(signal(&goal_payload("complete")), Some(GoalSignal::Met));
+    assert_eq!(signal(&goal_payload("cleared")), Some(GoalSignal::Cleared));
+    let Some(GoalSignal::Ended { reason }) = signal(&goal_payload("failed")) else {
+        panic!("not ended");
+    };
+    assert!(
+        reason.starts_with("The goal is self-contradictory"),
+        "{reason}"
+    );
+    assert_eq!(
+        signal(&json!({"status": "paused"})),
+        Some(GoalSignal::Paused)
+    );
+    for (payload, reason) in [
+        (
+            json!({"status": "blocked", "reason": "no budget"}),
+            "no budget",
+        ),
+        (json!({"status": "blocked"}), "blocked"),
+    ] {
+        let want = GoalSignal::Ended {
+            reason: reason.into(),
+        };
+        assert_eq!(signal(&payload), Some(want));
+    }
+    let active = goal_payload("active");
+    assert_eq!(OpencodeAdapter.goal_signal("busy", &active), None);
+    assert_eq!(OpencodeAdapter.parse_hook("goal", &active), None);
+}
+
+#[test]
+fn interrupt_is_two_escapes_300_ms_apart() {
+    assert_eq!(
+        OpencodeAdapter.interrupt(),
+        Interrupt {
+            key: Key::Escape,
+            presses: 2,
+            gap: std::time::Duration::from_millis(300),
+        }
     );
 }

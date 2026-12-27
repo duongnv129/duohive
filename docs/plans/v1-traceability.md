@@ -39,8 +39,8 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | Should | Type straight into an agent's pane | 2 | 2.7 |
 | Should | Worktree option when giving work; removed once merged | 2 | 2.11–2.16 |
 | Should | Model and effort picked from what each CLI offers | 4 | 4.5 (replaces D14) |
-| Should | Directory fields suggest folders as you type (v1.1) | after 4 | [Directory suggestions plan](dir-suggest-plan.md) DSP.1–DSP.6 |
-| Should | One text editor for prompts and tasks; one changeable new-line key (v1.1) | after 4 | [Prompt editor plan](prompt-editor-plan.md) PE.1–PE.12 |
+| Should | Directory fields suggest folders as you type | after 4 | [Directory suggestions plan](dir-suggest-plan.md) DSP.1–DSP.6 |
+| Should | One text editor for prompts and tasks; one changeable new-line key | after 4 | [Prompt editor plan](prompt-editor-plan.md) PE.1–PE.12 |
 | Should | Every action by key and by mouse: the wheel and click to select (P2-D25) | 2 | 2.21 |
 | Should | Every action by key and by mouse: the rest; `?` key map | 4 | 4.6–4.9 |
 | Should | Key bindings you can change (Keys screen refuses clashes) | 4 | 4.6 |
@@ -49,8 +49,10 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | Could | Zoom the agent pane | 2 | 2.8 |
 | Could | Compact tree view: hide last replies (`v`) | 1 | T24 |
 | Could | Compact tree view: folding at 80–99 columns | 2 | 2.5 |
-| v1.1 | Resume an old session | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 1; design in TD §5.6; plan [v1.1-resume-plan](v1.1-resume-plan.md) (tasks R.1 to R.13 built on the branch `feat/resume-session`, not released; hand check R.14 pending, [open items](v1.1-roadmap.md#open-items)); UI §4.13 rows below |
-| v1.1 | Pick up where you left off | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 2; design in TD §5.7; plan [restart-resume-plan](restart-resume-plan.md) (shipped in 0.1.0-alpha.7; hand check RR.10 pending) |
+| Should | Resume an old session | after 4 | TD §5.6; [resume-plan](resume-plan.md) R.1–R.14 |
+| Should | Pick up where you left off | after 4 | TD §5.7; [restart-resume-plan](restart-resume-plan.md) RR.1–RR.10 |
+| Should | Learn from your own use; chat hidden by default | after 4 | TD §5.8; [learn-from-use-plan](learn-from-use-plan.md) LU.1–LU.11 |
+| Should | Session goal | after 4 | TD §5.9; [session-goal-plan](session-goal-plan.md) SG.1–SG.10 |
 
 ## PRD — Other requirements
 
@@ -140,17 +142,17 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | §4.12 Errors and empty states: errored row's `space retry` | 2 | 2.15 |
 | §4.12 Errors and empty states: empty role, full copy (`… or ask Duo`) | 3 | 3.9 |
 | §4.12 Errors and empty states: worktree creation error | 2 | 2.12 |
-| §4.13 Resume an old session: the picker, search, count and entries | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 1; built: R.4 `8ebac08` (types), R.9 `39333a3`/`e3c9e22` (Claude Code reader), R.10 `817cc2f` (OpenCode reader), R.11 `abe070a` (wiring), R.13 `b1c4330` (picker) |
-| §4.13 Resume an old session: `r` on a running agent says to stop it first; `s` still starts fresh; resume is never automatic | v1.1 | feature 1; PRD *Asked for, never automatic*; built: R.8 `c67bedd`, R.12 `7a8c001`/`8cb9c94` |
-| §4.13 Resume an old session: continues the original session itself (`--resume` / `--session`), not a fork | v1.1 | feature 1; TD §5.6; spikes R1 `8aaf8fc`, R2 `1011dbd`; built: R.9 `39333a3`, R.10 `817cc2f` |
-| §4.13 Resume an old session: spikes R1 (Claude Code), R2 (OpenCode), R3 (OpenCode plugin) before the v1.1 plan | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) *Before planning*; TD §5.6; done: [spike report](spike-report.md) R1 `8aaf8fc`, R2 `1011dbd`/`29e283e`, R3 `6b54205`/`a372a4b` |
-| §4.13 Resume an old session: entries from the agent's directory and kept worktrees; the worktree is in use again | v1.1 | feature 1; TD §5.3, §5.6; built: R.7 `80e5dbb`, R.8 `c67bedd` |
-| §4.13 Resume an old session: after resuming, at rest, no task typed, queued messages at the first rest | v1.1 | feature 1; TD §5.6, §6.3; built: R.8 `c67bedd`, R.9 `e3c9e22` (no task on resume) |
-| §4.13 Resume an old session: `in use by <agent>` refusal | v1.1 | feature 1; TD §5.6 (`sessions.cli_session_id`); built: R.5 `dbf0a03` (column), R.6 `8d3d017` (recorded from hooks), R.7 `80e5dbb` (marking), R.8 `c67bedd`/`f60229f` (refusal) |
-| §4.13 Resume an old session: 5-minute `may be open elsewhere` confirmation | v1.1 | feature 1; built: R.13 `b1c4330` |
-| §4.13 Resume an old session: empty and unreadable states | v1.1 | feature 1; TD §8; built: R.7 `80e5dbb`, R.13 `b1c4330` |
-| §4.13 Resume an old session: errored agent closes its still-up session first | v1.1 | feature 1; TD §5.5, §5.6; built: R.8 `c67bedd` |
-| §4.13 Resume an old session: `r` in the key table, key map, footer, node menu and Keys screen | v1.1 | feature 1; built: R.12 `7a8c001`, `8cb9c94` (Agent pane too) |
+| §4.13 Resume an old session: the picker, search, count and entries | after 4 | [resume-plan](resume-plan.md); built: R.4 `8ebac08` (types), R.9 `39333a3`/`e3c9e22` (Claude Code reader), R.10 `817cc2f` (OpenCode reader), R.11 `abe070a` (wiring), R.13 `b1c4330` (picker) |
+| §4.13 Resume an old session: `r` on a running agent says to stop it first; `s` still starts fresh; resume is never automatic | after 4 | [resume-plan](resume-plan.md); PRD *Asked for, never automatic*; built: R.8 `c67bedd`, R.12 `7a8c001`/`8cb9c94` |
+| §4.13 Resume an old session: continues the original session itself (`--resume` / `--session`), not a fork | after 4 | [resume-plan](resume-plan.md); TD §5.6; spikes R1 `8aaf8fc`, R2 `1011dbd`; built: R.9 `39333a3`, R.10 `817cc2f` |
+| §4.13 Resume an old session: spikes R1 (Claude Code), R2 (OpenCode), R3 (OpenCode plugin) before the plan | after 4 | [resume-plan](resume-plan.md) R.1–R.3; TD §5.6; done: [spike report](spike-report.md) R1 `8aaf8fc`, R2 `1011dbd`/`29e283e`, R3 `6b54205`/`a372a4b` |
+| §4.13 Resume an old session: entries from the agent's directory and kept worktrees; the worktree is in use again | after 4 | [resume-plan](resume-plan.md); TD §5.3, §5.6; built: R.7 `80e5dbb`, R.8 `c67bedd` |
+| §4.13 Resume an old session: after resuming, at rest, no task typed, queued messages at the first rest | after 4 | [resume-plan](resume-plan.md); TD §5.6, §6.3; built: R.8 `c67bedd`, R.9 `e3c9e22` (no task on resume) |
+| §4.13 Resume an old session: `in use by <agent>` refusal | after 4 | [resume-plan](resume-plan.md); TD §5.6 (`sessions.cli_session_id`); built: R.5 `dbf0a03` (column), R.6 `8d3d017` (recorded from hooks), R.7 `80e5dbb` (marking), R.8 `c67bedd`/`f60229f` (refusal) |
+| §4.13 Resume an old session: 5-minute `may be open elsewhere` confirmation | after 4 | [resume-plan](resume-plan.md); built: R.13 `b1c4330` |
+| §4.13 Resume an old session: empty and unreadable states | after 4 | [resume-plan](resume-plan.md); TD §8; built: R.7 `80e5dbb`, R.13 `b1c4330` |
+| §4.13 Resume an old session: errored agent closes its still-up session first | after 4 | [resume-plan](resume-plan.md); TD §5.5, §5.6; built: R.8 `c67bedd` |
+| §4.13 Resume an old session: `r` in the key table, key map, footer, node menu and Keys screen | after 4 | [resume-plan](resume-plan.md); built: R.12 `7a8c001`, `8cb9c94` (Agent pane too) |
 | §5 Interaction rules: keys, typing, quit, destructive confirms, calm | 1 | T24 |
 | §5 Interaction rules: typing goes where focus is (agent pane, chat) | 2 | 2.5, 2.7 |
 | §5 Interaction rules: cards answer only with focus | 3 | 3.10 |

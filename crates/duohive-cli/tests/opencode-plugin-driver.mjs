@@ -226,6 +226,7 @@ const results = {};
     () => m.event("session.text.ended", { sessionID: "s", ordinal: "x", text: null }),
     () => m.event("session.execution.failed", { sessionID: "s", error: "garbage" }),
     () => m.event("session.execution.succeeded", null),
+    () => m.event("rpc.opencode.goal.changed", { sessionID: "s", goal: 5 }),
     () => m.event(undefined, undefined),
     async () => {
       m.fake.push(null);
@@ -395,6 +396,28 @@ const results = {};
   });
   await quiet("trim", 5);
   await trim.cleanup();
+}
+
+// A goal is reported when it is new or its status changes, not at each round.
+{
+  const goal = await instance("goal", hookExe);
+  const changed = (g) => goal.event("rpc.opencode.goal.changed", { sessionID: "s", goal: g });
+  await changed({ id: "g1", status: "active", rounds: 0 });
+  await goal.event("session.execution.started", { sessionID: "s" });
+  await changed({ id: "g1", status: "active", rounds: 1 });
+  await changed({ id: "g2", status: "active", rounds: 0 });
+  await changed({ id: "g2", status: "complete", reason: "x".repeat(100000), rounds: 1 });
+  await goal.event("session.execution.succeeded", { sessionID: "s" });
+  await changed(null);
+  await changed(null);
+  await quiet("goal", 7);
+  await goal.cleanup();
+  const child = await instance("goal-child", hookExe);
+  await child.event("session.execution.started", { sessionID: "p" });
+  await child.event("session.created", { sessionID: "c", parentID: "p" });
+  await child.event("rpc.opencode.goal.changed", { sessionID: "c", goal: { id: "g", status: "active" } });
+  await quiet("goal-child", 2);
+  await child.cleanup();
 }
 
 // `evaluate` raises only allow → ask, only for edit and shell, and keeps an

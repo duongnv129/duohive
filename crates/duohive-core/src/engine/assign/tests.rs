@@ -396,6 +396,7 @@ fn clone_named_by_d11_skipping_taken() {
     org.roles[0].agents.push(crate::org::AgentDef {
         name: n("generalist-1"),
         fields: Fields::default(),
+        goal: false,
     });
     let mut h = Setup {
         org,
@@ -419,6 +420,25 @@ fn clone_named_by_d11_skipping_taken() {
     let (agent, _, _, from) = clone_of(&events);
     assert_eq!(agent.name, n("payments-backend-1"));
     assert_eq!(from.as_deref(), Some("auth-service"));
+}
+
+#[test]
+fn a_clone_takes_no_goal() {
+    let mut org = test_org();
+    let first = &mut org.roles[0].agents[0];
+    first.goal = true;
+    first.fields.prompt = Some("Ship it.".into());
+    first.fields.model = Some("opus".into());
+    let mut h = Setup {
+        org,
+        ..Setup::default()
+    }
+    .build();
+    all_working(&mut h);
+    let (agent, ..) = clone_of(&assign(&mut h, generalist(), None));
+    assert!(!agent.goal);
+    assert_eq!(agent.fields.prompt, None);
+    assert_eq!(agent.fields.model.as_deref(), Some("opus"));
 }
 
 #[test]

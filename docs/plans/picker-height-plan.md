@@ -4,13 +4,13 @@
 
 **History:** Plan, 2026-12-04. Approved by the author 2026-12-04 (UI edit approved first): the Start picker stops filling the terminal; `＋ New session` plus 5 sessions at most, New pinned on top, a steady height while searching.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** The Start picker is at most 24 rows tall however big the terminal is, with `＋ New session` always visible above the scrolling sessions.
 
 **Architecture:** One layout change in `crates/duohive-tui/src/render/resume.rs`. Today the New row is entry 0 of a window that fills the screen, so it scrolls away and the box grows with the terminal. The window now covers sessions only, under a pinned New row, and its size comes from one function. Input, hit areas and the engine are untouched.
 
-**Spec (already updated; the plan argues from it):** [UI §4.13](../ux/ui-spec.md#413-resume-an-old-session-v11), the *Height* bullet. The technical design says nothing about the layout, so it is unchanged.
+**Spec (already updated; the plan argues from it):** [UI §4.13](../ux/ui-spec.md#413-resume-an-old-session), the *Height* bullet. The technical design says nothing about the layout, so it is unchanged.
 
 ## Global Constraints
 

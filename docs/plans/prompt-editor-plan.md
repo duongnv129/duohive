@@ -5,7 +5,7 @@
 **History:** Plan, 2026-12-22. Designed with the author, who chose a full editor view for prompts over a growing field and over `$EDITOR`, text that follows the window's width up to 80 columns, one editor shared with Give work (where `enter` still gives the work), and `shift+enter` as a rebindable new-line key.
 Revised 2026-12-23 after the author tried it: the text is written inside the form instead of over it, and Give work looks and works the same (PE.10 to PE.13).
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** Prompts and Give work tasks are written in one shared text editor, and `shift+enter`, which the user can rebind, adds a line in every multi-line text.
 

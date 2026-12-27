@@ -4,7 +4,7 @@
 
 **History:** Plan, 2026-12-15. Designed with the author and approved 2026-12-15, the PRD, UI and TD edits first: tasks and feature use are recorded on the machine, raw rows rotate after 14 days into daily summaries kept 183 days, a review card starts Duo on a review that proposes at most 3 changes as ordinary cards, and the chat pane starts hidden.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox syntax.
+> **Kept as a record.** This plan is finished: go by its `State` line, not by the checkboxes, which were not all ticked.
 
 **Goal:** DuoHive records how each agent's tasks end and which features are used, keeps that data bounded on disk, and lets a review card make Duo propose prompt and org changes from it, each one approved by the author.
 
@@ -12,7 +12,7 @@
 
 **Tech Stack:** Rust 1.99.0, rusqlite (already in the workspace), the existing engine, MCP and TUI crates. No new dependency.
 
-**Specs (already updated; the plan argues from them):** [PRD *Learn from your own use*, *One screen*](../product/prd.md) · [UI §3, §4.6, §4.7, §4.10, §4.11, §4.14](../ux/ui-spec.md) · [TD §5.8, §6.2, §6.4, §7, §8](../design/technical-design.md#58-learn-from-use-v11).
+**Specs (already updated; the plan argues from them):** [PRD *Learn from your own use*, *One screen*](../product/prd.md) · [UI §3, §4.6, §4.7, §4.10, §4.11, §4.14](../ux/ui-spec.md) · [TD §5.8, §6.2, §6.4, §7, §8](../design/technical-design.md#58-learn-from-use).
 
 ## Global Constraints
 
@@ -277,7 +277,7 @@ Values from the design, as named constants in `duohive-core/src/usage.rs` and us
 ### Task LU.11: Acceptance and docs
 
 **Files:**
-- Modify: `docs/plans/status.md`, this plan's `State`, `docs/plans/v1.1-roadmap.md`, `docs/guide.md`, `CHANGELOG.md`, `docs/plans/bench-results.md`
+- Modify: `docs/plans/status.md`, this plan's `State`, `docs/plans/v1-roadmap.md`, `docs/guide.md`, `CHANGELOG.md`, `docs/plans/bench-results.md`
 
 - [ ] **Step 1:** Run `duohive bench --gate` at 10 and 100 agents with recording on; expected: every target still met (the flush is counted in idle CPU). A miss is a task to fix, not a note.
 - [ ] **Step 2:** Hand check in iTerm2 at 80×24 and 160×48 with real Claude Code and OpenCode agents: finish 20 tasks, answer the review card, approve one proposal, reject one, run `duohive stats`, erase, press `c`.
