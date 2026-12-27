@@ -12,6 +12,8 @@ use crate::format::{one_line, truncate_end, width};
 
 /// `inherit`: a field the node leaves to its parent.
 const INHERIT: &str = "inherit";
+/// The row for an agent's own prompt used as its session goal (UI §4.4.1).
+const GOAL: &str = "session goal";
 /// An org default with no value.
 const UNSET: &str = "unset";
 /// A prompt's first line is cut to this, so its line count stays in sight.
@@ -51,7 +53,16 @@ pub(crate) fn detail(edit: &OrgEdit, org: &Org) -> Vec<BodyLine> {
             rows.extend(added(&role.defaults));
             rows
         }
-        OrgEdit::AddAgent { agent, .. } => added(&agent.fields),
+        OrgEdit::AddAgent { agent, .. } => {
+            let mut rows = added(&agent.fields);
+            if agent.goal {
+                rows.push(BodyLine::plain(format!(
+                    "{INDENT}+ {GOAL}: {}",
+                    on_off(true)
+                )));
+            }
+            rows
+        }
         OrgEdit::EditTeam { key, draft } => {
             let old = org
                 .teams
@@ -65,8 +76,18 @@ pub(crate) fn detail(edit: &OrgEdit, org: &Org) -> Vec<BodyLine> {
             changed(key.role.as_str(), draft.name.as_str(), old, &draft.defaults)
         }
         OrgEdit::EditAgent { key, draft } => {
-            let old = org.find_agent(key).map(|a| &a.agent.fields);
-            changed(key.as_str(), draft.name.as_str(), old, &draft.fields)
+            let old = org.find_agent(key).map(|a| a.agent);
+            let was = old.is_some_and(|a| a.goal);
+            let mut rows = changes(
+                key.as_str(),
+                draft.name.as_str(),
+                old.map(|a| &a.fields),
+                &draft.fields,
+            );
+            if was != draft.goal {
+                rows.extend(edit_row(GOAL, &on_off(was), &on_off(draft.goal)));
+            }
+            or_no_changes(rows)
         }
         OrgEdit::EditOrgDefaults { defaults, duo } => defaults_changed(org, defaults, duo),
         OrgEdit::Delete(node) => removed(org, node).into_iter().collect(),
@@ -95,8 +116,13 @@ fn added(own: &Fields) -> Vec<BodyLine> {
     rows
 }
 
-/// `~ field: old → new` for each field that differs, a rename first.
+/// [`changes`], or a row that says there are none.
 fn changed(old_name: &str, new_name: &str, old: Option<&Fields>, new: &Fields) -> Vec<BodyLine> {
+    or_no_changes(changes(old_name, new_name, old, new))
+}
+
+/// `~ field: old → new` for each field that differs, a rename first.
+fn changes(old_name: &str, new_name: &str, old: Option<&Fields>, new: &Fields) -> Vec<BodyLine> {
     let blank = Fields::default();
     let before = field_values(old.unwrap_or(&blank));
     let after = field_values(new);
@@ -111,7 +137,7 @@ fn changed(old_name: &str, new_name: &str, old: Option<&Fields>, new: &Fields) -
             rows.extend(edit_row(name, &was, &now));
         }
     }
-    or_no_changes(rows)
+    rows
 }
 
 /// The org defaults' and Duo's changes.

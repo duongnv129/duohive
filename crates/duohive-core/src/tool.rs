@@ -602,6 +602,32 @@ impl<'a> Args<'a> {
         })
     }
 
+    /// A team's or a role's fields: only an agent has a session goal (TD §5.9).
+    fn defaults(&self) -> Result<Fields, ToolError> {
+        match self.goal()? {
+            None => self.fields(),
+            Some(_) => Err(invalid("fields.goal: only an agent has a goal")),
+        }
+    }
+
+    /// An agent's name, fields and whether its prompt is its session goal; left out, it isn't.
+    fn agent_draft(&self) -> Result<AgentDraft, ToolError> {
+        Ok(AgentDraft {
+            name: self.agent("name")?,
+            fields: self.fields()?,
+            goal: self.goal()?.unwrap_or(false),
+        })
+    }
+
+    /// `fields.goal`, when it is given.
+    fn goal(&self) -> Result<Option<bool>, ToolError> {
+        match self.0.get("fields").and_then(|f| f.get("goal")) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::Bool(on)) => Ok(Some(*on)),
+            Some(_) => Err(invalid("fields.goal: must be true or false")),
+        }
+    }
+
     fn role_key(&self, field: &str) -> Result<RoleKey, ToolError> {
         let r = self.object(field)?;
         Ok(RoleKey {
@@ -649,7 +675,7 @@ fn parse_change(v: &Value) -> Result<OrgEdit, ToolError> {
     Ok(match op {
         "add_team" => OrgEdit::AddTeam(TeamDraft {
             name: named("name")?,
-            defaults: c.fields().map_err(prefixed)?,
+            defaults: c.defaults().map_err(prefixed)?,
             color: None,
         }),
         "add_role" => {
@@ -664,7 +690,7 @@ fn parse_change(v: &Value) -> Result<OrgEdit, ToolError> {
                 team: c.opt_node("team").map_err(prefixed)?,
                 role: RoleDraft {
                     name: named("name")?,
-                    defaults: c.fields().map_err(prefixed)?,
+                    defaults: c.defaults().map_err(prefixed)?,
                     color: None,
                 },
                 agents: u8::try_from(agents).unwrap_or(0),
@@ -672,17 +698,13 @@ fn parse_change(v: &Value) -> Result<OrgEdit, ToolError> {
         }
         "add_agent" => OrgEdit::AddAgent {
             role: c.role_key("role").map_err(prefixed)?,
-            agent: AgentDraft {
-                name: c.agent("name").map_err(prefixed)?,
-                fields: c.fields().map_err(prefixed)?,
-                goal: false,
-            },
+            agent: c.agent_draft().map_err(prefixed)?,
         },
         "edit_team" => OrgEdit::EditTeam {
             key: named("team")?,
             draft: TeamDraft {
                 name: named("name")?,
-                defaults: c.fields().map_err(prefixed)?,
+                defaults: c.defaults().map_err(prefixed)?,
                 color: None,
             },
         },
@@ -690,17 +712,13 @@ fn parse_change(v: &Value) -> Result<OrgEdit, ToolError> {
             key: c.role_key("role").map_err(prefixed)?,
             draft: RoleDraft {
                 name: named("name")?,
-                defaults: c.fields().map_err(prefixed)?,
+                defaults: c.defaults().map_err(prefixed)?,
                 color: None,
             },
         },
         "edit_agent" => OrgEdit::EditAgent {
             key: c.agent("agent").map_err(prefixed)?,
-            draft: AgentDraft {
-                name: c.agent("name").map_err(prefixed)?,
-                fields: c.fields().map_err(prefixed)?,
-                goal: false,
-            },
+            draft: c.agent_draft().map_err(prefixed)?,
         },
         "move" => {
             let node = parse_node(c.get("node").map_err(prefixed)?, "change.node", false)?;

@@ -9,12 +9,13 @@ use serde_json::{Value, json};
 use super::super::Input;
 use super::super::harness::{Harness, Setup, test_org};
 use crate::adapter::Interrupt;
+use crate::card::{CardChange, CardSource};
 use crate::command::{AgentDraft, Command, OrgEdit};
 use crate::event::Event;
 use crate::goal::{GoalRow, GoalState};
 use crate::hook::HookMessage;
 use crate::launch::Key;
-use crate::org::{NodeKey, Org};
+use crate::org::{Fields, NodeKey, Org};
 use crate::ports::RuntimeEvent;
 use crate::status::AgentState;
 use crate::testkit::{RuntimeCall, n};
@@ -430,4 +431,28 @@ fn a_goal_removed_by_hand_with_its_agent_drops_its_row() {
     h.store.state.lock().unwrap().org_result = Ok(Some(org));
     h.send(Command::ReloadOrg);
     assert_eq!(row(&h), None);
+}
+
+#[test]
+fn approving_a_goal_edit_interrupts_as_a_save_does() {
+    let mut h = on_goal("Ship it.");
+    let agent = h.engine.org.find_agent(&n(A)).unwrap().agent.clone();
+    let edit = OrgEdit::EditAgent {
+        key: n(A),
+        draft: AgentDraft {
+            name: agent.name,
+            fields: Fields {
+                prompt: Some("Test it.".into()),
+                ..agent.fields
+            },
+            goal: true,
+        },
+    };
+    let change = CardChange::Org(edit);
+    let card = h
+        .engine
+        .raise_card(CardSource::Duo, change, None, &mut Vec::new());
+    assert_eq!(typed(&h), []);
+    h.send(Command::ApproveCard { card, edited: None });
+    assert_eq!(typed(&h), [interrupt("/goal Test it.")]);
 }

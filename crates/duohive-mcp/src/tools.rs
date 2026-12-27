@@ -147,6 +147,11 @@ fn change_schema() -> Value {
             "prompt": { "type": "string" },
         },
     });
+    let mut agent_fields = fields.clone();
+    agent_fields["properties"]["goal"] = json!({
+        "type": "boolean",
+        "description": "Agents only: use prompt as the session goal.",
+    });
     let team = json!({ "type": ["string", "null"] });
     let role = object(
         &json!({ "team": team, "role": { "type": "string" } }),
@@ -171,14 +176,14 @@ fn change_schema() -> Value {
             "team": team, "name": { "type": "string" }, "fields": fields,
             "agents": { "type": "integer", "minimum": 0, "maximum": 9 },
         }), &["name"]),
-        op("add_agent", json!({ "role": role, "name": { "type": "string" }, "fields": fields }),
-            &["role", "name"]),
+        op("add_agent", json!({ "role": role, "name": { "type": "string" },
+            "fields": agent_fields }), &["role", "name"]),
         op("edit_team", json!({ "team": { "type": "string" }, "name": { "type": "string" },
             "fields": fields }), &["team", "name"]),
         op("edit_role", json!({ "role": role, "name": { "type": "string" }, "fields": fields }),
             &["role", "name"]),
         op("edit_agent", json!({ "agent": { "type": "string" }, "name": { "type": "string" },
-            "fields": fields }), &["agent", "name"]),
+            "fields": agent_fields }), &["agent", "name"]),
         op("move", json!({ "node": node, "to": target }), &["node", "to"]),
         op("remove", json!({ "node": node }), &["node"]),
     ]})
