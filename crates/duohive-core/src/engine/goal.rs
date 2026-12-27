@@ -451,7 +451,15 @@ impl Engine {
     }
 
     /// The first prompt of a launch with no task and no session to resume: a pending goal.
-    pub(super) fn launch_goal(&mut self, agent: &AgentName) -> Option<String> {
+    pub(super) fn launch_goal(
+        &mut self,
+        agent: &AgentName,
+        out: &mut Vec<Event>,
+    ) -> Option<String> {
+        // Goals are taken up at the end of the reconnect; this start came sooner.
+        if self.reconnect.is_some() && self.load_goals(out) {
+            self.sync_goal(agent, false, out);
+        }
         let pending = self.rt_mut(agent).goal.is(GoalState::Pending);
         pending.then(|| self.goal_text(agent)).flatten()
     }

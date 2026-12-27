@@ -170,6 +170,24 @@ fn message(h: &mut Harness, text: &str) {
     });
 }
 
+/// A start can come before DuoHive has looked at the windows left from last time.
+#[test]
+fn an_early_start_still_works_on_the_goal() {
+    let mut h = Setup {
+        org: org_with("Ship it.", true),
+        ..Setup::default()
+    }
+    .build();
+    h.engine.start_up();
+    h.start(A);
+    assert!(h.rt(A).task_at_launch, "launched with the goal");
+    h.input(Input::Runtime(RuntimeEvent::Inventory(Vec::new())));
+    say(&mut h, "session-start");
+    assert_eq!(h.state(A), AgentState::Working);
+    goal_says(&mut h, "active");
+    assert_eq!(row(&h).unwrap().state, GoalState::Active);
+}
+
 #[test]
 fn starting_an_agent_with_a_goal_passes_it_as_the_first_prompt() {
     let mut h = with_goal("Ship it.");

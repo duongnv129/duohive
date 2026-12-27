@@ -9,6 +9,9 @@
 //! the script answers makes its tool calls instead and replies its reply
 //! ([`script`]). A turn whose text starts with `ask ` first asks: it shows
 //! `allow? (y/n)` and fires `needs-input`, and the next line answers it.
+//! `/goal <text>` runs one turn after another on the text, until it has run three
+//! or another goal or `/goal clear` comes; each change is a `goal` event with its
+//! status. A line that comes with an `Escape` ends the turn under way.
 //! `/exit` (or the end of stdin) fires `session-end` and exits 0.
 //! With `--ignore-input`, every other stdin line is dropped: a typed-in task is
 //! never taken (P2-D11).
@@ -17,7 +20,7 @@
 //! With `--stamp-file`, every printed prompt appends the clock to that file:
 //! the bench reads it as the screen-read path's `t0`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs::OpenOptions;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -37,8 +40,15 @@ const WORKING: &str = "working…";
 const EXIT: &str = "/exit";
 const SLOW_WORD: &str = "slow";
 const LONG_WORD: &str = "long";
+/// The reply of a turn cut short.
+const INTERRUPTED: &str = "interrupted";
 const ASK_PREFIX: &str = "ask ";
 const ASKING: &str = "allow? (y/n)";
+const GOAL_PREFIX: &str = "/goal ";
+const GOAL_CLEAR: &str = "clear";
+/// A goal is met after this many turns.
+const GOAL_TURNS: u32 = 3;
+const ESCAPE: char = '\u{1b}';
 const TICK: Duration = Duration::from_millis(100);
 const TURN: Duration = Duration::from_secs(1);
 const SLOW_TURN: Duration = Duration::from_secs(3);
@@ -86,19 +96,94 @@ pub fn run_bench_agent(args: &BenchAgentArgs, env: &HashMap<String, String>) -> 
         asked: None,
         script,
         stamp_file: args.stamp_file.clone(),
+        input: Lines::stdin(),
+        goal: None,
     };
     agent.hooks.fire("session-start", json!({}));
     show(PROMPT);
     let mut going = args.task.as_deref().is_none_or(|t| agent.task(t));
-    let stdin = io::stdin();
-    let mut lines = stdin.lock().split(b'\n');
     while going {
-        let Some(Ok(bytes)) = lines.next() else { break };
-        going = agent.line(&String::from_utf8_lossy(&bytes));
+        if agent.goal.is_some() && !agent.input.has_line() {
+            agent.goal_turn();
+            continue;
+        }
+        let Some(line) = agent.input.next() else {
+            break;
+        };
+        going = agent.line(&line);
     }
     agent.hooks.fire("session-end", json!({}));
     agent.hooks.finish();
     ExitCode::SUCCESS
+}
+
+/// The lines typed in, read on a thread so a turn can be interrupted.
+struct Lines {
+    rx: mpsc::Receiver<String>,
+    /// Lines that came during a turn.
+    waiting: VecDeque<String>,
+}
+
+impl Lines {
+    fn new(rx: mpsc::Receiver<String>) -> Self {
+        Self {
+            rx,
+            waiting: VecDeque::new(),
+        }
+    }
+
+    /// Stdin's lines; with no thread to read them there are none, as at its end.
+    fn stdin() -> Self {
+        let (tx, rx) = mpsc::channel();
+        let _ = thread::Builder::new()
+            .name("bench-agent-stdin".to_owned())
+            .spawn(move || {
+                for bytes in io::stdin().lock().split(b'\n') {
+                    let Ok(bytes) = bytes else { break };
+                    if tx
+                        .send(String::from_utf8_lossy(&bytes).into_owned())
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            });
+        Self::new(rx)
+    }
+
+    /// The next line, waited for; `None` at the end of stdin.
+    fn next(&mut self) -> Option<String> {
+        self.waiting.pop_front().or_else(|| self.rx.recv().ok())
+    }
+
+    /// Whether a line is waiting.
+    fn has_line(&mut self) -> bool {
+        self.waiting.extend(self.rx.try_iter());
+        !self.waiting.is_empty()
+    }
+
+    /// Waits `pause`; true as soon as a line with an `Escape` comes. `/exit` interrupts
+    /// nothing: a stop ends a long turn by its grace.
+    fn interrupted_within(&mut self, pause: Duration) -> bool {
+        let end = Instant::now() + pause;
+        while let Some(left) = end.checked_duration_since(Instant::now()) {
+            match self.rx.recv_timeout(left) {
+                Ok(line) => {
+                    let interrupts = line.contains(ESCAPE) && !line.trim_end().ends_with(EXIT);
+                    self.waiting.push_back(line);
+                    if interrupts {
+                        return true;
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => return false,
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    thread::sleep(left);
+                    return false;
+                }
+            }
+        }
+        false
+    }
 }
 
 struct Agent {
@@ -110,6 +195,10 @@ struct Agent {
     script: Option<Script>,
     /// Where the prompt times are appended (`--stamp-file`).
     stamp_file: Option<PathBuf>,
+    /// What is typed in.
+    input: Lines,
+    /// The goal under way and the turns it has run.
+    goal: Option<(String, u32)>,
 }
 
 impl Agent {
@@ -139,10 +228,44 @@ impl Agent {
             self.work(&asked);
         } else if text.is_empty() {
             show(PROMPT);
+        } else if let Some(goal) = text.strip_prefix(GOAL_PREFIX) {
+            self.set_goal(goal.trim());
         } else {
             self.turn(text);
         }
         true
+    }
+
+    /// `/goal <text>`: its turns follow while no line waits.
+    fn set_goal(&mut self, text: &str) {
+        let cleared = text == GOAL_CLEAR;
+        self.goal = (!cleared).then(|| (text.to_owned(), 0));
+        let status = (!cleared).then_some("active");
+        self.hooks.fire("goal", json!({ "status": status }));
+        if cleared {
+            show(PROMPT);
+        }
+    }
+
+    /// One turn on the goal; its last one meets it, reported before the turn's end.
+    fn goal_turn(&mut self) {
+        let Some((text, turns)) = self.goal.take() else {
+            return;
+        };
+        show("\n");
+        self.hooks.fire("busy", json!({}));
+        if !self.pass_time(TURN) {
+            self.goal = Some((text, turns));
+            self.end_turn(INTERRUPTED);
+            return;
+        }
+        let turns = turns + 1;
+        if turns < GOAL_TURNS {
+            self.goal = Some((text.clone(), turns));
+        } else {
+            self.hooks.fire("goal", json!({ "status": "complete" }));
+        }
+        self.end_turn(&format!("done: {text}"));
     }
 
     /// One turn: `busy`, then a question when it starts with `ask `, else the work.
@@ -180,6 +303,7 @@ impl Agent {
     }
 
     /// The rest of a turn: `working…` lines, a reply, `turn-end`, the prompt.
+    /// An `Escape` cuts it short.
     fn work(&mut self, text: &str) {
         let length = if text.contains(LONG_WORD) {
             LONG_TURN
@@ -188,12 +312,23 @@ impl Agent {
         } else {
             TURN
         };
+        if self.pass_time(length) {
+            self.end_turn(&format!("done: {text}"));
+        } else {
+            self.end_turn(INTERRUPTED);
+        }
+    }
+
+    /// `working…` lines for `length`; false when an `Escape` ends the turn first.
+    fn pass_time(&mut self, length: Duration) -> bool {
         let start = Instant::now();
         while let Some(left) = length.checked_sub(start.elapsed()).filter(|l| !l.is_zero()) {
             show(&format!("{WORKING}\n"));
-            thread::sleep(left.min(TICK));
+            if self.input.interrupted_within(left.min(TICK)) {
+                return false;
+            }
         }
-        self.end_turn(&format!("done: {text}"));
+        true
     }
 
     /// The reply, `turn-end` with it, and the prompt: the prompt's time is the
@@ -309,6 +444,8 @@ mod tests {
             asked: None,
             script: None,
             stamp_file: Some(path.clone()),
+            input: Lines::new(mpsc::channel().1),
+            goal: None,
         };
         agent.end_turn("done: x");
         let text = std::fs::read_to_string(&path).unwrap();

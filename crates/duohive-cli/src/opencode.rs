@@ -54,6 +54,24 @@ const ESCAPE_GAP: Duration = Duration::from_millis(300);
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OpencodeAdapter;
 
+/// What a `goal` event says ([`OpencodeAdapter`]'s and the fake CLI's).
+pub(crate) fn goal_event(event: &str, payload: &Value) -> Option<GoalSignal> {
+    if event != "goal" {
+        return None;
+    }
+    let field = |key: &str| payload.get(key).and_then(Value::as_str);
+    let reason = field("reason").filter(|r| !r.is_empty());
+    Some(match (field("status"), reason) {
+        (None, _) => GoalSignal::Cleared,
+        (Some("active"), _) => GoalSignal::Active,
+        (Some("complete"), _) => GoalSignal::Met,
+        (Some("paused"), None | Some(STOPPED_BY_USER)) => GoalSignal::Paused,
+        (Some(status), reason) => GoalSignal::Ended {
+            reason: reason.unwrap_or(status).to_owned(),
+        },
+    })
+}
+
 impl CliAdapter for OpencodeAdapter {
     fn kind(&self) -> CliKind {
         CliKind::Opencode
@@ -216,20 +234,7 @@ impl CliAdapter for OpencodeAdapter {
     /// The plugin's `goal` event: `{status, reason}`, with no status once the goal is
     /// cleared. OpenCode gives a goal up as `paused` with its reason (spike G2).
     fn goal_signal(&self, event: &str, payload: &Value) -> Option<GoalSignal> {
-        if event != "goal" {
-            return None;
-        }
-        let field = |key: &str| payload.get(key).and_then(Value::as_str);
-        let reason = field("reason").filter(|r| !r.is_empty());
-        Some(match (field("status"), reason) {
-            (None, _) => GoalSignal::Cleared,
-            (Some("active"), _) => GoalSignal::Active,
-            (Some("complete"), _) => GoalSignal::Met,
-            (Some("paused"), None | Some(STOPPED_BY_USER)) => GoalSignal::Paused,
-            (Some(status), reason) => GoalSignal::Ended {
-                reason: reason.unwrap_or(status).to_owned(),
-            },
-        })
+        goal_event(event, payload)
     }
 
     /// The first `Escape` asks, the second within a few seconds interrupts (spike G1).

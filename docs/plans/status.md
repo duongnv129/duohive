@@ -109,7 +109,7 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.9, except the plans marked Planned. Road
 | [learn-from-use-plan](learn-from-use-plan.md) | Learn from your own use; chat hidden by default (PRD, UI §3, §4.10, §4.11, §4.14, TD §5.8) | **Shipped** 0.1.0-alpha.8 (#98) | The 10- and 100-agent bench gate with recording on (LU.11 step 1; not run, the machine never fell under the gate's load limit); the hand check (LU.11 step 2: real Claude Code and OpenCode agents at 80×24 and 160×48, 20 tasks, answer the review card, approve one proposal and reject one, `duohive stats`, erase, `c`); later, the choice of the next milestone from the first two weeks of figures |
 | [picker-height-plan](picker-height-plan.md) | The Start picker is at most 6 entries tall, with `＋ New session` pinned (UI §4.13) | **Shipped** 0.1.0-alpha.8 (#90) | The hand check (picker-height Task 2 step 3) |
 | [prompt-editor-plan](prompt-editor-plan.md) | A shared text editor for prompts and Give work, and a rebindable new-line key, `shift+enter` (PRD, UI §4.3, §4.4.1, §4.4.3, §4.5, §4.10, TD §3.1) | **Shipped** 0.1.0-alpha.9 (#102) | The hand check (PE.13 step 2) |
-| [session-goal-plan](session-goal-plan.md) | An agent's own prompt as its session goal (PRD, UI §4.4.1, TD §5.9) | **Planned** | Review the plan; the hand check (SG.10 step 5) |
+| [session-goal-plan](session-goal-plan.md) | An agent's own prompt as its session goal (PRD, UI §4.4.1, TD §5.9) | **Built** on the branch `feat/session-goal`, not released | The hand check (SG.10 step 5: a real Claude Code and a real OpenCode agent) |
 
 "Not recorded as done" means the plan or an earlier status line listed the check as open and no later note closes it. Confirm and close each, or say it is not needed.
 

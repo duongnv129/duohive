@@ -57,7 +57,7 @@ In the Duo pane (`c` shows it), `@auth-service run the tests again` goes straigh
 
 Started work in Claude Code or OpenCode outside DuoHive? Select the stopped agent and press **`enter`**. If the agent has no sessions to continue, it starts a new one at once and no picker appears. Otherwise pick the session and the agent continues it with its full context. The picker lists only sessions of that agent's CLI and directory (and its kept worktrees), so use an agent set to the same CLI and directory as the original work.
 
-### Give an agent a goal (v1.1, not released yet)
+### Give an agent a goal (v1.1)
 
 A task is one turn; a goal keeps an agent working, turn after turn, until it is met. Set the org up like this:
 

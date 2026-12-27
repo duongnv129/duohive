@@ -4,13 +4,14 @@
 use std::path::{Path, PathBuf};
 
 use duohive_core::adapter::{
-    Adapters, CliAdapter, CliPresence, HookCoverage, HookSignal, LaunchError, ModelList,
-    ModelListError, ScreenSignal, ScreenState,
+    Adapters, CliAdapter, CliPresence, GoalSignal, HookCoverage, HookSignal, LaunchError,
+    ModelList, ModelListError, ScreenSignal, ScreenState,
 };
 use duohive_core::cli_kind::CliKind;
 use duohive_core::launch::{Key, LaunchCommand, LaunchSpec};
 use serde_json::Value;
 
+use crate::opencode::goal_event;
 use crate::{launch_cwd, utf8};
 
 /// The version every fake CLI reports.
@@ -152,6 +153,11 @@ impl CliAdapter for FakeCliAdapter {
             "session-end" => Some(HookSignal::SessionEnded),
             _ => None,
         }
+    }
+
+    /// The fake agent reports its goal in OpenCode's words.
+    fn goal_signal(&self, event: &str, payload: &Value) -> Option<GoalSignal> {
+        goal_event(event, payload)
     }
 
     /// The last non-empty line, trailing whitespace trimmed (capture-pane pads
@@ -347,6 +353,22 @@ mod tests {
             Some(HookSignal::SessionEnded)
         );
         assert_eq!(a.parse_hook("other", &p), None);
+    }
+
+    #[test]
+    fn fake_adapter_reads_goal_events_as_opencodes() {
+        let a = FakeCliAdapter {
+            kind: CliKind::Claude,
+            exe: "duohive".into(),
+            hooks: true,
+            duo_script: None,
+            stamp_dir: None,
+        };
+        let goal = |status: Value| a.goal_signal("goal", &serde_json::json!({ "status": status }));
+        assert_eq!(goal("active".into()), Some(GoalSignal::Active));
+        assert_eq!(goal("complete".into()), Some(GoalSignal::Met));
+        assert_eq!(goal(Value::Null), Some(GoalSignal::Cleared));
+        assert_eq!(a.goal_signal("busy", &serde_json::json!({})), None);
     }
 
     #[test]

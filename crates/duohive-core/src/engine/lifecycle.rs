@@ -303,7 +303,7 @@ impl Engine {
             self.goal_lost(agent, &mut out);
         }
         let goal = (task.is_none() && resume.is_none())
-            .then(|| self.launch_goal(agent))
+            .then(|| self.launch_goal(agent, &mut out))
             .flatten();
         let spec = LaunchSpec {
             agent: r,

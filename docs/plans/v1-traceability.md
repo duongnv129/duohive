@@ -51,6 +51,7 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | Could | Compact tree view: folding at 80–99 columns | 2 | 2.5 |
 | v1.1 | Resume an old session | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 1; design in TD §5.6; plan [v1.1-resume-plan](v1.1-resume-plan.md) (tasks R.1 to R.13 built on the branch `feat/resume-session`, not released; hand check R.14 pending, [open items](v1.1-roadmap.md#open-items)); UI §4.13 rows below |
 | v1.1 | Pick up where you left off | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 2; design in TD §5.7; plan [restart-resume-plan](restart-resume-plan.md) (shipped in 0.1.0-alpha.7; hand check RR.10 pending) |
+| v1.1 | Session goal | v1.1 | [v1.1 roadmap](v1.1-roadmap.md) feature 4; design in TD §5.9; plan [session-goal-plan](session-goal-plan.md) SG.1–SG.10 (built, not released; hand check SG.10 step 5 pending) |
 
 ## PRD — Other requirements
 
