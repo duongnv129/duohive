@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Added
 
 - **A word count under every prompt and task**, next to the line counter: `line 3 of 9 · 164 words`.
+- **Clicks reach the agent.** A click in an agent's terminal now also goes to its CLI when that takes the mouse, so Claude Code's *Jump to bottom* works, zoomed too. A drag still selects and copies text.
 
 ### Changed
 

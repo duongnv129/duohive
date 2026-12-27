@@ -455,6 +455,7 @@ fn an_unmapped_key_clears_the_click_and_the_footer_note_when_nothing_is_pending(
     m.click = Some(crate::model::ClickIntent {
         agent: n("auth-service"),
         moved: false,
+        on_terminal: None,
     });
     unmapped_key(&mut m, plain(KeyCode::Char('x')));
     assert_eq!(m.footer_note, None);

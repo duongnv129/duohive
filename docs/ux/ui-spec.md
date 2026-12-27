@@ -341,8 +341,11 @@ The agent pane's own `enter` does not wait: with the terminal not ready it says 
 While typing, a click inside the pane keeps Typing, and a click elsewhere leaves Typing (as `ctrl+q`), then acts, so a click on another agent's row leaves Typing and selects that agent, and `↑` `↓` then move the selection.
 `tab`, `shift+tab`, the arrow keys and a click on a row never start Typing, and a key pressed while the button is held cancels the click.
 The Worktrees list's `enter` (open in agent) goes to the agent in Selected mode.
-Clicks are DuoHive's own: the click is not sent to the agent.
-Clicks do nothing while zoomed, and the mouse, wheel included, does nothing on the too-small screen.
+**Clicks for the agent:** when the agent's CLI turns on mouse reporting, a left click on its live terminal also goes to it when the button is released, so its own buttons work (Claude Code's "Jump to bottom").
+The click that starts Typing is sent too, so one click is enough.
+A drag or a right-click is never sent, nor is a click while the pane is scrolled back, on the pane's border, or one whose press moved or resized the terminal (leaving a grown chat does).
+Zoomed, a click on the terminal still goes to the agent and does nothing else.
+The mouse, wheel included, does nothing on the too-small screen.
 While a dialog, a confirmation, Settings or Worktrees is open, the wheel does nothing; clicks there do what their key does (§5).
 Right-click and drag come with §4.4.2.
 
@@ -1486,7 +1489,7 @@ Below 100 columns it becomes one scrolling column:
 | Prompt or task | `enter` / `shift+enter`, arrows, `Home` / `End`, `alt+←` / `alt+→`, `PgUp` / `PgDn` | New line, and move in the text (§4.4.3) |
 | Give work | `ctrl+s` | Give the work; the rest is as in a form |
 | | `↑` `↓` | In "Goes to", pick the agent |
-| Mouse | click, right-click, wheel, drag | Select and focus a row, or type to a running agent by clicking its pane (§4.1.2); node menu; scroll the pane under the pointer, typing too (§4.1.2); move a node or resize the chat. A plain drag in the agent pane, the chat or Needs you selects text and copies it on release; a drag that starts on an org row moves the node, and one on the chat's top edge resizes it. |
+| Mouse | click, right-click, wheel, drag | Select and focus a row, or type to a running agent by clicking its pane, which its CLI gets too if it takes the mouse (§4.1.2); node menu; scroll the pane under the pointer, typing too (§4.1.2); move a node or resize the chat. A plain drag in the agent pane, the chat or Needs you selects text and copies it on release; a drag that starts on an org row moves the node, and one on the chat's top edge resizes it. |
 
 ### 4.12 Errors and empty states
 
@@ -1692,7 +1695,7 @@ Recorded            raw 14 days · summaries 183 days · 1.2 MB
 | One meaning per key | `enter` acts on the selection or the focused button; `esc` backs out one level and never quits; `tab` moves focus between panes and fields only; lists use `↑↓`; `?` opens help |
 | Typing goes where focus is | In the agent pane's Typing mode, every key goes to the agent, `ctrl+c` included, until `ctrl+q`; while scrolled back in DuoHive's snapshot, `PgUp` / `PgDn` page it and `ctrl+q` leaves Typing and stays scrolled (§4.1.2). The chat input always takes typed text; `y` / `e` / `n` answer a card only while its dialog is open |
 | Quit | `q`, or `ctrl+c` when not typing. Agents keep running. Both are ignored for the half second after a click or `enter` on an agent whose terminal isn't showing yet (§4.1.2) |
-| Mouse parity | Every click does what a key does. A click on a pane focuses it (`tab`); on an org row it selects that row (`↑↓`), so an agent's terminal shows in the agent pane; a click on a row never starts Typing (`enter` does, §4.1.2), and a team or role is selected without folding (a click on its `▾` `▸` mark folds or unfolds it); a click inside the agent pane showing a running agent starts Typing on release, as `enter` does there. Right-click opens the node's menu. The wheel scrolls the pane under the pointer, in Typing mode too (§4.1.2). Dragging a node moves it, and dragging the chat edge resizes it. Clicking a header count filters. In dialogs, forms, lists (Worktrees, Settings, Move to…, pickers, key bindings) and first run, a click on a button or row does what its key does. Dragging across text in the agent pane (zoomed too), the chat or Needs you selects it, drawn reversed, and the release copies it to the clipboard with a `copied N characters` note; the next click or key clears it. A drag that starts on an org row moves the node and one on the chat's top edge resizes it. |
+| Mouse parity | Every click does what a key does. A click on a pane focuses it (`tab`); on an org row it selects that row (`↑↓`), so an agent's terminal shows in the agent pane; a click on a row never starts Typing (`enter` does, §4.1.2), and a team or role is selected without folding (a click on its `▾` `▸` mark folds or unfolds it); a click inside the agent pane showing a running agent starts Typing on release, as `enter` does there, and the click also goes to a CLI that takes the mouse (§4.1.2). Right-click opens the node's menu. The wheel scrolls the pane under the pointer, in Typing mode too (§4.1.2). Dragging a node moves it, and dragging the chat edge resizes it. Clicking a header count filters. In dialogs, forms, lists (Worktrees, Settings, Move to…, pickers, key bindings) and first run, a click on a button or row does what its key does. Dragging across text in the agent pane (zoomed too), the chat or Needs you selects it, drawn reversed, and the release copies it to the clipboard with a `copied N characters` note; the next click or key clears it. A drag that starts on an org row moves the node and one on the chat's top edge resizes it. |
 | Nothing destructive by surprise | Stop, delete, remove-unmerged-worktree and replace-org ask first, with focus on Cancel; Duo's org changes, and its stops of starting, working or waiting agents, come as approval cards |
 | Attention is earned | Amber appears only for waiting, quiet and approval cards; red only for errors. Desktop alerts only for Needs you entries and finished agents (each can be turned off) |
 | Calm | No animation except the working spinner (on-screen rows only; off with Reduce motion); no sound |

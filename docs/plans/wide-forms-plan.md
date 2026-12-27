@@ -97,3 +97,12 @@ Asked for by the author on 2026-12-27, for the same text box (UI §4.4.3 *Counte
 
 - [x] **Step 1:** Failing tests: `the_counter_says_how_many_words`, `the_words_follow_typing`.
 - [x] **Step 2:** Implement; redraw the UI drawings; guide and changelog in the same commit.
+
+### Task 5: Clicks for the agent
+
+Asked for by the author on 2026-12-27: Claude Code's "Jump to bottom (click)" did nothing, because only the wheel was passed on (UI §4.1.2 *Clicks*).
+
+**Files:** `crates/duohive-core/src/view.rs` (`PaneInput::Click`), `crates/duohive-tmux/src/view/commands.rs`, `crates/duohive-tui/src/{model,live,app,input}.rs`, `crates/duohive-tui/src/input/mouse.rs` · Test: `input/mouse_tests.rs`, `app/mouse_tests.rs`, `view/commands.rs`
+
+- [x] **Step 1:** Failing tests: a click goes to the CLI on release, zoomed too; a drag, a border click, a resized terminal, a scrolled-back pane or a CLI without mouse reporting sends nothing; the bytes are right in SGR and X10.
+- [x] **Step 2:** Implement; UI, TD, guide and changelog in the same commit.

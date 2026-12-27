@@ -437,6 +437,7 @@ pub(crate) async fn run_loop<B: Backend>(
                                 live.wheel(up, col, row, &mut m);
                                 clock.dirty = true;
                             }
+                            UiEffect::Click { agent, col, row } => live.click(&agent, col, row),
                             UiEffect::CopySelection => {
                                 copy_selection(terminal, &mut m, &cfg, &live, clock.spinner, &host)?;
                                 clock.dirty = true;
@@ -479,7 +480,7 @@ pub(crate) async fn run_loop<B: Backend>(
                                 live.wheel(up, col, row, &mut m);
                                 clock.dirty = true;
                             }
-                            UiEffect::CopySelection => {}
+                            UiEffect::CopySelection | UiEffect::Click { .. } => {}
                             UiEffect::OpenEditor(path) => {
                                 let editor = cfg.editor.as_deref();
                                 let cmd = editor_command(editor, &path);

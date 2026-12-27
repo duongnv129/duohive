@@ -432,6 +432,17 @@ impl Live {
         self.scroll_by(up, WHEEL_LINES, m);
     }
 
+    /// A left click on `agent`'s live terminal at `col`, `row`, for a CLI that took the
+    /// mouse. Nothing while scrolled back, or once another agent is shown.
+    pub(crate) fn click(&mut self, agent: &AgentName, col: u16, row: u16) {
+        if self.shown_agent() != Some(agent) || self.snapshot.is_some() {
+            return;
+        }
+        if let Some(sgr) = self.wants_mouse() {
+            self.send(PaneInput::Click { col, row, sgr });
+        }
+    }
+
     /// `Some(sgr)` when the live terminal's program turned mouse reporting on.
     fn wants_mouse(&self) -> Option<bool> {
         match self.term.as_ref()?.mouse_mode() {

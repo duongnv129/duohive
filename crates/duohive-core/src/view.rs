@@ -38,6 +38,16 @@ pub enum PaneInput {
         /// The CLI asked for SGR encoding (mode 1006).
         sgr: bool,
     },
+    /// A left click, press and release, for a CLI that turned on mouse reporting; the
+    /// fields are those of [`PaneInput::Mouse`].
+    Click {
+        /// The pointer's column in the pane, from 1.
+        col: u16,
+        /// The pointer's row in the pane, from 1.
+        row: u16,
+        /// The CLI asked for SGR encoding (mode 1006).
+        sgr: bool,
+    },
 }
 
 /// A wheel tick's direction.

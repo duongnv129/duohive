@@ -1,9 +1,9 @@
-//! The wheel over a live agent in the app loop (P2-D25): to the agent when its CLI took
-//! the mouse, else DuoHive's snapshot, typing too. Over a `FakePaneView` on a paused clock.
+//! The wheel and clicks over a live agent in the app loop (P2-D25): to the agent when its
+//! CLI took the mouse; else the wheel moves DuoHive's snapshot, typing too. Over a `FakePaneView` on a paused clock.
 
 use std::time::Duration;
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use duohive_core::testkit::{FakePaneView, PaneCall};
 use duohive_core::view::{PaneChunk, PaneInput, PaneKey, StreamId, Wheel};
 use ratatui::layout::Rect;
@@ -212,6 +212,71 @@ async fn wheel_to_agent_in_zoom() {
         sleep(200).await;
         send(h, wheel_at(true, live_area(true), 4, 2)).await;
         assert_eq!(sent(&view).last(), Some(&tick(Wheel::Up)));
+    })
+    .await;
+}
+
+/// A press and a release at the live area's cell (4, 2).
+async fn click_at(h: &mut Harness, area: Rect) {
+    for kind in [
+        MouseEventKind::Down(MouseButton::Left),
+        MouseEventKind::Up(MouseButton::Left),
+    ] {
+        let ev = MouseEvent {
+            kind,
+            column: area.x + 4,
+            row: area.y + 2,
+            modifiers: KeyModifiers::NONE,
+        };
+        send(h, InputEvent::Mouse(ev)).await;
+    }
+}
+
+const CLICKED: PaneInput = PaneInput::Click {
+    col: 5,
+    row: 3,
+    sgr: true,
+};
+
+#[tokio::test(start_paused = true)]
+async fn click_goes_to_agent_that_wants_mouse() {
+    let view = FakePaneView::default();
+    run_with(&view, async |h: &mut Harness| {
+        open_duo(h, &view, MOUSE_ON).await;
+        click_at(h, live_area(false)).await;
+        assert_eq!(sent(&view), [CLICKED], "the click that starts typing");
+        click_at(h, live_area(false)).await;
+        assert_eq!(sent(&view), [CLICKED, CLICKED], "while typing");
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn click_to_agent_in_zoom() {
+    let view = FakePaneView::default();
+    run_with(&view, async |h: &mut Harness| {
+        open_duo(h, &view, MOUSE_ON).await;
+        send(h, key('z')).await;
+        sleep(200).await;
+        click_at(h, live_area(true)).await;
+        assert_eq!(sent(&view), [CLICKED]);
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn click_not_sent_without_mouse_reporting_or_while_scrolled() {
+    let view = FakePaneView::default();
+    view.set_scrollback(history());
+    run_with(&view, async |h: &mut Harness| {
+        let id = open_duo(h, &view, b"").await;
+        click_at(h, live_area(false)).await;
+        assert_eq!(sent(&view), [], "the CLI didn't ask for the mouse");
+        send(h, wheel(true)).await;
+        view.push(id, PaneChunk::Bytes(MOUSE_ON.to_vec()));
+        sleep(20).await;
+        click_at(h, live_area(false)).await;
+        assert_eq!(sent(&view), [], "the pane shows old text");
     })
     .await;
 }

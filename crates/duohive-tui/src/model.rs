@@ -22,7 +22,7 @@ use duohive_core::time::Millis;
 use duohive_core::validate::{DirProbe, DirStatus};
 use duohive_core::worktree::{RunIn, WorktreeRow};
 
-use ratatui::layout::Rect;
+use ratatui::layout::{Position, Rect};
 
 use crate::card_dialog::CardDialog;
 use crate::chat::{self, ChatLines};
@@ -131,6 +131,9 @@ pub struct ClickIntent {
     pub agent: AgentName,
     /// The pointer moved with the button held: a drag or a selection, not a click.
     pub moved: bool,
+    /// The live terminal's place and the cell pressed, when the press was on the terminal
+    /// itself: only such a click can go to the agent's CLI.
+    pub on_terminal: Option<(Rect, Position)>,
 }
 
 /// How long Duo's action line stays in the footer while the chat is hidden.
