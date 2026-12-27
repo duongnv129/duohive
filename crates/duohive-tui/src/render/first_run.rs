@@ -9,7 +9,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Style};
 
-use super::form::{draw_rows_popup, suggest_popup};
+use super::form::{centred, draw_rows_popup, form_width, suggest_popup};
 use super::{LIGHT, RenderCtx, draw_box, fg, put, role_prompt};
 use crate::first_run::{FirstRun, Step, TemplateChoice, errors, form_error, trimmed};
 use crate::format::width;
@@ -18,8 +18,8 @@ use crate::input::Action;
 use crate::model::UiModel;
 use crate::theme::Palette;
 
+/// The steps' width; Agent Squad's own step is as wide as a form.
 const WIDTH: u16 = 72;
-const MARGIN: u16 = 4;
 const FOCUS: &str = "▌";
 const LABEL_W: u16 = 14;
 const INNER: usize = 28;
@@ -41,10 +41,11 @@ pub(super) fn draw(buf: &mut Buffer, area: Rect, m: &UiModel, ctx: &RenderCtx) -
     }
     let rows = row_count(area, w);
     // A window too narrow for the frame's borders shows nothing.
-    if place(area, rows).width < 2 {
+    let r = place(area, w, rows);
+    if r.width < 2 {
         return None;
     }
-    let r = frame(buf, area, rows, &title(w), p);
+    frame(buf, r, &title(w), p);
     let mut line = Line {
         buf,
         x0: r.x + 1,
@@ -121,19 +122,11 @@ impl Line<'_> {
     }
 }
 
-/// The frame of a step of `rows` rows, centred on `area`.
-pub(super) fn place(area: Rect, rows: usize) -> Rect {
-    let w = WIDTH.min(area.width.saturating_sub(MARGIN));
-    let h = u16::try_from(rows)
-        .unwrap_or(u16::MAX)
-        .saturating_add(2)
-        .min(area.height);
-    Rect {
-        x: area.x + (area.width - w) / 2,
-        y: area.y + (area.height - h) / 2,
-        width: w,
-        height: h,
-    }
+/// The frame of `w`'s step, `rows` rows tall, centred on `area` (UI §4.3).
+pub(super) fn place(area: Rect, w: &FirstRun, rows: usize) -> Rect {
+    let squad = w.step == Step::Form && w.template() == TemplateChoice::AgentSquad;
+    let width = if squad { form_width(area) } else { WIDTH };
+    centred(area, width, rows)
 }
 
 /// The `tab` presses that take focus to control `to`.
@@ -142,8 +135,7 @@ pub(super) fn tabs_to(w: &FirstRun, to: usize) -> Vec<Action> {
     vec![Action::Tab; (to + stops - w.focus % stops) % stops]
 }
 
-fn frame(buf: &mut Buffer, area: Rect, rows: usize, title: &str, p: &Palette) -> Rect {
-    let r = place(area, rows);
+fn frame(buf: &mut Buffer, r: Rect, title: &str, p: &Palette) {
     let w = r.width;
     let inside = Style::default().fg(p.fg).bg(p.bg_panel);
     for y in r.y..r.bottom() {
@@ -157,7 +149,6 @@ fn frame(buf: &mut Buffer, area: Rect, rows: usize, title: &str, p: &Palette) ->
         );
     }
     draw_box(buf, r, title, &LIGHT, fg(p.border_focus), inside);
-    r
 }
 
 fn title(w: &FirstRun) -> String {
@@ -543,7 +534,10 @@ fn dir_field(
         &format!("{label:<width$}", width = usize::from(LABEL_W)),
         fg(p.fg),
     );
-    let at = boxed(line, 2 + LABEL_W, edit, focused, p);
+    // A path takes what the step has over the others' width.
+    let extra = (line.width() + 2).saturating_sub(WIDTH);
+    let cells = INNER + usize::from(extra);
+    let at = boxed_w(line, 2 + LABEL_W, cells, edit, focused, p);
     if focused {
         line.popup_at = Some((line.x0 + 2 + LABEL_W, line.y));
     }
@@ -551,7 +545,7 @@ fn dir_field(
         Some(e) => format!("✕ {e}"),
         None => dir_suffix(edit, m),
     };
-    line.put(CELL_DX, &text, suffix_style(&text, p));
+    line.put(CELL_DX + extra, &text, suffix_style(&text, p));
     at
 }
 
@@ -734,7 +728,8 @@ fn blocked(buf: &mut Buffer, area: Rect, p: &Palette) {
         "Install at least one, then run duohive again.",
         "",
     ];
-    let r = frame(buf, area, rows.len() + 2, "DuoHive needs an agent CLI", p);
+    let r = centred(area, WIDTH, rows.len() + 2);
+    frame(buf, r, "DuoHive needs an agent CLI", p);
     let mut line = Line {
         buf,
         x0: r.x + 1,

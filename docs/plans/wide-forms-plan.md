@@ -73,15 +73,15 @@ Each has a test in the task named.
 
 **Interfaces:** Consumes `form_width(screen)`. `place` takes the wizard, `place(area, w: &FirstRun, rows)`, and picks `form_width` on the Agent Squad form step, else 72; `frame` takes the width, so the "needs an agent CLI" box stays 72.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `the_squad_step_follows_the_window`: 76, 96 and 120 wide at 80×24, 100×30 and 265×51; the You, Template, Product Team and Engineering Org steps are 72 at 265×51.
   - `the_squad_directory_grows`: at 124×40 its box is 48 cells wider than in a 72-wide step; Agents is unchanged.
   - `the_folder_popup_stays_under_its_field`: at 265×51 the popup's left edge is the Directory box's, and it ends inside the screen.
   - `a_click_in_the_wide_role_prompt_lands`: at 265×51 a click on the text's 90th cell puts the cursor at 90.
-- [ ] **Step 2: Run them.** `cargo test -p duohive-tui --lib first_run` · Expected: FAIL; the step is 72 wide.
-- [ ] **Step 3: Implement** as in Interfaces.
-- [ ] **Step 4: Run them again.** Expected: PASS; only the Agent Squad step's snapshots change.
-- [ ] **Step 5: Changelog and commit.** Add the setup step to Task 1's entry; `make check`; `feat(tui): widen the Agent Squad setup step with the window`.
+- [x] **Step 2: Run them.** `cargo test -p duohive-tui --lib first_run` · Expected: FAIL; the step is 72 wide.
+- [x] **Step 3: Implement** as in Interfaces.
+- [x] **Step 4: Run them again.** Expected: PASS; only the Agent Squad step's snapshots change.
+- [x] **Step 5: Changelog and commit.** Add the setup step to Task 1's entry; `make check`; `feat(tui): widen the Agent Squad setup step with the window`.
 
 ### Task 3: Acceptance
 
