@@ -57,6 +57,7 @@ All are open and need the author.
 | C8 | Start picker height | [picker-height](picker-height-plan.md), Task 2 step 3 |
 | C9 | Learn from use, and the benchmark with recording on | [learn-from-use](learn-from-use-plan.md), LU.11 steps 1 and 2 |
 | C10 | Prompt editor | [prompt-editor](prompt-editor-plan.md), PE.13 step 2 |
+| C11 | Wide forms, once built | [wide-forms](wide-forms-plan.md), Task 3 step 3 |
 
 ## Smaller decisions and follow-ups
 
@@ -97,6 +98,7 @@ The state words are defined in the [docs guide](../README.md#plans), and CI fail
 | [learn-from-use](learn-from-use-plan.md) | Learn from your own use; chat hidden by default | Shipped | 0.1.0-alpha.8 (#98) | C9 |
 | [prompt-editor](prompt-editor-plan.md) | One text editor for prompts and tasks | Shipped | 0.1.0-alpha.9 (#102) | C10 |
 | [session-goal](session-goal-plan.md) | An agent's prompt as its session goal | Shipped | 0.1.0-alpha.10 (#104) | H3 |
+| [wide-forms](wide-forms-plan.md) | Forms as wide as the window allows, up to 120 columns | In progress | – | C11 |
 
 ## Records
 

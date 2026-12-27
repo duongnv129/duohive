@@ -27,6 +27,7 @@ mod groups;
 mod keys;
 mod prompt;
 mod select;
+mod width;
 
 use super::{Chooser, FieldId, FieldKind, Form, FormOutcome, LineEdit, Models};
 use crate::fixtures::{ctx, mins, model_for, render_buffer, status, view};
@@ -162,11 +163,10 @@ fn rows(buf: &Buffer, x0: u16, x1: u16) -> Vec<String> {
         .collect()
 }
 
-/// The open dialog's box, drawn on a 100×30 screen.
-fn box_rows(m: &UiModel, w: u16) -> Vec<String> {
-    let buf = render_buffer(m, &ctx(), 100, 30);
-    let x0 = (100 - w) / 2;
-    rows(&buf, x0, x0 + w)
+/// The open form's box, drawn on the screen where it is as wide as the mock-ups.
+fn box_rows(m: &UiModel) -> Vec<String> {
+    let buf = render_buffer(m, &ctx(), 84, 30);
+    rows(&buf, 2, 82)
         .into_iter()
         .skip_while(|r| !r.starts_with('┌'))
         .take_while(|r| !r.starts_with('└'))

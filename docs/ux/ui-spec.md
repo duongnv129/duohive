@@ -638,6 +638,7 @@ Agent Squad (worktrees default to on; 1–100 agents):
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
+This step is as wide as a form (§4.4.1); the other steps stay at 72 columns.
 The Role prompt is the text box of the forms (§4.4.3), with the same keys; `ctrl+s` in it does what `Create org` does, and `esc` goes back a step and keeps the text.
 With it focused the hint says `enter new line · tab`.
 A focused field too long for its box scrolls to keep the cursor in view; an unfocused one shows the text's start. A squad size outside 1–100 shows `✕ agents must be 1–100` after the field.
@@ -692,6 +693,11 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
   In a text field `←` / `→` move the cursor and in a select they change its value, so they never leave the field; inside an open list `↑↓` move in it.
   The same keys move between the buttons of a confirmation and of a card (§4.6).
 - **Prompts:** the prompt of the org, a team, a role or an agent is a text box inside its form (§4.4.3): `tab`, `↑↓` or a click puts the cursor in it, and typing and pasting work at once.
+- **Width:** a form is as wide as the terminal less 4 columns, up to 120.
+  The org, team, role and agent forms, Give work (§4.5) and the Agent Squad step of first-run setup (§4.3) share this rule; the drawings show narrower forms.
+  The width depends only on the terminal, so it never changes while you type, and it follows a resize at once.
+  The extra width goes to the prompt's box and to `Directory` and `Flags`; the other fields keep their size and place.
+  The `New` list, confirmations, cards (§4.6) and Settings keep their own fixed widths.
 - **Small windows:** a form taller than the screen scrolls so that the focused field shows; its `Save` / `Cancel` row always shows.
   While you write a prompt its box keeps at least 10 rows of text, so in a small window the fields above it scroll out of view, and come back when you leave it.
 - **Cancel:** `esc` and `Cancel` close the form at once, unless the prompt or what it is used as has changed.
@@ -868,43 +874,43 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 ```
 
 ```
-┌─ New team ───────────────────────────────────────────────────────────┐
-│                                                                      │
-│  Name         [ Growth______________ ]                               │
-│  Colour       [ slate ▾ ]                                            │
-│  Defaults for its roles and agents (empty = inherit from the org)    │
-│    CLI        [ inherit: Claude Code ▾ ]                             │
-│    Directory  [ ~/code/growth_______________ ]                       │
-│    Worktrees  [ inherit: off ▾ ]                                     │
-│  ┌─ Team prompt ──────────────────────────────────────────────────┐  │
-│  │ Growth experiments. Ask before you ship.                       │  │
-│  │                                                                │  │
-│  │                                                                │  │
-│  └────────────────────────────────────────────────────────────────┘  │
-│                                                                      │
-│                                          [ Create ]  [ Cancel ]      │
-└──────────────────────────────────────────────────────────────────────┘
+┌─ New team ───────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│  Name         [ Growth______________ ]                                       │
+│  Colour       [ slate ▾ ]                                                    │
+│  Defaults for its roles and agents (empty = inherit from the org)            │
+│    CLI        [ inherit: Claude Code ▾ ]                                     │
+│    Directory  [ ~/code/growth_______________ ]                               │
+│    Worktrees  [ inherit: off ▾ ]                                             │
+│  ┌─ Team prompt ──────────────────────────────────────────────────────────┐  │
+│  │ Growth experiments. Ask before you ship.                               │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│                                                                              │
+│  tab next field · ctrl+s save · esc cancel     [ Create ]  [ Cancel ]        │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 The team form (and the form of a role directly under Duo) has the `Colour` row.
 
 ```
-┌─ New role · in Payments ─────────────────────────────────────────────┐
-│                                                                      │
-│  Name         [ Frontend____________ ]                               │
-│  Defaults for its agents (empty = inherit from Payments)             │
-│    CLI        [ inherit: Claude Code ▾ ]                             │
-│    Directory  [ ~/code/web_______________ ]  ✓ git repo              │
-│    Worktrees  [ inherit: off ▾ ]                                     │
-│  ┌─ Role prompt ──────────────────────────────────────────────────┐  │
-│  │ You build React UI. Follow the design system.                  │  │
-│  │                                                                │  │
-│  │                                                                │  │
-│  └────────────────────────────────────────────────────────────────┘  │
-│  Agents       [ 1 ] create this many now (payments-frontend-1 …)     │
-│                                                                      │
-│                                          [ Create ]  [ Cancel ]      │
-└──────────────────────────────────────────────────────────────────────┘
+┌─ New role · in Payments ─────────────────────────────────────────────────────┐
+│                                                                              │
+│  Name         [ Frontend____________ ]                                       │
+│  Defaults for its agents (empty = inherit from Payments)                     │
+│    CLI        [ inherit: Claude Code ▾ ]                                     │
+│    Directory  [ ~/code/web_______________ ]  ✓ git repo                      │
+│    Worktrees  [ inherit: off ▾ ]                                             │
+│  ┌─ Role prompt ──────────────────────────────────────────────────────────┐  │
+│  │ You build React UI. Follow the design system.                          │  │
+│  │                                                                        │  │
+│  │                                                                        │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│  Agents       [ 1 ] create this many now (payments-frontend-1 …)             │
+│                                                                              │
+│  tab next field · ctrl+s save · esc cancel     [ Create ]  [ Cancel ]        │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **Edit org:** `e` on the Duo row.
@@ -1019,7 +1025,7 @@ It is part of the form it is in; nothing opens over the form.
 
 - **Title:** what the text is: `Own prompt` (`Session goal` when it is used as one, §4.4.1), `Role prompt`, `Team prompt`, `Org prompt` or `Task`.
 - **Width:** the text wraps at the box's width, at word boundaries; a word wider than the box breaks at its edge.
-  The box follows the form, which narrows with the terminal, and resizing keeps the cursor at the same place in the text.
+  The box follows the form, whose width follows the terminal (§4.4.1), and resizing keeps the cursor at the same place in the text.
   Wrapping is display only: the text holds only the line breaks you typed.
 - **Height:** the box is at least 3 rows and grows with the text until its form fills the screen; then the text scrolls to keep the cursor in view.
 - **Counter:** with the cursor in the box its bottom border says `line <n> of <total>`, counting lines as shown, wrapped ones included.
@@ -1164,7 +1170,7 @@ Its title starts with an amber `◆` (`status.attention`) and reads `◆ Stop bi
     On a stop card `e` is disabled and its button is dimmed; it is skipped by the arrow keys.
     On a new-agent card it opens the agent form; the task the card holds is kept unchanged, and the form shows it under the fields (`Task  <first line>`).
   - **Reject** (`n`) tells Duo it was declined.
-- **Size:** the form's: centred, at most 66 cells wide, as tall as its rows, clipped to the screen with the rows cut as a form's are (first line, then the `flags` rows, then the rest, with `… <n> more rows`; the title and the button row always stay).
+- **Size:** centred, at most 66 cells wide, as tall as its rows, and clipped to the screen (first line, then the `flags` rows, then the rest, with `… <n> more rows`; the title and the button row always stay).
   A screen too small for the buttons draws the dialog anyway, since it is modal: `esc` always closes it.
 - **Mouse:** a click on a button presses it; a click outside the box does nothing (as for a form).
 - **While you are Typing:** a dialog, once opened, takes every key as a form does; Typing resumes when it closes.

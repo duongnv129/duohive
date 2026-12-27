@@ -202,8 +202,6 @@ pub struct Form {
     pub saving: bool,
     /// The save button's label: `Create` or `Save`.
     pub save_label: String,
-    /// The box's width, from the mock-ups.
-    pub width: u16,
     /// Why it is open.
     pub purpose: FormPurpose,
     /// Asking whether to drop a changed prompt; only the answer does anything then.
@@ -222,7 +220,7 @@ pub struct Form {
 }
 
 impl Form {
-    fn build(title: String, target: Target, fields: Vec<Field>, width: u16) -> Self {
+    fn build(title: String, target: Target, fields: Vec<Field>) -> Self {
         let save_label = match target {
             Target::NewAgent(_) | Target::NewRole(_) | Target::NewTeam => "Create",
             _ => "Save",
@@ -237,7 +235,6 @@ impl Form {
             rejected: None,
             saving: false,
             save_label: save_label.to_owned(),
-            width,
             purpose: FormPurpose::Edit,
             asking: false,
             screen: Rect::default(),

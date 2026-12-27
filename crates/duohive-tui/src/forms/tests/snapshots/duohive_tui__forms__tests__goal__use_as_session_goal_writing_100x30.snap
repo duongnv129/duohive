@@ -4,31 +4,31 @@ expression: screen
 ---
  DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
 ┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
-┃ ⬢ Duo  ◦┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
-┃ ▾ Paymen│                                                                              │         │
-┃   ▾ Back│  Name        [ billing-api_________ ]                                        │         │
-┃    ○ aut│              rename only while stopped with no worktrees                     │         │
-┃▌   ● bil│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
-┃   ▾ QA  │  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
-┃    ○ pay│  Model       [ loading models… ▾ ]          Effort  [ inherit: high ▾ ]      │         │
-┃ ▾ Genera│  Flags       [ ______________________________ ]                              │         │
-┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
-┃  ○ squad│                                                                              │         │
-┃  ○ squad│  Prompt  (stacks under: Org › Payments › Backend)                            │         │
-┃         │  ┊ Org       Ask before you delete anything.                                 │         │
-┃         │  ┊ Payments  (none)                                                          │         │
-┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
-┃         │  Use as      [ session goal ▾ ]                                              │         │
-┃         │              say when it is done, and a limit: "or stop after 20 turns"      │         │
-┃         │ ▌┌─ Session goal ─────────────────────────────────────────────────────────┐  │         │
-┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
-┃         │  │                                                                        │  │         │
-┣━ Needs y│  │                                                                        │  │         │
-┗━━━━━━━━━│  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │─────────┘
-┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
-│         │  billing-api is working: saving stops its turn and sets this goal            │         │
-│         │  enter new line · tab next field · ctrl+s save   [ Save ]  [ Cancel ]        │         │
-│         └──────────────────────────────────────────────────────────────────────────────┘         │
+┃ ┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────────────────────┐ │
+┃ │                                                                                              │ │
+┃ │  Name        [ billing-api_________ ]                                                        │ │
+┃ │              rename only while stopped with no worktrees                                     │ │
+┃▌│  CLI         [ inherit: Claude Code ▾ ]                                                      │ │
+┃ │  Directory   [ ~/code/billing______________________________ ]  ✓ git repo                    │ │
+┃ │  Model       [ loading models… ▾ ]          Effort  [ inherit: high ▾ ]                      │ │
+┃ │  Flags       [ ______________________________________________ ]                              │ │
+┃ │  Worktrees   [ inherit: off ▾ ]                                                              │ │
+┃ │                                                                                              │ │
+┃ │  Prompt  (stacks under: Org › Payments › Backend)                                            │ │
+┃ │  ┊ Org       Ask before you delete anything.                                                 │ │
+┃ │  ┊ Payments  (none)                                                                          │ │
+┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.                                │ │
+┃ │  Use as      [ session goal ▾ ]                                                              │ │
+┃ │              say when it is done, and a limit: "or stop after 20 turns"                      │ │
+┃ │ ▌┌─ Session goal ─────────────────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Owns the billing service; invoices and retries.                                        │  │ │
+┃ │  │                                                                                        │  │ │
+┣━│  │                                                                                        │  │ │
+┗━│  └──────────────────────────────────────────────────────────────────────── line 1 of 1 ───┘  │─┘
+┌─│                                                                                              │─┐
+│ │  billing-api is working: saving stops its turn and sets this goal                            │ │
+│ │  enter new line · tab next field · ctrl+s save                   [ Save ]  [ Cancel ]        │ │
+│ └──────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │ ❯                                                                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
  enter new line · tab next field · ctrl+s save · esc cancel

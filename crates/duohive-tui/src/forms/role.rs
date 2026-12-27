@@ -12,8 +12,6 @@ use duohive_core::validate::{DirProbe, next_agent_names};
 
 use super::{Field, FieldId, Form, Look, Target, cli_choice, placeholder, worktree_choice};
 
-/// The New role mock-up's width.
-const WIDTH: u16 = 72;
 const LABEL: u16 = 13;
 const DEFAULT_LABEL: u16 = 11;
 const CREATE_NOW: &str = "create this many now";
@@ -171,7 +169,7 @@ pub(super) fn group_form(
     target: Target,
     fields: Vec<Field>,
 ) -> Form {
-    let mut f = Form::build(title, target, fields, WIDTH);
+    let mut f = Form::build(title, target, fields);
     f.inherited_dir = inherited_for(org, parent).directory.map(|d| d.value);
     f
 }

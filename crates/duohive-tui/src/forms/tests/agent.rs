@@ -7,7 +7,7 @@ fn edit_agent_form_matches_spec_4_4_1() {
     let mut m = model();
     assert_eq!(update(&mut m, Action::Edit), []);
     form_mut(&mut m).focus_field(FieldId::Flags);
-    let got = box_rows(&m, 80);
+    let got = box_rows(&m);
     let mock: Vec<&str> = include_str!("../../../../../docs/ux/ui-spec.md")
         .lines()
         .skip_while(|l| !l.starts_with("┌─ Edit agent"))

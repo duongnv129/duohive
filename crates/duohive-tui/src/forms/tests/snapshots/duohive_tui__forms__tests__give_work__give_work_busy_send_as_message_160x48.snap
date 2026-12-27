@@ -21,16 +21,16 @@ expression: "lines.join(\"\\n\")"
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                       ┌─ Give work · billing-api · ● working ────────────────────────────────────────┐                                       │
-┃                                       │  ┌─ Task ─────────────────────────────────────────────────────────────────┐  │                                       │
-┃                                       │  │ Also cover the timeout path.                                           │  │                                       │
-┃                                       │  │                                                                        │  │                                       │
-┃                                       │  │                                                                        │  │                                       │
-┃                                       │  └────────────────────────────────────────────────────────────────────────┘  │                                       │
-┃                                       │  billing-api is working. Give work when it is at rest, or send this as a     │                                       │
-┃                                       │  message: it is typed in when billing-api is at rest.                        │                                       │
-┃                                       │                                    ▌[ Send as message instead ]  [ Cancel ]  │                                       │
-┃                                       └──────────────────────────────────────────────────────────────────────────────┘                                       │
+┃                   ┌─ Give work · billing-api · ● working ────────────────────────────────────────────────────────────────────────────────┐                   │
+┃                   │  ┌─ Task ─────────────────────────────────────────────────────────────────────────────────────────────────────────┐  │                   │
+┃                   │  │ Also cover the timeout path.                                                                                   │  │                   │
+┃                   │  │                                                                                                                │  │                   │
+┃                   │  │                                                                                                                │  │                   │
+┃                   │  └────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘  │                   │
+┃                   │  billing-api is working. Give work when it is at rest, or send this as a message: it is typed in when billing-api    │                   │
+┃                   │  is at rest.                                                                                                         │                   │
+┃                   │  tab next field · ctrl+s send as message                                   ▌[ Send as message instead ]  [ Cancel ]  │                   │
+┃                   └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘                   │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │

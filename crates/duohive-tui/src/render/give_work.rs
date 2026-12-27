@@ -5,7 +5,7 @@ use ratatui::layout::{Position, Rect};
 
 use super::button_row::{self, Button};
 use super::fg;
-use super::form::{FOCUS, Line, TEXT_X, centred, panel};
+use super::form::{FOCUS, Line, TEXT_X, centred, form_width, panel};
 use super::text_box::{self, BORDER_ROWS, Part, TextBox};
 use crate::format::{format_age, width, wrap_words};
 use crate::forms::{GiveFocus, GiveWork, Variant};
@@ -14,8 +14,6 @@ use crate::theme::Palette;
 use duohive_core::time::Millis;
 use duohive_core::worktree::{RunIn, TaskId};
 
-/// As wide as an agent's form (UI §4.4.1).
-const WIDTH: u16 = 80;
 /// `Run   `: the label column.
 const LABEL: u16 = 6;
 /// A role's label column: `Goes to  ` (UI §4.5).
@@ -41,15 +39,14 @@ struct Layout {
 /// The dialog's place on `screen`: the task's box is as tall as its text, up to what the rows
 /// under it leave of the screen (UI §4.5).
 fn layout(screen: Rect, g: &GiveWork, now: Millis) -> Layout {
-    let box_width = centred(screen, WIDTH, 0)
-        .width
-        .saturating_sub(2 * (1 + TEXT_X));
+    let width = form_width(screen);
+    let box_width = width.saturating_sub(2 * (1 + TEXT_X));
     let body = body_rows(g, usize::from(box_width), now);
     // The rows under the box: a note, the body and the buttons.
     let under = body.len() + usize::from(g.note.is_some()) + 1;
     let room = usize::from(screen.height).saturating_sub(2 + BORDER_ROWS + under);
     let rows = text_box::rows_for(&g.task, text_box::text_cells(box_width), room) + BORDER_ROWS;
-    let frame = centred(screen, WIDTH, rows + under);
+    let frame = centred(screen, width, rows + under);
     let task = Rect {
         x: frame.x + 1 + TEXT_X,
         y: frame.y + 1,

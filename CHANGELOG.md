@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Changed
+
+- **Forms are wider on a large window**, up to 120 columns instead of 80, so a long prompt takes fewer lines and long paths and flags show in full. This covers the org, team, role and agent forms and *Give work*.
+
 ## [0.1.0-alpha.10] - 2026-12-27
 
 ### Added

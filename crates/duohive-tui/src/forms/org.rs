@@ -11,8 +11,6 @@ use duohive_core::status::AgentState;
 use super::{Field, FieldId, Form, Look, Target, confirm};
 use crate::model::Confirm;
 
-/// The Edit org mock-up's width.
-const WIDTH: u16 = 80;
 const LABEL: u16 = 12;
 const ON: usize = 1;
 
@@ -104,7 +102,7 @@ impl Form {
             duo_state: duo.status.state,
         };
         let title = "Edit org · saved to org.toml".to_owned();
-        let mut f = Form::build(title, target, fields, WIDTH);
+        let mut f = Form::build(title, target, fields);
         if duo.status.state != AgentState::Stopped {
             super::agent::lock_name(&mut f);
         }

@@ -21,16 +21,16 @@ expression: "lines.join(\"\\n\")"
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
-┃                                       ┌─ Give work · role Payments › Backend (0 of 2 free) ──────────────────────────┐                                       │
-┃                                       │ ▌┌─ Task ─────────────────────────────────────────────────────────────────┐  │                                       │
-┃                                       │  │ Add an idempotency key to POST /payments.                              │  │                                       │
-┃                                       │  │                                                                        │  │                                       │
-┃                                       │  │                                                                        │  │                                       │
-┃                                       │  └──────────────────────────────────────────────────────── line 1 of 1 ───┘  │                                       │
-┃                                       │  Goes to  No free agent · ctrl+s proposes one                                │                                       │
-┃                                       │           (the approval card holds the task)                                 │                                       │
-┃                                       │                                                 [ Propose one ]  [ Cancel ]  │                                       │
-┃                                       └──────────────────────────────────────────────────────────────────────────────┘                                       │
+┃                   ┌─ Give work · role Payments › Backend (0 of 2 free) ──────────────────────────────────────────────────────────────────┐                   │
+┃                   │ ▌┌─ Task ─────────────────────────────────────────────────────────────────────────────────────────────────────────┐  │                   │
+┃                   │  │ Add an idempotency key to POST /payments.                                                                      │  │                   │
+┃                   │  │                                                                                                                │  │                   │
+┃                   │  │                                                                                                                │  │                   │
+┃                   │  └──────────────────────────────────────────────────────────────────────────────────────────────── line 1 of 1 ───┘  │                   │
+┃                   │  Goes to  No free agent · ctrl+s proposes one                                                                        │                   │
+┃                   │           (the approval card holds the task)                                                                         │                   │
+┃                   │  enter new line · tab next field · ctrl+s propose one                                   [ Propose one ]  [ Cancel ]  │                   │
+┃                   └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘                   │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
 ┃                                                ┃│                                                                                                            │
