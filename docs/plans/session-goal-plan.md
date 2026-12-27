@@ -46,6 +46,7 @@ Failure modes the spec implies, most likely first; each has a test in the owning
 | SG-D4 | **Only a save in DuoHive interrupts.** A goal changed by hand in `org.toml` is set at the agent's next rest. |
 | SG-D5 | **Clearing never interrupts.** The turn ends by itself, and then the agent is finished. |
 | SG-D6 | **Duo's edit replaces an agent's fields as a whole, as today,** so leaving `goal` out turns it off; the card shows `~ session goal: on → off`. |
+| SG-D7 | **A choice, not a checkbox** (author, 2026-12-27, after trying the form): `Use as` over the prompt box works like `Worktrees`, and the `Colour` row became the same kind of choice, so every form setting with fixed values is one control. This replaces SG.9's `FieldKind::Check`. |
 
 ## File structure
 
@@ -319,5 +320,5 @@ pub(super) fn save_line(agent: &AgentName, state: AgentState, was: Option<&str>,
   - [ ] Start each on a goal; it goes on over several turns and shows `✓` only at the end.
   - [ ] Change the goal mid-turn; the new one takes over.
   - [ ] Change it while an approval is open; nothing is typed until you answer.
-  - [ ] Uncheck it; the CLI shows no goal.
+  - [ ] Set `Use as` back to `prompt`; the CLI shows no goal.
   - [ ] Stop mid-goal, then start: the goal is set again. After it is met, starting again sets none.

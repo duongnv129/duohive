@@ -36,7 +36,7 @@ use ratatui::layout::Rect;
 pub use chooser::{Chooser, ChooserItem, NewKind};
 pub use dropdown::{DropRow, Dropdown, EFFORT_NEEDS_MODEL, Models, VISIBLE_ROWS};
 pub(crate) use field::clean_prompt;
-pub use field::{COLOUR_NAMES_PER_ROW, COLOUR_ROWS, Field, FieldId, FieldKind, Look};
+pub use field::{Field, FieldId, FieldKind, Look};
 pub use give_work::{GiveFocus, GiveOutcome, GiveWork, Variant};
 pub use line_edit::LineEdit;
 pub use move_to::{InheritedChange, MoveOption, MoveTo, node_name, valid_targets};
@@ -387,7 +387,7 @@ impl Form {
     }
 
     /// Whether the focused field edits `id`.
-    fn focused_is(&self, id: FieldId) -> bool {
+    pub(crate) fn focused_is(&self, id: FieldId) -> bool {
         self.fields.get(self.focus).is_some_and(|f| f.id == id)
     }
 

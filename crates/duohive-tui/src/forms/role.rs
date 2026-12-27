@@ -150,7 +150,7 @@ pub(super) fn group_fields(
     fields
 }
 
-/// The Colour row: the four hue names, `←` `→` or a click choosing one (UI §4.4.1).
+/// The Colour row: a choice of the eight hue names (UI §4.4.1).
 pub(super) fn colour_field(selected: TeamColour) -> Field {
     let names = TeamColour::ALL
         .iter()

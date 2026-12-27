@@ -8,9 +8,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
-- **An agent can work toward a goal.** Check *Use as session goal* in its form and its own prompt becomes the session's goal, set through the `/goal` command of Claude Code or OpenCode. The org, team and role prompts stay its instructions. It works turn after turn, and is finished only when the goal ends.
-- **Saving a changed goal replaces it in the running session.** A working agent stops its turn and takes the new one; an agent waiting for your answer takes it after you answer. Uncheck the box to clear the goal.
+- **An agent can work toward a goal.** Set *Use as* to `session goal` in its form and its own prompt becomes the session's goal, set through the `/goal` command of Claude Code or OpenCode. The org, team and role prompts stay its instructions. It works turn after turn, and is finished only when the goal ends.
+- **Saving a changed goal replaces it in the running session.** A working agent stops its turn and takes the new one; an agent waiting for your answer takes it after you answer. Set *Use as* back to `prompt` to clear the goal.
 - **Duo can propose a goal** for an agent, and the approval card shows it.
+
+### Changed
+
+- **A team's or top-level role's colour is picked like the other form settings**: one line, `[ slate ▾ ]`, changed with `←` `→` or a click, with the name in its own hue.
 
 ## [0.1.0-alpha.9] - 2026-12-23
 

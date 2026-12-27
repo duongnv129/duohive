@@ -17,8 +17,6 @@ pub(super) enum Row<'a> {
     Text(u16, String, Color),
     Stacked(&'a str, Option<&'a str>, usize),
     Fields(Vec<usize>),
-    /// The second line of the Colour row, field `i`.
-    Colours(usize),
     /// A row of the prompt's box.
     Prompt,
     Buttons,
@@ -141,12 +139,14 @@ fn prompt_rows(f: &Form, box_width: u16, room: usize, p: &Palette) -> usize {
 }
 
 /// The rows shown of a form too tall for its screen: the first of them, and `view` in all.
-/// The focused field shows with what is under it; the prompt and the buttons take the end.
+/// The focused field shows with what is under it; the prompt and the buttons take the end, and
+/// so does a prompt's use, which changes what the lines above the buttons say.
 fn window(built: &Built, f: &Form, view: usize) -> (usize, usize) {
     let most = built.rows.len().saturating_sub(1).saturating_sub(view);
-    let first = match (built.prompt, built.focus_end) {
+    let first = match (built.prompt, built.focus) {
         (Some((_, start)), _) if f.on_prompt() => most.min(start),
-        (_, Some(end)) => end.saturating_sub(view).min(most),
+        (_, Some((start, _))) if f.focused_is(FieldId::Goal) => most.min(start),
+        (_, Some((_, end))) => end.saturating_sub(view).min(most),
         (_, None) => most,
     };
     (first, view)
@@ -157,15 +157,16 @@ struct Built<'a> {
     rows: Vec<Row<'a>>,
     /// The prompt's field and the first row of its box.
     prompt: Option<(usize, usize)>,
-    /// The row after the focused field's; `None` on a button.
-    focus_end: Option<usize>,
+    /// The focused field's own row and the row after its last; `None` on a button.
+    focus: Option<(usize, usize)>,
 }
 
 /// The rows of a form, top to bottom, with `text_rows` rows of prompt.
 fn build<'a>(f: &'a Form, p: &Palette, text_rows: usize) -> Built<'a> {
     let mut out = vec![Row::Blank];
     let mut prompt = None;
-    let mut focus_end = None;
+    let mut focus = None;
+    let level_w = f.stacked.iter().map(|(l, _)| width(l)).max().unwrap_or(0);
     for group in groups(f) {
         let Some((at, first)) = group.first().and_then(|i| Some((*i, f.fields.get(*i)?))) else {
             continue;
@@ -175,6 +176,12 @@ fn build<'a>(f: &'a Form, p: &Palette, text_rows: usize) -> Built<'a> {
         }
         if let Some(h) = &first.look.heading {
             out.push(Row::Text(TEXT_X, h.clone(), p.fg));
+            // Only the agent form stacks prompts, and its one heading is theirs.
+            out.extend(
+                f.stacked
+                    .iter()
+                    .map(|(l, t)| Row::Stacked(l.as_str(), t.as_deref(), level_w)),
+            );
         }
         let under = first.look.indent + first.look.label_w;
         let notes: Vec<Row<'a>> = group
@@ -187,23 +194,16 @@ fn build<'a>(f: &'a Form, p: &Palette, text_rows: usize) -> Built<'a> {
             })
             .collect();
         let focused = group.contains(&f.focus);
+        let at_row = out.len();
         if first.kind == FieldKind::Prompt {
-            let level_w = f.stacked.iter().map(|(l, _)| width(l)).max().unwrap_or(0);
-            out.extend(
-                f.stacked
-                    .iter()
-                    .map(|(l, t)| Row::Stacked(l.as_str(), t.as_deref(), level_w)),
-            );
             prompt = Some((at, out.len()));
             out.extend((0..text_rows + BORDER_ROWS).map(|_| Row::Prompt));
         } else {
-            let two_lines = first.id == FieldId::Colour;
             out.push(Row::Fields(group));
-            out.extend(two_lines.then_some(Row::Colours(at)));
         }
         out.extend(notes);
         if focused {
-            focus_end = Some(out.len());
+            focus = Some((at_row, out.len()));
         }
     }
     out.push(Row::Blank);
@@ -217,7 +217,7 @@ fn build<'a>(f: &'a Form, p: &Palette, text_rows: usize) -> Built<'a> {
     Built {
         rows: out,
         prompt,
-        focus_end,
+        focus,
     }
 }
 

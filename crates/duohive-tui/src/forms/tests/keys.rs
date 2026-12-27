@@ -77,15 +77,15 @@ fn tab_enter_and_alt_enter_move_and_edit() {
         f.on_cancel(),
         "shift+tab from the first field wraps to Cancel"
     );
-    // enter moves to the next field; from a prompt, which it opens, tab goes on to its
-    // checkbox, then Save.
+    // enter moves to the next field; from a prompt tab goes on to Save.
     f.focus_field(FieldId::Flags);
     press(&mut f, &org, Action::DialogEnter);
     assert!(f.focused_is(FieldId::Worktrees));
-    f.focus_field(FieldId::Prompt);
-    press(&mut f, &org, Action::Tab);
+    press(&mut f, &org, Action::DialogEnter);
     assert!(f.focused_is(FieldId::Goal));
     press(&mut f, &org, Action::DialogEnter);
+    assert!(f.focused_is(FieldId::Prompt));
+    press(&mut f, &org, Action::Tab);
     assert!(f.on_save());
     // enter on Save saves; on Cancel cancels.
     assert!(matches!(

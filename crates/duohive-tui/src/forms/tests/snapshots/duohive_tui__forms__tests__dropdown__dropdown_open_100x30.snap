@@ -19,12 +19,12 @@ expression: "screen_text_at(ui, 100, 30)"
 ┃         │  ┊ Org       │ haiku                    │ng.                                 │         │
 ┃         │  ┊ Payments  └──────────────────────────┘                                    │         │
 ┃         │  ┊ Backend   type to filter · ↑↓ · enter choose · esc close                  │         │
+┃         │  Use as      [ prompt ▾ ]                                                    │         │
 ┃         │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
 ┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
 ┃         │  │                                                                        │  │         │
-┃         │  │                                                                        │  │         │
-┣━ Needs y│  └────────────────────────────────────────────────────────────────────────┘  │         │
-┗━━━━━━━━━│  [ ] Use as session goal                                                     │─────────┘
+┣━ Needs y│  │                                                                        │  │         │
+┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
 ┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
 │         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │

@@ -9,6 +9,7 @@ expression: text
 ┃ │  ┊ Org       Ask before you delete anything.                             │ │
 ┃ │  ┊ Payments  (none)                                                      │ │
 ┃▌│  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │  Use as      [ prompt ▾ ]                                                │ │
 ┃ │ ▌┌─ Own prompt ───────────────────────────────────────────────────────┐  │ │
 ┃ │  │ row-21                                                             │  │ │
 ┃ │  │ row-22                                                             │  │ │
@@ -18,10 +19,9 @@ expression: text
 ┃ │  │ row-26                                                             │  │ │
 ┃ │  │ row-27                                                             │  │ │
 ┃ │  │ row-28                                                             │  │ │
-┃ │  │ row-29                                                             │  │ │
-┣━│  │ row-30                                                             │  │ │
-┗━│  └────────────────────────────────────────────────── line 30 of 30 ───┘  │─┘
-┌─│  [ ] Use as session goal                                                 │─┐
+┣━│  │ row-29                                                             │  │ │
+┗━│  │ row-30                                                             │  │─┘
+┌─│  └────────────────────────────────────────────────── line 30 of 30 ───┘  │─┐
 │ │                                                                          │ │
 │ │  billing-api is running: changes apply on next start                     │ │
 └─│                                              [ Save ]  [ Cancel ]        │─┘

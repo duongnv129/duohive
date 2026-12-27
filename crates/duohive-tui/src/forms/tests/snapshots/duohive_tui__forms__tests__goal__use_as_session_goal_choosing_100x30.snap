@@ -1,0 +1,34 @@
+---
+source: crates/duohive-tui/src/forms/tests/goal.rs
+expression: screen
+---
+ DuoHive   6 agents · ● 1 working · ◆ 0 need you                                                    
+┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ────────┐
+┃ ⬢ Duo  ◦┌─ Edit agent · Payments › Backend › billing-api ──────────────────────────────┐         │
+┃ ▾ Paymen│                                                                              │         │
+┃   ▾ Back│  Name        [ billing-api_________ ]                                        │         │
+┃    ○ aut│              rename only while stopped with no worktrees                     │         │
+┃▌   ● bil│  CLI         [ inherit: Claude Code ▾ ]                                      │         │
+┃   ▾ QA  │  Directory   [ ~/code/billing______________ ]  ✓ git repo                    │         │
+┃    ○ pay│  Model       [ loading models…_ ▾ ]         Effort  [ inherit: high___ ▾ ]   │         │
+┃ ▾ Genera│  Flags       [ ______________________________ ]                              │         │
+┃  ○ squad│  Worktrees   [ inherit: off ▾ ]                                              │         │
+┃  ○ squad│                                                                              │         │
+┃  ○ squad│  Prompt  (stacks under: Org › Payments › Backend)                            │         │
+┃         │  ┊ Org       Ask before you delete anything.                                 │         │
+┃         │  ┊ Payments  (none)                                                          │         │
+┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
+┃         │  Use as     ▌[ session goal ▾ ]                                              │         │
+┃         │              say when it is done, and a limit: "or stop after 20 turns"      │         │
+┃         │  ┌─ Session goal ─────────────────────────────────────────────────────────┐  │         │
+┃         │  │ Owns the billing service; invoices and retries.                        │  │         │
+┃         │  │                                                                        │  │         │
+┣━ Needs y│  │                                                                        │  │         │
+┗━━━━━━━━━│  └────────────────────────────────────────────────────────────────────────┘  │─────────┘
+┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
+│         │  billing-api is working: saving stops its turn and sets this goal            │         │
+│         │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │         │
+│         └──────────────────────────────────────────────────────────────────────────────┘         │
+│ ❯                                                                                                │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+ tab next field · ctrl+s save · esc cancel

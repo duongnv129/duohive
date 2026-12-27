@@ -4,12 +4,6 @@ use crate::forms::line_edit::LineEdit;
 use crate::input::Action;
 use crate::text_editor::TextEditor;
 
-/// Lines of the Colour row: eight names, [`COLOUR_NAMES_PER_ROW`] to a line (UI §4.4.1).
-pub const COLOUR_ROWS: u16 = 2;
-
-/// Colour names drawn on one line of the Colour row.
-pub const COLOUR_NAMES_PER_ROW: usize = 4;
-
 /// Which setting a field edits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum FieldId {
@@ -31,11 +25,11 @@ pub enum FieldId {
     Worktrees,
     /// This level's own prompt.
     Prompt,
-    /// Whether an agent's own prompt is its session goal (UI §4.4.1).
+    /// What an agent's own prompt is used as: its prompt or its session goal (UI §4.4.1).
     Goal,
     /// How many agents a new role creates (D11).
     Agents,
-    /// A team's or top-level role's colour: one of the four hues (UI §4.4.1).
+    /// A team's or top-level role's colour: one of the eight hues (UI §4.4.1).
     Colour,
 }
 
@@ -50,8 +44,6 @@ pub enum FieldKind {
     Prompt,
     /// Digits only.
     Count,
-    /// A checkbox and whether it is checked; `space` toggles it.
-    Check(bool),
     /// Text with a popup of the CLI's models or efforts (UI §4.4.1).
     Dropdown,
     /// Shown, never edited, never focused.
@@ -104,7 +96,7 @@ pub struct Field {
     pub suffix: Option<String>,
     /// The chosen entry of a choice.
     pub selected: usize,
-    /// The entry chosen when the form opened; a checkbox's 1 is checked.
+    /// The entry chosen when the form opened.
     pub initial: usize,
     /// Choice entries that can't be picked now.
     pub disabled: Vec<usize>,
@@ -201,19 +193,6 @@ impl Field {
         }
     }
 
-    /// A checkbox, checked when `on`.
-    pub fn check(id: FieldId, label: &str, on: bool, look: Look) -> Self {
-        Self {
-            initial: usize::from(on),
-            ..Self::new(id, label, FieldKind::Check(on), look)
-        }
-    }
-
-    /// Whether a checkbox is not as it was when the form opened.
-    pub fn toggled(&self) -> bool {
-        matches!(self.kind, FieldKind::Check(on) if usize::from(on) != self.initial)
-    }
-
     /// A choice of `options`, `selected` chosen.
     pub fn choices(
         id: FieldId,
@@ -251,16 +230,6 @@ impl Field {
         (!t.is_empty()).then(|| t.to_owned())
     }
 
-    /// Rows the field takes on its own line and below: one, except the Colour row, which takes
-    /// [`COLOUR_ROWS`] for its eight names. A prompt's box is sized by the form's layout.
-    pub fn height(&self) -> u16 {
-        if self.id == FieldId::Colour {
-            COLOUR_ROWS
-        } else {
-            1
-        }
-    }
-
     /// Whether tab stops here.
     pub fn focusable(&self) -> bool {
         self.kind != FieldKind::ReadOnly && !self.locked
@@ -286,11 +255,6 @@ impl Field {
                 Action::Right => self.cycle(n, 1),
                 _ => false,
             };
-        }
-        if let FieldKind::Check(on) = self.kind {
-            let toggles = a == Action::Char(' ');
-            self.kind = FieldKind::Check(on ^ toggles);
-            return toggles;
         }
         if !self.is_text() {
             return false;
@@ -320,10 +284,7 @@ impl Field {
                 .filter(|c| !c.is_control())
                 .collect(),
             FieldKind::Count => unified.chars().filter(char::is_ascii_digit).collect(),
-            FieldKind::Choice(_)
-            | FieldKind::Check(_)
-            | FieldKind::Prompt
-            | FieldKind::ReadOnly => return false,
+            FieldKind::Choice(_) | FieldKind::Prompt | FieldKind::ReadOnly => return false,
         };
         let before = self.edit.text().to_owned();
         self.edit.insert_str(&clean);

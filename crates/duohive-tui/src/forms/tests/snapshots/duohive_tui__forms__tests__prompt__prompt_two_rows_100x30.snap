@@ -19,12 +19,12 @@ expression: text
 ┃         │  ┊ Org       Ask before you delete anything.                                 │         │
 ┃         │  ┊ Payments  (none)                                                          │         │
 ┃         │  ┊ Backend   API URLs use hyphens. Run make test before done.                │         │
+┃         │  Use as      [ prompt ▾ ]                                                    │         │
 ┃         │ ▌┌─ Own prompt ───────────────────────────────────────────────────────────┐  │         │
 ┃         │  │ first line                                                             │  │         │
 ┃         │  │ second line                                                            │  │         │
-┃         │  │                                                                        │  │         │
-┣━ Needs y│  └──────────────────────────────────────────────────────── line 2 of 2 ───┘  │         │
-┗━━━━━━━━━│  [ ] Use as session goal                                                     │─────────┘
+┣━ Needs y│  │                                                                        │  │         │
+┗━━━━━━━━━│  └──────────────────────────────────────────────────────── line 2 of 2 ───┘  │─────────┘
 ┌─ ⬢ Duo ·│                                                                              │ c hide ─┐
 │         │  enter new line · tab next field · ctrl+s save   [ Save ]  [ Cancel ]        │         │
 │         └──────────────────────────────────────────────────────────────────────────────┘         │

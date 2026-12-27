@@ -694,12 +694,13 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Prompts:** the prompt of the org, a team, a role or an agent is a text box inside its form (§4.4.3): `tab`, `↑↓` or a click puts the cursor in it, and typing and pasting work at once.
 - **Small windows:** a form taller than the screen scrolls so that the focused field shows; its `Save` / `Cancel` row always shows.
   While you write a prompt its box keeps at least 10 rows of text, so in a small window the fields above it scroll out of view, and come back when you leave it.
-- **Cancel:** `esc` and `Cancel` close the form at once, unless the prompt has changed.
+- **Cancel:** `esc` and `Cancel` close the form at once, unless the prompt or what it is used as has changed.
   Then the form asks `Discard your changes?  y discard · n keep editing` in place of its buttons; `esc` keeps editing too, and other keys do nothing until it is answered.
 - **Validation:** checked as you type, with an error line under the field. `Save` stays disabled until the form is valid.
 - **Flags:** error under Flags: `--dangerously-skip-permissions is never allowed` (or the `--allow-…` twin); the form can't be saved.
 - **Renaming:** only while the agent is stopped and has no worktrees; otherwise the name field is read-only with the reason under it.
-- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: the eight hue names (§2.3), four to a line on two lines, each drawn in its own hue, with `←` `→` (or a click) choosing one.
+- **Choices:** a setting with a fixed list of values is one control, `[ value ▾ ]`: `←` `→` or a click change it.
+- **Colour:** the team form, and the form of a role directly under Duo, has a `Colour` row: a choice like `Worktrees`, of the eight hue names (§2.3), with the chosen name drawn in its own hue.
   A new team or top-level role starts on the next colour no sibling uses.
   A role inside a team has no `Colour` row: it takes its team's.
   Changing it takes effect when the form is saved, and the Org pane redraws.
@@ -720,37 +721,38 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 │  ┊ Org       Ask before you delete anything.                                 │
 │  ┊ Payments  (none)                                                          │
 │  ┊ Backend   API URLs use hyphens. Run make test before done.                │
+│  Use as      [ prompt ▾ ]                                                    │
 │  ┌─ Own prompt ───────────────────────────────────────────────────────────┐  │
 │  │ Owns the billing service; invoices and retries.                        │  │
 │  │                                                                        │  │
 │  │                                                                        │  │
 │  └────────────────────────────────────────────────────────────────────────┘  │
-│  [ ] Use as session goal                                                     │
 │                                                                              │
 │  billing-api is running: changes apply on next start                         │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Session goal (v1.1).** The agent form has a checkbox under its prompt, `Use as session goal`, off by default; no other form has it.
+**Session goal (v1.1).** The agent form has a choice over its prompt, `Use as`: `prompt`, the default, or `session goal`; no other form has it.
 
 ```
 │  Prompt  (stacks under: Org › Payments › Backend)                            │
 │  ┊ Org       Ask before you delete anything.                                 │
 │  ┊ Payments  One repo; make test must pass before every commit.              │
 │  ┊ Backend   You are the backend engineer. Write the test first.             │
+│  Use as      [ session goal ▾ ]                                              │
+│              say when it is done, and a limit: "or stop after 20 turns"      │
 │  ┌─ Session goal ─────────────────────────────────────────────────────────┐  │
 │  │ Failed payments retry up to 3 times. Done when the retry tests and     │  │
 │  │ make test pass, or stop after 20 turns.                                │  │
 │  └────────────────────────────────────────────────────────────────────────┘  │
-│  [x] Use as session goal                                                     │
-│      say when it is done, and a limit: "or stop after 20 turns"              │
 │                                                                              │
 │  billing-api is working: saving stops its turn and sets this goal            │
 │  tab next field · ctrl+s save · esc cancel       [ Save ]  [ Cancel ]        │
 ```
 
-- **Toggling:** `space` or a click. The box's title changes at once between `Own prompt` and `Session goal`; its text stays. The hint under the checkbox shows only while it is checked.
+- **Choosing:** the box's title changes at once between `Own prompt` and `Session goal`; its text stays.
+  The hint under the choice shows only for `session goal`.
 - **The stacked prompts above** are the agent's instructions; the goal is not added to them.
 - **What saving does** is said on the line above the buttons when the goal is new, changed or cleared:
 
@@ -767,7 +769,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 - **Errors under the box:** `a goal has at most 4000 characters (<n>)`, and `"<word>" is a /goal command, not a goal` for a text that is only `clear`, `stop`, `off`, `reset`, `none`, `cancel`, `pause` or `resume`.
 - **While a goal is active** the agent shows `●` working, also between turns; the CLI shows the goal in its own pane.
 - **Row notes** (the line under the agent's row, §4.1.5): `goal waits for your answer`, `goal ended · <reason>` when the CLI gave up on it, and `couldn't set the goal · <reason>`. A goal that is met leaves no note: the agent is `✓` finished.
-- **On a card** (§4.6) the checkbox is one more field: `+ session goal: on`, or `~ session goal: off → on`.
+- **On a card** (§4.6) the use is one more field: `+ session goal: on`, or `~ session goal: off → on`.
 
 **Model and effort dropdown (phase 4).** The closed field is `[ inherit: sonnet ▾ ]`; `enter` or a click opens a popup under it.
 
@@ -816,7 +818,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
   A click on a row picks it, as `enter` does.
 - **Opens** only when the text changes (a typed key, a paste, backspace), never on focus alone; it closes when the field loses focus.
 
-**Form errors:** a duplicate name; worktrees on a directory that isn't a git repo (that radio is disabled, with the reason); the model list failing (while it loads, the field shows "loading models…").
+**Form errors:** a duplicate name; worktrees on a directory that isn't a git repo (the choice skips `on`, with the reason under it); the model list failing (while it loads, the field shows "loading models…").
 
 ```
 ┌─ New agent · Payments › Backend ─────────────────────────────────────────────┐
@@ -825,7 +827,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 │              ✕ an agent named auth-service already exists                    │
 │  CLI         [ inherit: Claude Code ▾ ]                                      │
 │  Directory   [ ~/notes_____________________ ]  ✓ found                       │
-│  Worktrees   (•) agent's directory   (-) new worktree                        │
+│  Worktrees   [ inherit: off ▾ ]                                              │
 │              new worktree needs a git repo; ~/notes isn't one                │
 │  Model       [ inherit: sonnet ▾ ]                                           │
 │              ✕ couldn't list claude's models · type a name or keep inherit   │
@@ -838,8 +840,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 ┌─ New team ───────────────────────────────────────────────────────────┐
 │                                                                      │
 │  Name         [ Growth______________ ]                               │
-│  Colour       ( ) teal   ( ) violet   (•) slate   ( ) orchid         │
-│               ( ) rose   ( ) moss   ( ) ice   ( ) clay               │
+│  Colour       [ slate ▾ ]                                            │
 │  Defaults for its roles and agents (empty = inherit from the org)    │
 │    CLI        [ inherit: Claude Code ▾ ]                             │
 │    Directory  [ ~/code/growth_______________ ]                       │
@@ -854,7 +855,7 @@ Every Directory field (agent and role forms, first-run step 3 including Product 
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-The team form (and the form of a role directly under Duo) has the `Colour` row; each name is drawn in its own hue and the chosen one is bracketed.
+The team form (and the form of a role directly under Duo) has the `Colour` row.
 
 ```
 ┌─ New role · in Payments ─────────────────────────────────────────────┐

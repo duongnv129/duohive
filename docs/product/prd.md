@@ -405,7 +405,7 @@ DuoHive sees every task, so it can show which roles and prompts work for this us
 Claude Code and OpenCode can both hold a goal for a session: after each turn a check decides whether it is met, and the agent goes on until it is.
 
 **How it works:**
-- **One checkbox.** An agent's own prompt can be used as its session goal. It is off by default, and only agents have it, not the org, a team or a role.
+- **One choice.** An agent's own prompt is either part of its instructions, the default, or its session goal. Only agents have this choice, not the org, a team or a role.
 - **What the agent gets:**
 
   | | Instructions (how to work) | Goal (what to achieve) |
@@ -437,7 +437,7 @@ Claude Code and OpenCode can both hold a goal for a session: after each turn a c
   | waiting on you | It is replaced once you have answered, so nothing is typed onto the question |
 
   Edits to the org, team or role prompt still apply on the next start.
-- **Clearing it:** turning the checkbox off, or emptying the prompt, clears the goal in the running session.
+- **Clearing it:** making the prompt part of the instructions again, or emptying it, clears the goal in the running session.
 - **With a task:** an agent started with a task does the task first; its goal is set when that turn ends.
 - **While a goal is active** the agent counts as working between turns, so it raises no "finished" alert and messages to it wait until the goal ends.
 - **When it ends:** a goal that is met, or that the CLI gives up on, is not set again until you change it, so a restart never repeats finished work.
@@ -553,7 +553,7 @@ None. All were resolved on 2026-10-03; each answer is in the Decisions Log. Inte
 | Org pane shape | One inline tree, team → role → agent, one line per row, folded with `▾` `▸`: a colour per team from a fixed palette of four, a rule in it after each team's name, the agent's state glyph first, then name, time and last reply on one line; a `▌` bar and wash for the selected row, a solid row for the agent typed into; Duo as the first row; no setting (decided 2026-11-29, superseding the boxes of 2026-11-16 to 2026-11-18) | The grouped boxes with a Manager card (shipped in #79, replaced because its frames cost width and height, its selected agent's second line made the rows jump, and the state icon sat far from the name); keeping the classic connector tree beside the new one as a choice; a divider row above each team; the reply on the selected agent only | Fewer lines and no frames keep more agents and more of each line on screen; a state that opens a second line makes the list jump; the colour per team and the fixed palette stand from the earlier decision; one layout is less to build, test and explain than a setting; a rule that carries the team's name costs no extra row |
 | Learning from use | v1.1: tasks and feature use are recorded locally; a review card (after 20 tasks) starts Duo on a review of the figures; Duo proposes at most 3 changes as ordinary cards with a `Why` (decided 2026-12-15) | A report you act on yourself; changes applied without a card, as Hermes Agent edits its own skills; a separate analyst agent on a schedule | Reuses cards and Duo, so every change is still yours to approve; an agent editing its own instructions can drift; no scheduler and no new network code |
 | Usage data | Recorded on this machine only, erasable (decided 2026-12-15) | An opt-in upload to a server | Keeps the private promise; tuning for one user needs only that user's data |
-| Session goal | A checkbox makes the agent's own prompt its goal, through each CLI's own `/goal`; saving a changed goal interrupts the turn and replaces it (decided 2026-12-26) | A separate goal field; DuoHive running its own goal loop; sending the goal as an ordinary message; waiting for a pause | One text to keep; the CLIs already check the goal after each turn; you get what you just saved |
+| Session goal | A choice in the agent form makes its own prompt its goal, through each CLI's own `/goal`; saving a changed goal interrupts the turn and replaces it (decided 2026-12-26) | A separate goal field; DuoHive running its own goal loop; sending the goal as an ordinary message; waiting for a pause | One text to keep; the CLIs already check the goal after each turn; you get what you just saved |
 | Chat pane | Hidden by default, `c` toggles; Duo is reached by `enter` on its row (decided 2026-12-15) | Keep it shown; remove it | Cards already live in Needs you; the feature counts will show whether the pane earns its space |
 | Skipping permission prompts | Never allowed: `--dangerously-skip-permissions` and `--allow-dangerously-skip-permissions` are refused everywhere (decided 2026-10-18) | Allow per agent | Every risky action stays behind the CLI's own prompts and DuoHive's approvals |
 | Launch name checks | The trademark, domain and organisation name checks are not part of the launch (decided 2026-10-25) | Run them before launch | The name is the author's personal brand; they would block nothing the author is willing to change |

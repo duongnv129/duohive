@@ -16,12 +16,12 @@ expression: "screen_text_at(ui, 80, 24)"
 ┃ │  ┊ Org       Ask before you delete anything.                             │ │
 ┃ │  ┊ Payments  (none)                                                      │ │
 ┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │  Use as      [ prompt ▾ ]                                                │ │
 ┃ │  ┌─ Own prompt ───────────────────────────────────────────────────────┐  │ │
 ┃ │  │ Owns the billing service; invoices and retries.                    │  │ │
-┃ │  │                                                                    │  │ │
 ┣━│  │                                                                    │  │ │
-┗━│  └────────────────────────────────────────────────────────────────────┘  │─┘
-┌─│  [ ] Use as session goal                                                 │─┐
+┗━│  │                                                                    │  │─┘
+┌─│  └────────────────────────────────────────────────────────────────────┘  │─┐
 │ │                                                                          │ │
 │ │  tab next field · ctrl+s save · esc cancel   [ Save ]  [ Cancel ]        │ │
 └─└──────────────────────────────────────────────────────────────────────────┘─┘

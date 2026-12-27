@@ -3,7 +3,7 @@
 use duohive_core::org::Org;
 use ratatui::layout::Position;
 
-use super::{Field, FieldKind, Form, FormOutcome};
+use super::{Field, FieldId, FieldKind, Form, FormOutcome};
 use crate::input::Action;
 use crate::render::{prompt_area, prompt_shown};
 
@@ -86,9 +86,12 @@ impl Form {
         self.fields.get(self.focus).is_some_and(is_prompt)
     }
 
-    /// `esc` and Cancel: a prompt that changed, or whether it is the goal, asks first.
+    /// `esc` and Cancel: a prompt whose text or use changed asks first.
     pub(super) fn leave(&mut self) -> FormOutcome {
-        let changed = |f: &Field| f.toggled() || (is_prompt(f) && f.editor.text() != f.opened);
+        let changed = |f: &Field| match f.id {
+            FieldId::Goal => f.selected != f.initial,
+            _ => is_prompt(f) && f.editor.text() != f.opened,
+        };
         if !self.saving && self.fields.iter().any(changed) {
             self.asking = true;
             return FormOutcome::Continue;

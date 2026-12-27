@@ -1,16 +1,16 @@
-//! `Use as session goal` under an agent's prompt (UI §4.4.1): the checkbox, its hint, and
-//! what saving does to the goal.
+//! `Use as` over an agent's prompt (UI §4.4.1): whether the prompt is its session goal, the
+//! hint for writing one, and what saving does to the goal.
 
 use duohive_core::goal::goal_of;
 use duohive_core::names::AgentName;
 use duohive_core::org::{Fields, Org};
 use duohive_core::status::AgentState;
 
-use super::{Field, FieldId, FieldKind, Form, Look, Target};
+use super::{Field, FieldId, Form, Look, Target};
 
-const LABEL: &str = "Use as session goal";
-/// `[x] ` before the label; the hint starts under it.
-const MARK_W: u16 = 4;
+const LABEL: &str = "Use as";
+/// What a prompt can be used as; [`choice_of`] is the place of each.
+const USES: [&str; 2] = ["prompt", "session goal"];
 const HINT: &str = "say when it is done, and a limit: \"or stop after 20 turns\"";
 /// The prompt box's title without and with a goal.
 pub(super) const OWN_PROMPT: &str = "Own prompt";
@@ -30,14 +30,15 @@ pub(crate) struct Saved {
     pub(super) goal: bool,
 }
 
-/// The checkbox, `on` or off.
-pub(super) fn checkbox(on: bool, indent: u16) -> Field {
-    let look = Look {
-        indent,
-        label_w: MARK_W,
-        ..Look::default()
-    };
-    Field::check(FieldId::Goal, LABEL, on, look)
+/// The entry of [`USES`] for a prompt that is the goal, or isn't.
+fn choice_of(goal: bool) -> usize {
+    usize::from(goal)
+}
+
+/// The choice of what the prompt is used as.
+pub(super) fn use_as(goal: bool, look: Look) -> Field {
+    let uses = USES.map(str::to_owned).to_vec();
+    Field::choices(FieldId::Goal, LABEL, uses, choice_of(goal), look)
 }
 
 /// UI §4.4.1's table: what saving does, or `None` when the goal doesn't change.
@@ -72,17 +73,17 @@ pub(super) fn save_line(
 }
 
 impl Form {
-    /// Whether the checkbox is checked; false for a form without one.
+    /// Whether the prompt is used as the session goal; false for a form without that choice.
     pub(super) fn goal_on(&self) -> bool {
         self.field(FieldId::Goal)
-            .is_some_and(|f| f.kind == FieldKind::Check(true))
+            .is_some_and(|f| f.selected == choice_of(true))
     }
 
-    /// Checks the box as proposed on a card (UI §4.6); that is how the form starts.
+    /// Uses the prompt as proposed on a card (UI §4.6); that is how the form starts.
     pub(super) fn with_goal(mut self, on: bool, org: &Org) -> Self {
         if let Some(f) = self.field_mut(FieldId::Goal) {
-            f.kind = FieldKind::Check(on);
-            f.initial = usize::from(on);
+            f.selected = choice_of(on);
+            f.initial = f.selected;
         }
         self.revalidate(org);
         self

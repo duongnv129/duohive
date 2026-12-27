@@ -16,12 +16,12 @@ expression: screen
 ┃ │  ┊ Org       Ask before you delete anything.                             │ │
 ┃ │  ┊ Payments  (none)                                                      │ │
 ┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │  Use as      [ prompt ▾ ]                                                │ │
 ┃ │ ▌┌─ Own prompt ───────────────────────────────────────────────────────┐  │ │
 ┃ │  │ Owns the billing service; invoices and retries.                    │  │ │
-┃ │  │                                                                    │  │ │
 ┣━│  │                                                                    │  │ │
-┗━│  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │─┘
-┌─│  [ ] Use as session goal                                                 │─┐
+┗━│  │                                                                    │  │─┘
+┌─│  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │─┐
 │ │                                                                          │ │
 │ │  billing-api is running: changes apply on next start                     │ │
 └─│                                              [ Save ]  [ Cancel ]        │─┘

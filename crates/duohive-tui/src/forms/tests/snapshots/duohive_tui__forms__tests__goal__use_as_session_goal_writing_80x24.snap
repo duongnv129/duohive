@@ -15,13 +15,13 @@ expression: screen
 ┃ │  ┊ Org       Ask before you delete anything.                             │ │
 ┃ │  ┊ Payments  (none)                                                      │ │
 ┃ │  ┊ Backend   API URLs use hyphens. Run make test before done.            │ │
+┃ │  Use as      [ session goal ▾ ]                                          │ │
+┃ │              say when it is done, and a limit: "or stop after 20 turns"  │ │
 ┃ │ ▌┌─ Session goal ─────────────────────────────────────────────────────┐  │ │
 ┃ │  │ Owns the billing service; invoices and retries.                    │  │ │
-┃ │  │                                                                    │  │ │
-┃ │  │                                                                    │  │ │
-┣━│  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │ │
-┗━│  [x] Use as session goal                                                 │─┘
-┌─│      say when it is done, and a limit: "or stop after 20 turns"          │─┐
+┣━│  │                                                                    │  │ │
+┗━│  │                                                                    │  │─┘
+┌─│  └──────────────────────────────────────────────────── line 1 of 1 ───┘  │─┐
 │ │                                                                          │ │
 │ │  billing-api is working: saving stops its turn and sets this goal        │ │
 └─│                                              [ Save ]  [ Cancel ]        │─┘

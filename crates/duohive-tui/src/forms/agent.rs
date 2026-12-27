@@ -10,7 +10,7 @@ use duohive_core::org::{Fields, NodeKey, Org, RoleKey};
 use duohive_core::status::AgentState;
 use duohive_core::validate::{DirProbe, next_agent_names};
 
-use super::goal::{OWN_PROMPT, Saved, checkbox};
+use super::goal::{OWN_PROMPT, Saved, use_as};
 use super::{
     Field, FieldId, FieldKind, Form, Look, RENAME_WHILE_STOPPED, Target, cli_choice, placeholder,
     worktree_choice,
@@ -116,10 +116,10 @@ fn build(
     let own = &saved.fields;
     let inherited = inherited_for(org, parent);
     let levels: Vec<&str> = inherited.prompts.iter().map(|(l, _)| l.as_str()).collect();
-    let prompt_look = Look {
+    let use_look = Look {
         heading: Some(format!("Prompt  (stacks under: {})", levels.join(SEP))),
         blank_before: true,
-        ..Look::default()
+        ..look(0)
     };
     let effort_look = Look {
         same_row: true,
@@ -149,8 +149,8 @@ fn build(
         Field::text(FieldId::Flags, "Flags", own.flags.as_deref(), look(30))
             .with_placeholder(placeholder(inherited.flags.as_ref())),
         worktree_choice(&inherited, own.worktree, look(0)),
-        Field::prompt(OWN_PROMPT, own.prompt.as_deref(), prompt_look),
-        checkbox(saved.goal, INDENT),
+        use_as(saved.goal, use_look),
+        Field::prompt(OWN_PROMPT, own.prompt.as_deref(), Look::default()),
     ];
     let mut f = Form::build(title, target, fields, WIDTH);
     f.stacked = inherited.prompts.clone();

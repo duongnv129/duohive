@@ -68,10 +68,10 @@ A task is one turn; a goal keeps an agent working, turn after turn, until it is 
 | **Agent** | what this one should achieve | Failed payments retry up to 3 times. Done when the retry tests and `make test` pass, or stop after 20 turns. |
 
 1. Select the agent, press `e`, and write the goal in its prompt.
-2. Check **Use as session goal** (`space`) and save. The org, team and role prompts stay its instructions; only its own prompt is the goal.
+2. Above its prompt, set **Use as** to `session goal` (`→` or a click) and save. The org, team and role prompts stay its instructions; only its own prompt is the goal.
 3. A stopped agent starts on the goal when you press `enter`. An idle one starts at once.
 
-To change the goal, edit it and save: a working agent stops its current turn and takes the new goal. Uncheck the box to clear it.
+To change the goal, edit it and save: a working agent stops its current turn and takes the new goal. Set **Use as** back to `prompt` to clear it.
 
 - **Give it an end and a limit.** "You are a backend engineer" is never finished, so the agent would keep going and spend tokens. Say how it proves it is done, and add "or stop after 20 turns".
 - **It still asks you** for whatever its CLI needs approval for, in **Needs you**.
