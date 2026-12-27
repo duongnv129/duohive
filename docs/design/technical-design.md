@@ -57,7 +57,7 @@ Dependencies point inward only:
 | Layer | Holds | Must not know about |
 |---|---|---|
 | **Core** | Org model and inheritance, agent lifecycle, status engine, inbox, Duo's actions and chat, approval cards, worktree rules, task-to-role picking | tmux, terminals, SQL, the TUI, MCP |
-| **Ports** (traits in core) | `Runtime`, `CliAdapter`, `Store`, `Clock`, `Ids`, `DirProbe`, `Notifier`, `Git`, `PaneView`; v1.1 adds `SessionCatalog` (§5.6) | Any implementation |
+| **Ports** (traits in core) | `Runtime`, `CliAdapter`, `Store`, `Clock`, `Ids`, `DirProbe`, `Notifier`, `Git`, `PaneView`, `SessionCatalog` (§5.6) | Any implementation |
 | **Adapters** | tmux runtime and pane view, the two CLI adapters (Claude Code, OpenCode), SQLite and TOML store, system clock, desktop notifier (`osascript` on macOS, `notify-send` on Linux), git via the `git` binary | The TUI |
 | **Interfaces** | TUI; MCP endpoint | Each other |
 
@@ -123,7 +123,7 @@ Commands and events are plain serialisable enums. When the core moves into a bac
 |---|---|
 | `duohive-core` | Domain, ports, engine. No I/O |
 | `duohive-tmux` | `Runtime` over tmux (control mode, windows, no-output silencing, activity polling); `PaneView` over a second control client (the viewed pane's stream, §4.3) |
-| `duohive-cli` | `CliAdapter` for Claude Code and OpenCode; v1.1: the session readers behind `CliAdapter::list_sessions` (§5.6) |
+| `duohive-cli` | `CliAdapter` for Claude Code and OpenCode; the session readers behind `CliAdapter::list_sessions` (§5.6) |
 | `duohive-store` | `Store` over SQLite, `org.toml` and `settings.toml` |
 | `duohive-tui` | Ratatui views, input, layout |
 | `duohive-mcp` | MCP endpoint and the `duohive mcp` helper |
@@ -296,7 +296,7 @@ A fresh launch:
   2.1.1 has no `--verbose` flag (`Unrecognized flag: --verbose`), so a model's `variants` (its efforts) can't be read from the CLI: the effort list for OpenCode is empty and the Effort field takes typed text (to be re-checked against a build that lists variants).
 - **Version check:** each adapter declares the CLI versions it was tested on.
   An untested version still runs, with a notice on the agent's row.
-  The v1.1 session readers (§5.6) were verified separately: session reading verified on Claude Code 2.1.316 and OpenCode 2.2.5 (spike reports R1 and R2).
+  The session readers (§5.6) were verified separately: session reading verified on Claude Code 2.1.316 and OpenCode 2.2.5 (spike reports R1 and R2).
   `tested_versions` is unchanged: it covers the whole adapter, not one reader.
 
 ### 5.3 Worktrees
@@ -381,10 +381,10 @@ A fresh launch:
   The CLI session is still up, so its window stays recorded: `s` kills it and the agent is stopped, and Give work kills it before the fresh launch.
   Until then, hooks and screen reads from that session move nothing (its later hooks after a stop or relaunch carry a token no longer current), its pane's own exit is ignored, and a worktree it runs in stays in use.
 
-### 5.6 Resume an old session (v1.1)
+### 5.6 Resume an old session
 
 The design for the PRD's *Resume an old session*.
-Build status and open items: [v1.1 roadmap](../plans/v1.1-roadmap.md).
+Build status: [status board](../plans/status.md).
 Three spikes settled the CLI details below ([spike report](../plans/spike-report.md), R1 to R3).
 
 - **The port.** The core owns the types and a port, `SessionCatalog::request(agent, cli, dirs)`, which is fire-and-forget; the answer returns as one `Input::SessionsListed` per request.
@@ -449,7 +449,7 @@ Three spikes settled the CLI details below ([spike report](../plans/spike-report
   whether a bare resume bumps `updated`; the `needs-input` payload's `properties.sessionID` (from the plugin source only);
   subagent sessions; the list on OpenCode 2.0.29.
 
-### 5.7 Pick up after a restart (v1.1)
+### 5.7 Pick up after a restart
 
 The design for the PRD's *Pick up where you left off*. `duohive-core` still does no I/O: the store and the session catalog are ports.
 
@@ -490,7 +490,7 @@ The design for the PRD's *Pick up where you left off*. `duohive-core` still does
   An unreadable or invalid value is ignored (defaults, nothing shown).
   Zoom, typing mode, focus, scroll and the filter are not saved.
 
-### 5.8 Learn from use (v1.1)
+### 5.8 Learn from use
 
 The design for the PRD's *Learn from your own use*. `duohive-core` still does no I/O: the digest is a pure function, and the store is a port.
 
@@ -553,7 +553,7 @@ The design for the PRD's *Learn from your own use*. `duohive-core` still does no
   A review you approve shows the digest to Duo's model, so it reaches that CLI's model provider like anything else Duo reads.
 - **Settings.** `settings.toml`: `record_usage` (default `true`), `offer_reviews` (`true`), `show_chat` (`false`), `usage_raw_days` (14) and `usage_summary_days` (183) (§7).
 
-### 5.9 Session goal (v1.1)
+### 5.9 Session goal
 
 The design for the PRD's *Session goal*. DuoHive uses each CLI's own `/goal`: it types the command and follows the result, and never judges a goal itself.
 Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-goals).
@@ -624,7 +624,7 @@ Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-go
 | `start_agent` | Duo | Give work to an agent (§5.1): a fresh launch (directory or worktree) or the next turn; refused for starting, working or waiting agents. `{agent, task, run?}` (`directory`/`worktree`, default the resolved default). Answers `started` or `typed_in`; into a new worktree, once it has been created, and a failed creation, including 120 s with no answer, is `refused` "couldn't create worktree: <e>". Busy: "<agent> is <state>; send_message instead"; a task not yet taken: "<agent> is still taking the last task" |
 | `stop_agent` | Duo | Finished, idle or errored: stops it directly. Starting, working or waiting: raises an approval card and returns at once `{status: "pending", card_id}`; your answer reaches Duo later as a message from you. Stopped: refused, with the reason. Direct stops answer `{agent, result: "stopped"}` |
 | `assign_to_role` | Duo | Task to a role (§5.4). When no agent is free, it returns at once `{status: "pending", card_id}` for the clone card |
-| `read_stats` | Duo | v1.1 (§5.8): `{since_review?: bool}`; answers the digest of recorded tasks and feature counts as JSON. Read-only; refused when recording is off (`recording_off`) or when no approved review is open (`no_review`) |
+| `read_stats` | Duo | §5.8: `{since_review?: bool}`; answers the digest of recorded tasks and feature counts as JSON. Read-only; refused when recording is off (`recording_off`) or when no approved review is open (`no_review`) |
 | `propose_org_change` | Duo | Add, edit, move or remove a team, role or agent as an approval card; returns at once `{status: "pending", card_id}`. Your answer (approved, edited and approved, or rejected) reaches Duo later as a message from you through the inbox (§6.3). An invalid change is refused with `invalid_change` and the validation error. Removing an agent that isn't stopped, or a role or team holding one, is refused (`<agent> is <state>; only a stopped agent can be removed`). Moves: an agent into a role, a role into a team or Duo, a team before another team or to the end. A change whose flags hold `--dangerously-skip-permissions` or `--allow-dangerously-skip-permissions` is refused `invalid_change` `<flag> is never allowed` |
 
 **Results:** each result is MCP text content holding JSON, plus the same JSON as `structuredContent`; errors set `isError` with `{"error": {"code", "message"}}`.
@@ -741,7 +741,7 @@ Nothing else is allowed, and nothing is written to the user's global configurati
 | What | Where | Format |
 |---|---|---|
 | The org: the tree, the org-level defaults (org prompt, default CLI, model, effort, worktree setting), Duo's name and CLI | `~/.config/duohive/org.toml` | TOML; written atomically, with the previous version kept as a backup |
-| Personal settings: your name, theme, key bindings (v1.1 adds the action `toggle_chat`, default `c`), alerts, quiet threshold, last-reply and reduce-motion toggles, resume-after-restart toggle (`resume_after_restart`, default on; §5.7), recording and review offers (`record_usage`, `offer_reviews`, default on; §5.8), show chat (`show_chat`, default off), retention in days (`usage_raw_days` 14, `usage_summary_days` 183; hand-edited, not in Settings) | `~/.config/duohive/settings.toml` | TOML; edited from the Settings screen. Key bindings are a `[keys]` table of `action_id = "key"`, where the id is the action's snake_case name (`give_work`, `start_stop`, `resume`, `new`, `edit`, `move`, `delete`, `zoom`, `last_reply`, `open_org`, `settings`, `worktrees`, `filter`, `key_map`, `card_approve`, `card_edit`, `card_reject`) and the key is written like `"ctrl+g"`, `"shift+n"` or `"f2"`. Only changed bindings are stored; an unknown id or an unparsable key is ignored with a notice, and a rebind is refused for a reserved key or a clash in the same context (UI §4.10) |
+| Personal settings: your name, theme, key bindings (with the action `toggle_chat`, default `c`), alerts, quiet threshold, last-reply and reduce-motion toggles, resume-after-restart toggle (`resume_after_restart`, default on; §5.7), recording and review offers (`record_usage`, `offer_reviews`, default on; §5.8), show chat (`show_chat`, default off), retention in days (`usage_raw_days` 14, `usage_summary_days` 183; hand-edited, not in Settings) | `~/.config/duohive/settings.toml` | TOML; edited from the Settings screen. Key bindings are a `[keys]` table of `action_id = "key"`, where the id is the action's snake_case name (`give_work`, `start_stop`, `resume`, `new`, `edit`, `move`, `delete`, `zoom`, `last_reply`, `open_org`, `settings`, `worktrees`, `filter`, `key_map`, `card_approve`, `card_edit`, `card_reject`) and the key is written like `"ctrl+g"`, `"shift+n"` or `"f2"`. Only changed bindings are stored; an unknown id or an unparsable key is ignored with a notice, and a rebind is refused for a reserved key or a clash in the same context (UI §4.10) |
 | Model and effort lists | `<data_dir>/model-cache.json` | JSON, per CLI and version; safe to delete |
 | Live state: sessions and tokens, inbox, Duo chat, approval cards, worktrees, task rows, prompt versions, usage counters and reviews (§5.8), view state (folds, selected row; §5.7) | `~/.local/share/duohive/state.db` | SQLite (WAL); migrations append-only |
 | Socket | `~/.local/share/duohive/run.sock` | Unix socket, owner-only permissions |
@@ -766,8 +766,8 @@ Nothing else is allowed, and nothing is written to the user's global configurati
   Shutdown stops the hook listener first (a hook then falls back to `pending_hooks` in the database), then drains the hook inputs the core still has queued into `pending_hooks`, and releases `run.lock` last; a second signal exits at once, and the whole shutdown is time-bounded.
   Hooks stored this way are replayed in order of `sent_at_ms`, the time `duohive hook` stamped when it fired (then by id), not the time they were stored.
   Live hooks can also arrive out of order (the listener serves connections concurrently), so the core keeps, per launch, the newest `sent_at_ms` it applied: a hook stamped earlier than that still records its reply but moves no state (a `sent_at_ms` of 0, unknown, applies as it comes).
-- **Session rows:** a `stopped` agent's session row is deleted; its token dies with it, except a row marked `interrupted_from` (v1.1, migration 9, §5.7), which is kept stopped until its resume is tried.
-  (v1.1: `sessions.cli_session_id`, nullable, migration 8, the CLI's own session id, §5.6.)
+- **Session rows:** a `stopped` agent's session row is deleted; its token dies with it, except a row marked `interrupted_from` (migration 9, §5.7), which is kept stopped until its resume is tried.
+  (`sessions.cli_session_id`, nullable, migration 8, the CLI's own session id, §5.6.)
   `sessions.launched_as_duo` marks a session launched as Duo; the helper reads it to decide a caller's rights while DuoHive is closed (migration 4).
   `sessions.worktree` names the task whose worktree the current session runs in, if any; it is what keeps a worktree in use across a restart (§5.3).
 - **Worktrees table:** one row per worktree, keyed by agent and task: `repo`, `path`, `branch`, `created_at`, `created_from` (the base commit), `state` (§5.3), `checked_at` and `base`.
@@ -862,11 +862,11 @@ Errors are shown where they apply, never only in a log.
 | Hook silent | Status falls back to screen reading (`~`), then to quiet |
 | Message undeliverable | `dropped` with the reason |
 | Worktree not merged or dirty | Kept and listed |
-| v1.1: a CLI's sessions can't be read (an unreadable Claude Code session folder, `opencode session list` fails or times out) | `Couldn't read <CLI>'s sessions: <reason>` in the picker; the agent is unchanged (UI §4.13) |
-| v1.1: an agent can't be resumed after a restart (session gone, listing unreadable, session in use by another agent, worktree gone) | `stopped`, with `couldn't resume · <reason>` on its row; the mark is cleared and `r` works by hand (§5.7) |
-| v1.1: a resume after a restart fails to launch | `errored`, with the reason on its row, in Needs you; not retried (§5.7) |
-| v1.1: usage can't be recorded (a failed write) | Never fatal: a footer note `couldn't record usage`, and the task still runs (§5.8) |
-| v1.1: `read_stats` with recording off or outside an open review, or a fourth proposal in one review | Refused with `recording_off`, `no_review` or `review_limit` (§5.8) |
+| A CLI's sessions can't be read (an unreadable Claude Code session folder, `opencode session list` fails or times out) | `Couldn't read <CLI>'s sessions: <reason>` in the picker; the agent is unchanged (UI §4.13) |
+| An agent can't be resumed after a restart (session gone, listing unreadable, session in use by another agent, worktree gone) | `stopped`, with `couldn't resume · <reason>` on its row; the mark is cleared and `r` works by hand (§5.7) |
+| A resume after a restart fails to launch | `errored`, with the reason on its row, in Needs you; not retried (§5.7) |
+| Usage can't be recorded (a failed write) | Never fatal: a footer note `couldn't record usage`, and the task still runs (§5.8) |
+| `read_stats` with recording off or outside an open review, or a fourth proposal in one review | Refused with `recording_off`, `no_review` or `review_limit` (§5.8) |
 | No desktop notifier | A footer note; alerts stay in Needs you |
 
 ## 9. Testing
@@ -878,7 +878,7 @@ Errors are shown where they apply, never only in a log.
 | tmux runtime | Integration tests on a real tmux with a throwaway socket. They cover start, send, no-output silencing, activity polling, exit statuses and pane reads |
 | Git | Integration tests on throwaway repos for normal, squash and rebase merge detection |
 | TUI | Ratatui `TestBackend` snapshots at 80×24 and 160×48 for every screen, and key and mouse tests for every action |
-| v1.1 resume | Core: the in-use refusal (running, errored with its window up, own session, crash-errored), the errored-agent kill, the worktree re-mark. Adapters: resume launch snapshots, recorded session files and `opencode session list` output. TUI: picker snapshots (entries, search and count, `in use by`, the 5-minute `may be open elsewhere` confirmation, empty, unreadable) and key and mouse tests for `r` and the node menu |
+| Resume an old session | Core: the in-use refusal (running, errored with its window up, own session, crash-errored), the errored-agent kill, the worktree re-mark. Adapters: resume launch snapshots, recorded session files and `opencode session list` output. TUI: picker snapshots (entries, search and count, `in use by`, the 5-minute `may be open elsewhere` confirmation, empty, unreadable) and key and mouse tests for `r` and the node menu |
 | End to end | A fake agent CLI that fires hooks drives full scenarios, such as "story → Duo splits it → three agents finish → Duo reports", with no model calls |
 
 ## 10. Benchmark
@@ -927,9 +927,9 @@ Errors are shown where they apply, never only in a log.
 | 2. One screen | `duohive-tui`: three-pane layout, agent pane (watch, type and zoom), Needs you, notifications and their Settings, Give work with the worktree option, touchpad scrolling and click to select, theme `auto` following the terminal, quiet colour; in the core, alerts, delivery confirmation and worktree records, checks and clean-up, stored in `state.db`; the `PaneView`, `Notifier` and `Git` ports and their adapters; the OpenCode 2.0 adapter and its dialog check (§5.5); the UI/UX improvement pass at the end |
 | 3. Duo and messaging | `duohive-mcp` (a hand-written JSON-RPC over stdio, no `rmcp`: it took the binary over 10 MB) and the `duohive mcp` helper per agent, token-checked tool rights (tokens exist since phase 1), inbox with delivery by paste, Duo and Duo chat, Duo's start and stop, visible `→` actions, approval cards (answered while Duo is stopped, delivered when it next runs), task to a role (with the no-free-agent card), and the TUI's chat pane, cards and Give work by role |
 | 4. Scale and polish | Performance targets at 100 agents on the release benchmark, silencing and activity-poll tuning, first-run setup with templates, model and effort picker, key and mouse completeness, the key-binding editor, the accessibility re-check. Built 2026-10-22; the gate run is done in CI and the one-hour run and the screen walk by the author (2026-10-25); the author's approvals and the sign-off are open ([phase-4-plan](../plans/phase-4-plan.md#open-items-carried-to-the-end-of-the-phase)) |
-| v1.1. Resume an old session | §5.6; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The `SessionCatalog` port in `duohive-core`, its readers in `duohive-cli` and the runner in `duohive`, `sessions.cli_session_id` in `duohive-store`, the picker in `duohive-tui`; the three spikes (R1 to R3) ran first. Tests: adapter snapshot tests of the resume launch commands, parsing of recorded session files and `opencode session list` output, core tests for the in-use refusal, the errored-agent kill and the worktree re-mark, and a TUI snapshot of the picker |
-| v1.1. Learn from your own use, chat hidden by default | §5.8; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md). The digest and `Feature` in `duohive-core`, the tables in `duohive-store` (migrations 10 and 11), `read_stats` in `duohive-mcp`, the stats command in `duohive`, the review card, Settings rows and `c` key in `duohive-tui` |
-| v1.1. Session goal | §5.9; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md) |
+| Added to v1: Resume an old session | §5.6; build status on the [status board](../plans/status.md). The `SessionCatalog` port in `duohive-core`, its readers in `duohive-cli` and the runner in `duohive`, `sessions.cli_session_id` in `duohive-store`, the picker in `duohive-tui`; the three spikes (R1 to R3) ran first. Tests: adapter snapshot tests of the resume launch commands, parsing of recorded session files and `opencode session list` output, core tests for the in-use refusal, the errored-agent kill and the worktree re-mark, and a TUI snapshot of the picker |
+| Added to v1: Learn from your own use, chat hidden by default | §5.8; build status on the [status board](../plans/status.md). The digest and `Feature` in `duohive-core`, the tables in `duohive-store` (migrations 10 and 11), `read_stats` in `duohive-mcp`, the stats command in `duohive`, the review card, Settings rows and `c` key in `duohive-tui` |
+| Added to v1: Session goal | §5.9; build status on the [status board](../plans/status.md) |
 | 5. Open-source launch | The pre-launch UX check, CI release gate, release builds for macOS and Linux (`release-binaries.yml`; `cargo-dist` is not used by any workflow), docs. Alpha pre-releases are published from CI; the crates.io and Homebrew release is open ([status board](../plans/status.md)) |
 
 ## 13. Risks
@@ -938,14 +938,14 @@ Errors are shown where they apply, never only in a log.
 |---|---|
 | A CLI changes its hooks or flags | Adapters pinned to tested versions, spikes before each adapter, a notice for untested versions, screen reading as fallback |
 | OpenCode 2.0 replaces a model it doesn't know with the default, silently (S2.14) | The model DuoHive passes comes from `opencode models`; a typed one is not checked. The pane shows the model in use |
-| v1.1: Claude Code's session files are an internal format, not an API; a CLI update can change them, or change what `--resume` accepts | Readers verified on Claude Code 2.1.316 and OpenCode 2.2.5 (spikes R1, R2), `Unreadable` when a folder or the list can't be read (never a crash), bounded reads, the tested-versions list for the rest of the adapter (§5.6). A directory name long enough that Claude Code hashes its folder name is not matched: its sessions are not listed |
+| Claude Code's session files are an internal format, not an API; a CLI update can change them, or change what `--resume` accepts | Readers verified on Claude Code 2.1.316 and OpenCode 2.2.5 (spikes R1, R2), `Unreadable` when a folder or the list can't be read (never a crash), bounded reads, the tested-versions list for the rest of the adapter (§5.6). A directory name long enough that Claude Code hashes its folder name is not matched: its sessions are not listed |
 | OpenCode 2.0 retries a provider 5xx without end (`session.retry.scheduled`), so no turn end comes (S2.14) | Not fixed: the agent stays working, then quiet, and joins Needs you that way |
 | tmux control mode differs across versions | Support 3.2 and newer only; CI on 3.2 and latest |
 | The settle mechanism doesn't work as planned: the one-a-second `list-windows` activity query for all agents (chosen by spike S0 over format subscriptions) reports too slowly or costs too much at 100 windows | Spike S0 measured it before `duohive-tmux` (median delay 0.48–0.53 s, reader about 0.2–0.3 % of a core at 100 windows); the basic `bench` re-measures it in phase 1 |
 | Silencing (`no-output`, chosen by spike S0) does not quiet busy panes enough at 100 agents | Measured by the basic `bench` in phase 1; fallback: pause unselected panes harder and read on settle only |
-| v1.1: a review nudges prompts toward a figure (fewer stops) that is not quality, and the changes pile up | Every change is a card you approve; at most 3 per review; the digest shows the version before and after, so a bad change shows in the next review; rejected changes are not repeated (§5.8) |
-| v1.1: a session goal that can't be met keeps an agent working and spending tokens | The form asks for an end and a limit; the CLI's own check can give up; stopping the agent or clearing the goal ends it (§5.9) |
-| v1.1: goal signals are not a documented API (Claude Code's goal lines on the screen, OpenCode's `rpc.opencode.goal.changed`) | Verified on 2.1.355 and 2.2.5 (spike G1); without a signal the 30 s hold falls back to a screen read (§5.9) |
+| A review nudges prompts toward a figure (fewer stops) that is not quality, and the changes pile up | Every change is a card you approve; at most 3 per review; the digest shows the version before and after, so a bad change shows in the next review; rejected changes are not repeated (§5.8) |
+| A session goal that can't be met keeps an agent working and spending tokens | The form asks for an end and a limit; the CLI's own check can give up; stopping the agent or clearing the goal ends it (§5.9) |
+| Goal signals are not a documented API (Claude Code's goal lines on the screen, OpenCode's `rpc.opencode.goal.changed`) | Verified on 2.1.355 and 2.2.5 (spike G1); without a signal the 30 s hold falls back to a screen read (§5.9) |
 | Ratatui pre-1.0 breaking changes | Pinned version, deliberate upgrades |
 | Users whose agents run on Codex can't use DuoHive for them in v1 | Codex is deferred to after v1, not ruled out: it is one more adapter and spike behind the same `CliAdapter` port |
 | Single process: work pauses while DuoHive is closed | Accepted for v1; the command/event boundary makes a background service a later move |

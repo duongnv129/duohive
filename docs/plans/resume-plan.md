@@ -1,8 +1,8 @@
-# DuoHive v1.1 Implementation Plan — Resume an old session
+# DuoHive Implementation Plan — Resume an old session
 
-**State:** Shipped in 0.1.0-alpha.3 (#59) · the hand check (R.14) and the author decisions are not recorded as closed (see the v1.1 roadmap)
+**State:** Shipped in 0.1.0-alpha.3 (#59) · the hand check (R.14) and the author decisions are not recorded as closed (see [Open items](#open-items))
 
-**History:** Plan, drafted 2026-10-31 · tasks R.1 to R.13 built on the branch `feat/resume-session` (2026-11-01), not released · awaiting the hand check (R.14 step 1, [spike report R4](spike-report.md#r4-hand-check-author)) and the author decisions in the [roadmap's open items](v1.1-roadmap.md#open-items).
+**History:** Plan, drafted 2026-10-31 · tasks R.1 to R.13 built on the branch `feat/resume-session` (2026-11-01), not released · awaiting the hand check (R.14 step 1, [spike report R4](spike-report.md#r4-hand-check-author)) and the author decisions in the [open items](#open-items) · planned as v1.1, part of v1 since 2026-12-27, which is why its decisions are numbered `V11-`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -12,7 +12,7 @@
 
 **Tech stack:** Rust 1.99.0, edition 2024; Ratatui and crossterm (pinned with `=`); rusqlite; tokio `spawn_blocking`; `serde_json`.
 
-**Specs (the plan argues from these; read them first):** [PRD *Resume an old session (v1.1)*](../product/prd.md) · [UI §4.13](../ux/ui-spec.md) · [TD §5.6](../design/technical-design.md#56-resume-an-old-session-v11) · [v1.1 roadmap](v1.1-roadmap.md). No behaviour changes in this plan; a spike that contradicts a spec stops the task and goes to the author (V11-D2).
+**Specs (the plan argues from these; read them first):** [PRD *Resume an old session*](../product/prd.md) · [UI §4.13](../ux/ui-spec.md) · [TD §5.6](../design/technical-design.md#56-resume-an-old-session). No behaviour changes in this plan; a spike that contradicts a spec stops the task and goes to the author (V11-D2).
 
 ## Global Constraints
 
@@ -249,7 +249,7 @@ Order: R.1 to R.3 (spikes, can run in parallel), then R.4, R.5, R.6, R.7, R.8, R
 
 ### Task R.14: Acceptance and docs
 
-**Files:** `docs/plans/spike-report.md`, `docs/plans/status.md`, `docs/plans/v1-traceability.md`, `docs/plans/v1.1-roadmap.md`, `docs/product/prd.md`, `docs/ux/ui-spec.md`, `docs/design/technical-design.md` (§5.2 tested versions, §5.6, §7, §8, §9, §12, §13), `docs/README.md`, `README.md`. The tested-versions list in `duohive-cli`.
+**Files:** `docs/plans/spike-report.md`, `docs/plans/status.md`, `docs/plans/v1-traceability.md`, `docs/plans/v1-roadmap.md`, `docs/product/prd.md`, `docs/ux/ui-spec.md`, `docs/design/technical-design.md` (§5.2 tested versions, §5.6, §7, §8, §9, §12, §13), `docs/README.md`, `README.md`. The tested-versions list in `duohive-cli`.
 
 - [ ] **Step 1: Real-CLI check by hand** (iTerm2, 80×24 and 160×48), for each of Claude Code and OpenCode: start a session outside DuoHive; `r` on a stopped agent; resume it; the old conversation shows, no task typed; the 5-minute confirmation; a session held by another agent is refused; an errored agent resumes after its session is closed; a kept worktree's session resumes and the worktree is in use; empty and unreadable states. Record it in `spike-report.md`.
 - [ ] **Step 2: Add the CLI versions** the readers were tested on to the adapters' `tested_versions` and to TD §5.2.
@@ -280,3 +280,22 @@ Order: R.1 to R.3 (spikes, can run in parallel), then R.4, R.5, R.6, R.7, R.8, R
 | The resumed session's id differs from the one we resumed, so the in-use rule misses it | V11-D4 records the launch id too; R.1 settles it |
 | OpenCode gives no way to report its session id or directory | Fallbacks in R.2 and R.3; the 5-minute warning is the guard of last resort |
 | The feature adds start-up or render cost at 100 agents | The listing runs only on `r`, off the core task; re-run `make bench-gate` in R.14 |
+
+## Open items
+
+The feature was built and reviewed task by task, merged in #59 and shipped in 0.1.0-alpha.3. These items were open when it merged, and no later note closes them:
+
+- **(a) The hand check.** [Spike report R4](spike-report.md#r4-hand-check-author): Claude Code and OpenCode in iTerm2 at 80x24 and 160x48. For the author.
+- **(b) AUTHOR DECISION: OpenCode entries omit branch and size.** `opencode session list` carries no branch and no size (spike R2), so an OpenCode entry shows its title, age and `worktree <task-id>` only, and the picker's search matches the title only. The PRD, TD §5.6 and UI §4.13 now say so: age always, branch and size only when the CLI provides them. Confirm the built behaviour, or choose another way.
+- **(c) AUTHOR DECISION: a fresh idle OpenCode session is "in use" only after its first prompt.** OpenCode's plugin has no session id before the first prompt (spike R3), so another agent's session that has not yet had a prompt cannot be marked `in use by` (it does not yet exist in the list either). Confirm, or change the PRD and TD wording.
+- **(d) Known limitation: hashed long directory names (Claude Code).** A directory name long enough that Claude Code truncates and hashes its project folder name is not matched; those sessions are not listed. Untested against a real long path.
+- **(e) The count label call.** The count is `{position} of {visible}`: the position of the highlighted row within the entries that match the search (`0 of 0` when none match), and the UI spec's `(1 of 36)` is that format at the start. Author call: confirm, or change to a total-entries denominator.
+- **(f) Final review triage** (reviewer's, none blocking):
+  - **Shipped as-is:** engine events from `worktree_rows` are dropped on the replace-rejection and queued paths and `worktrees_stale` is set even if the launch failed; a trailing-slash directory encodes a trailing `-` and astral characters may encode as two `-` (Claude reader); the 80x24 node-menu snapshot overlaps the Needs you border and `↓ more` is cosmetic; an entry both in use and recent shows both marks and `size_text` can overflow in its column.
+  - **Follow-up:** a Claude `/clear` or an in-CLI `/resume` keeps the old session id (first id wins); no cross-crate end-to-end test (a temp-HOME fixture); OpenCode runs one command per distinct directory, so a per-project dedupe would cut the wait; the worktree resume's two cwd sources and its test gaps; bidi and zero-width (`Cf`) characters are not stripped by `clean()` (R.9, R.13); id-rule tests and a code comment for the long-name limitation; consolidating the session-id rule (core `signals.rs` and `claude_sessions.rs`) into one function and the merge test's `None` tags; a near-vacuous R.11 test; the Agent pane's help column does not list `r resume`; the dead `ResumePicker.confirm` field, picker test gaps, `error_note` as a bool.
+  - **Fixed after the second review (round 2):** the Claude reader canonicalises a record's `cwd` and skips a session that ran in a directory nobody asked for (it no longer lands on the first directory of a shared folder); the engine keeps one pending listing per agent and a CLI or directory fingerprint with the pending request and the cache, so a duplicate `r` sends one request and a stale answer or cache after an edit is dropped; the picker cuts an entry's leading fields before its `in use by` and `may be open elsewhere` marks.
+  - **Fixed in the final fix wave:** a v1 `settings.toml` binding of `r` to another action beats Resume's default (see the keymap rule below); an empty `*.jsonl` no longer turns an empty list into `unrecognised Claude Code session format`; `r` shows `reading <CLI>'s sessions…` until the answer arrives (no lockout); the picker's search matches the cleaned text it shows; an answer is dropped while a context menu is open; the engine does not cache a listing for an unknown agent; `resume_blocked_while_replacing` asserts exactly one launch; the OpenCode runner's `try_wait` error arm kills the group and waits the child (not unit-tested: `try_wait` cannot be made to fail); the missing `action_for` test after rebinding Resume.
+- **(g) AUTHOR DECISION: `entrypoint: sdk-cli` sessions.** `entrypoint: sdk-cli` sessions (non-interactive, e.g. claude-mem observer sessions) appear in the picker though Claude Code's `/resume` hides them; decide whether to hide them.
+- **(h) The keymap rule for a saved `r`.** In v1 `r` was free, so a user may have saved `[keys] move = "r"`. A saved binding of `r` to another action in a shared context wins over Resume's new default: Resume is left without a key (an unbound Resume still works from the node menu), and the Keys screen shows `resume: r is taken by move · rebind it in Keys`. A saved `resume = "x"` is always honoured, with no notice. Confirm.
+- **(i) Known limitation: OpenCode lists at most 1000 sessions per project.** The reader runs `opencode session list --max-count 1000` and keeps the sessions of the requested directories (TD §5.6), so in a project with more than 1000 sessions an older session in a requested directory can be missed, though the PRD says every session. Open: raise or page the listing, or accept the limit.
+- **(i) A flaky test, not caused by this work.** `opencode::plugin_tests::plugin_replays_recorded_events` (node-driven) failed once under load and passed alone and on re-run.

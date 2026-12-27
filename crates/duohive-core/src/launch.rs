@@ -52,7 +52,7 @@ pub struct LaunchSpec {
     /// Where to run instead of the agent's directory: a new worktree (TD §5.3).
     #[serde(default)]
     pub cwd: Option<PathBuf>,
-    /// An old session to pick up instead of starting a new one (v1.1). Then
+    /// An old session to pick up instead of starting a new one. Then
     /// `task` is `None`.
     #[serde(default)]
     pub resume: Option<ResumeTarget>,

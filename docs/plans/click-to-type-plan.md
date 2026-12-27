@@ -127,4 +127,4 @@ crates/duohive-tui/src/
 
 - [ ] **Step 1:** `make check` passes.
 - [ ] **Step 2: Hand check (the author).** iTerm2, Claude Code and OpenCode, 80×24 and 160×48: click a running agent, type a line, `ctrl+q`, click another agent, press `enter` on a row, drag a node to another team (no Typing), select text in the agent pane (no Typing), click a stopped agent (Selected). Record the result in [status.md](status.md).
-- [ ] **Step 3:** Add the feature to [status.md](status.md) and, if the author wants it listed, to the [v1.1 roadmap](v1.1-roadmap.md).
+- [ ] **Step 3:** Add the feature to [status.md](status.md) and, if the author wants it listed, to the [roadmap](v1-roadmap.md).

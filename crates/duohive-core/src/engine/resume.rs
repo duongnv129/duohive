@@ -1,4 +1,4 @@
-//! Resuming an old session (v1.1; V11-D3, V11-D4; TD §5.6): listing the
+//! Resuming an old session (V11-D3, V11-D4; TD §5.6): listing the
 //! sessions a stopped agent could pick up, and marking those another agent holds.
 
 use super::lifecycle::{getting_ready, not_found};

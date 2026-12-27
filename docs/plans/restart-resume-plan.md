@@ -12,7 +12,7 @@
 
 **Tech stack:** Rust 1.99.0, edition 2024; Ratatui and crossterm (pinned with `=`); rusqlite; serde.
 
-**Specs (the plan argues from these):** [PRD *Pick up where you left off (v1.1)*](../product/prd.md) · [TD §5.7](../design/technical-design.md#57-pick-up-after-a-restart-v11), §7, §8 · [UI/UX spec](../ux/ui-spec.md) §4.1.2, §4.1.5, §4.10. No behaviour changes in this plan; a task that contradicts a spec stops and goes to the author.
+**Specs (the plan argues from these):** [PRD *Pick up where you left off*](../product/prd.md) · [TD §5.7](../design/technical-design.md#57-pick-up-after-a-restart), §7, §8 · [UI/UX spec](../ux/ui-spec.md) §4.1.2, §4.1.5, §4.10. No behaviour changes in this plan; a task that contradicts a spec stops and goes to the author.
 
 ## Global Constraints
 

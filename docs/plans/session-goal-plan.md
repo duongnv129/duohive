@@ -12,7 +12,7 @@
 
 **Tech stack:** Rust 1.99.0, edition 2024; Ratatui and crossterm (pinned with `=`); rusqlite; serde; the OpenCode plugin in plain JS.
 
-**Specs (the plan argues from these):** [PRD *Session goal (v1.1)*](../product/prd.md#session-goal-v11) · [TD §5.9](../design/technical-design.md#59-session-goal-v11) · [UI/UX spec](../ux/ui-spec.md) §4.4.1 · evidence: [spike G1](spike-report.md#g1-session-goals). A task that contradicts a spec stops and goes to the author.
+**Specs (the plan argues from these):** [PRD *Session goal*](../product/prd.md#session-goal) · [TD §5.9](../design/technical-design.md#59-session-goal) · [UI/UX spec](../ux/ui-spec.md) §4.4.1 · evidence: [spike G1](spike-report.md#g1-session-goals). A task that contradicts a spec stops and goes to the author.
 
 ## Global Constraints
 
@@ -308,7 +308,7 @@ pub(super) fn save_line(agent: &AgentName, state: AgentState, was: Option<&str>,
 
 ### Task SG.10: End to end, docs and acceptance
 
-**Files:** Modify `crates/duohive/src/fake_agent.rs`, `crates/duohive-cli/src/fake.rs`, `crates/duohive/tests/e2e.rs`, `docs/guide.md`, `CHANGELOG.md`, [status.md](status.md), [v1.1-roadmap.md](v1.1-roadmap.md), [v1-traceability.md](v1-traceability.md), this plan.
+**Files:** Modify `crates/duohive/src/fake_agent.rs`, `crates/duohive-cli/src/fake.rs`, `crates/duohive/tests/e2e.rs`, `docs/guide.md`, `CHANGELOG.md`, [status.md](status.md), [v1-roadmap.md](v1-roadmap.md), [v1-traceability.md](v1-traceability.md), this plan.
 
 **Produces:** the fake agent plays goals: `/goal <text>` runs one-second turns, each with its hooks, until it has run three or gets `/goal clear`; `Escape` ends a turn; it sends the `goal` event with the status, which `FakeCliAdapter::goal_signal` reads as OpenCode's adapter does.
 

@@ -138,7 +138,7 @@ It is kept apart from the status colours, so ivory never reads as amber.
 - **Names:** agent names are monospace identifiers (`auth-service`), never title-cased.
 - **Times:** short form (`2m`, `4h`, `3d`); absolute times only in chat (`10:05`).
 - **Last reply:** shown in `fg.muted`, without quotes, at the end of the agent's row in the org tree (§4.1.5) while the last-reply setting is on and the row has room; a problem or notice line comes under the row.
-- **After a restart (v1.1):** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
+- **After a restart:** an agent resumed by DuoHive shows the notice line `resumed after restart · was working` (or `waiting`, `starting`) under its row until its next turn starts, so you know it needs telling to continue; DuoHive sends nothing.
   One whose session is gone, or could not be listed or used, is `stopped` with `couldn't resume · <reason>` there until you act on it (`enter`).
   One whose launch fails is `errored` with the reason, as for any start (§4.12).
 - **Labels:** sentence case everywhere ("Needs you", "Give work").
@@ -163,7 +163,7 @@ The main screen has three panes (§4.1): the org pane (with Needs you pinned at 
 
 Below 80×24, DuoHive shows only "Make the window at least 80×24" and the current Needs you count.
 
-**Chat hidden (v1.1, the default):** the chat column above is 0 rows and the agent pane takes its rows. `c` shows or hides the chat, and the choice is saved (`show_chat`, TD §7).
+**Chat hidden (the default):** the chat column above is 0 rows and the agent pane takes its rows. `c` shows or hides the chat, and the choice is saved (`show_chat`, TD §7).
 While it is hidden, `tab` moves org → Needs you → agent, `ctrl+↑` / `ctrl+↓` do nothing, and the footer ends with `c chat`.
 Each of Duo's `→` action lines shows once in the footer for 4 seconds.
 **By mouse:** a click on the footer's `c chat` shows the chat, and, while it is shown, a click on `c hide` at the right end of its title bar hides it.
@@ -443,7 +443,7 @@ When `Defaults` doesn't fit on one line, `model` goes on its own line under `CLI
 └──────────────────────────────────────────────────────────┘
 ```
 
-- **After a restart (v1.1),** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused.
+- **After a restart,** while DuoHive resumes the agents that were working, waiting or starting (PRD *Pick up where you left off*): the same box, `Resuming 6 agents… 3 done`, counting up; it goes when the last one is resumed or refused.
   The org pane is already drawn behind it, each agent `stopped` until its turn comes, then `starting`, then at rest.
 
 #### 4.1.3 Needs you
@@ -516,7 +516,7 @@ It is the only org layout, at every size (§3). auth-service is selected and Des
   `←` folds an unfolded team or role, or moves to the parent from a folded one or from an agent (the parent of a team, or of a role directly under Duo, is Duo's row); `→` unfolds a folded one, or moves to the first child of an unfolded one.
   A click on a row's `▾` `▸` mark folds or unfolds it and selects the row; a click elsewhere on a row only selects it (§4.1.2, Clicks).
   A folded group still unfolds when a click or `enter` in Needs you selects one of its agents.
-  From v1.1, which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
+  Which groups are folded, and which row is selected, are saved as they change and come back on the next start (TD §5.7); a team, role or agent the org no longer has is ignored, and a gone selection falls back to Duo.
 - **Needs you** (§4.1.3) shows glyph, name, word, time and reason at 50 columns, and glyph, name and time at 32.
   It takes a third of the pane's height at most (fewer rows when it has fewer items); beyond that a last row reads `… n more`, and the wheel over it moves the list.
   Names take 12 to 20 cells at 50 columns and 16 at 32.
@@ -733,7 +733,7 @@ Opened with `n` (new) or `e` (edit), or from the right-click menu.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Session goal (v1.1).** The agent form has a select over its prompt, `Use as`: `prompt`, the default, or `session goal`; no other form has it.
+**Session goal.** The agent form has a select over its prompt, `Use as`: `prompt`, the default, or `session goal`; no other form has it.
 
 ```
 │  Prompt  (stacks under: Org › Payments › Backend)                            │
@@ -1345,7 +1345,7 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 │    Last reply [x]  Reduce motion [ ]                                     │
 │  Restart                                                                 │
 │    [x] Resume working, waiting or starting agents after a restart        │
-│  Learn (v1.1)                                                            │
+│  Learn                                                                   │
 │    [x] Record usage on this machine   [x] Offer a review every 20 tasks  │
 │    [ Review now ]   [ Erase recorded data… ]                             │
 │  Keys                  [ Edit key bindings → ]                           │
@@ -1356,7 +1356,7 @@ Org-level defaults and Duo live in the org (Edit org, §4.4.1). "New org from te
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up where you left off*).
+The *Restart* row turns on resuming agents after a restart (PRD *Pick up where you left off*).
 
 **Key bindings** (a phase 4 screen): a list of actions and their keys.
 
@@ -1376,7 +1376,7 @@ The *Restart* row (v1.1) turns on resuming agents after a restart (PRD *Pick up 
 ```
 
 - **Scrolling:** the list scrolls with `↑↓` and `PgUp/PgDn`, with `↓ more` at the foot when it doesn't fit.
-- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume (v1.1), Show chat (v1.1), New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card), and New line.
+- **Rebindable actions:** the single-key actions in §4.11 (Give work, Stop, Resume, Show chat, New, Edit, Move, Delete, Zoom, Last reply, Open org.toml, Settings, Worktrees, Filter, Key map, Approve / Edit / Reject card), and New line.
   Not rebindable (reserved: no action may take them, and the conflict check counts them): `tab`, `shift+tab`, `esc`, `ctrl+c`, `ctrl+q`, `q` (Quit), `ctrl+↑` / `ctrl+↓` (resize chat), arrows, `enter`, `PgUp/PgDn`, the chat's `enter` / `@` / `/`, and the keys of forms, dialogs and the text inputs.
 - **New line** is `shift+enter` by default and works in every multi-line text: prompts, the Give work task, the chat, and an agent's own input box while you type to it (§4.1.2).
   It must be a key that types nothing: `enter` with a modifier, a function key, or a character with `ctrl` or `alt`; a key the text box uses (§4.4.3) is reserved.
@@ -1423,7 +1423,7 @@ the agent pane's, Typing, zoom, dialog, form and chat footers do not.
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The mock is the 100-column rendering with the v1.1 Resume row left out: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
+The mock is the 100-column rendering with the Resume row left out: at exactly 100 columns the longest descriptions are cut, and wider terminals show them in full.
 
 Below 100 columns it becomes one scrolling column:
 
@@ -1451,13 +1451,13 @@ Below 100 columns it becomes one scrolling column:
 | | `q` | Quit; agents keep running. Not while typing in the chat, a form or the agent pane, and not in the half second a click or `enter` waits for an agent's terminal (§4.1.2) |
 | | `ctrl+c` | Quit, when not typing and not waiting for an agent's terminal (§4.1.2) |
 | | `ctrl+↑` / `ctrl+↓` | Resize the chat pane |
-| | `c` | v1.1: show or hide the chat pane (§3); also a click on the footer's `c chat` or the chat title's `c hide`. Not while typing in the chat, a form or the agent pane. A saved binding of `c` to another action wins, as for `r` (§4.13): the chat then has no key and the Keys screen shows `toggle_chat: c is taken by <action>`; the clicks still work |
+| | `c` | Show or hide the chat pane (§3); also a click on the footer's `c chat` or the chat title's `c hide`. Not while typing in the chat, a form or the agent pane. A saved binding of `c` to another action wins, as for `r` (§4.13): the chat then has no key and the Keys screen shows `toggle_chat: c is taken by <action>`; the clicks still work |
 | Org pane | `↑` `↓` | Move |
 | | `←` `→` | Fold / unfold: `←` folds an unfolded team or role, or moves to the parent from a folded one or an agent; `→` unfolds a folded one, or moves to the first child of an unfolded one |
 | | `enter` | Running agent or Duo: start typing in the agent pane. Stopped or errored agent: start a new session or resume an old one (§4.13). Team or role: fold / unfold |
 | | `space` | Give work (agent or role) |
 | | `s` | Stop: a running agent (asks first) or an errored one (at once). On a stopped agent it does nothing and the footer says `already stopped · enter start · space give work`; on a team or role, the usual note |
-| | `r` | v1.1: the same as `enter` on a stopped or errored agent (§4.13); a running agent says to stop it first. Also in the agent pane's Selected mode |
+| | `r` | The same as `enter` on a stopped or errored agent (§4.13); a running agent says to stop it first. Also in the agent pane's Selected mode |
 | | `n` | New here… |
 | | `e` | Edit; on Duo, Edit org |
 | | `m` | Move to… |
@@ -1469,7 +1469,7 @@ Below 100 columns it becomes one scrolling column:
 | Agent pane | `enter` / `ctrl+q` | Start / stop typing (`enter` on a stopped or errored agent starts or resumes it, §4.13); `ctrl+q` also moves focus to the org pane with the agent still selected (zoomed, focus stays) so `↑` `↓` pick another agent (a click inside the pane on a running agent also starts typing; a click on an agent's row only selects it) |
 | | `z` | Zoom / restore |
 | | `space` | Give work |
-| | `r` | v1.1: as `enter` on a stopped or errored agent (§4.13), as in the org pane; not while typing |
+| | `r` | As `enter` on a stopped or errored agent (§4.13), as in the org pane; not while typing |
 | | `PgUp` / `PgDn` | Scroll the agent's scrollback (sent to the agent when its CLI takes the mouse, §4.1.2) |
 | Chat | `enter` / `shift+enter` | Send / new line |
 | | `@` / `/` | Agent / command suggestions |
@@ -1562,9 +1562,9 @@ Settings opens, with the note `settings.toml has an error · changes last until 
 └────────────────────────────────────────────────┘
 ```
 
-### 4.13 Resume an old session (v1.1)
+### 4.13 Resume an old session
 
-v1.1 (PRD *Resume an old session*; build status in the [v1.1 roadmap](../plans/v1.1-roadmap.md)).
+The screen for the PRD's *Resume an old session*.
 `enter` on a stopped or errored agent (in the org pane, in Needs you or in the agent pane) is the one way to bring it up: it reads the agent's sessions and opens this picker, with `＋ New session` pinned first and highlighted.
 An agent with no sessions skips the picker: `enter` starts a new session at once.
 `r` does the same.
@@ -1634,7 +1634,7 @@ On an errored agent whose CLI session is still up (a failed turn, TD §5.5), sta
 - **Empty:** the picker is not shown; `enter` starts a new session at once.
   **Unreadable** (an untested Claude Code session format, or `opencode session list` failing): `Couldn't read <CLI>'s sessions: <reason>` in `status.error`, and the picker opens with `＋ New session` only.
 
-### 4.14 Learn from your own use (v1.1)
+### 4.14 Learn from your own use
 
 **The review card** is answered in the card dialog (§4.6), titled `◆ Review your org? · 1 of N`.
 It lists the headline figures, one row for each of the three roles with the most counted tasks, and the buttons `[ y Approve ]  [ e Edit ]  [ n Reject ]`.

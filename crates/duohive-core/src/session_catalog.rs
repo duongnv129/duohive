@@ -1,4 +1,4 @@
-//! The session catalog: a CLI's past sessions, listed so one can be resumed (v1.1).
+//! The session catalog: a CLI's past sessions, listed so one can be resumed.
 
 use std::fmt;
 use std::path::PathBuf;

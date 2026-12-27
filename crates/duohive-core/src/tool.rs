@@ -55,7 +55,7 @@ pub enum ToolName {
     AssignToRole,
     /// `propose_org_change`.
     ProposeOrgChange,
-    /// `read_stats` (v1.1).
+    /// `read_stats`.
     ReadStats,
 }
 

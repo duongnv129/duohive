@@ -1,7 +1,7 @@
 # DuoHive v1 — Roadmap
 
 **Status:** Approved 2026-10-03 · Living document · phase status: [status.md](status.md).
-Sources: [PRD](../product/prd.md) · [UI/UX spec](../ux/ui-spec.md) · [Technical design](../design/technical-design.md). Roadmap phases 0 and 1 together are PRD and TD phase 1. Each phase gets its own detailed, test-first plan in `docs/plans/` when it starts: [phase 0](phase-0-plan.md) and [phase 1](phase-1-plan.md) (done) · [phase 2](phase-2-plan.md) and [phase 3](phase-3-plan.md) (full) · [phase 4](phase-4-plan.md) (full, in progress) · an outline for [phase 5](phase-5-plan.md) (full). [Traceability](v1-traceability.md) maps every requirement to its phase and task. Features agreed for after v1 are tracked in the [v1.1 roadmap](v1.1-roadmap.md).
+Sources: [PRD](../product/prd.md) · [UI/UX spec](../ux/ui-spec.md) · [Technical design](../design/technical-design.md). Roadmap phases 0 and 1 together are PRD and TD phase 1. Each phase gets its own detailed, test-first plan in `docs/plans/` when it starts: [phase 0](phase-0-plan.md) and [phase 1](phase-1-plan.md) (done) · [phase 2](phase-2-plan.md) and [phase 3](phase-3-plan.md) (full) · [phase 4](phase-4-plan.md) (full, in progress) · an outline for [phase 5](phase-5-plan.md) (full). [Traceability](v1-traceability.md) maps every requirement to its phase and task. There is one first release: the work once planned as v1.1 is part of v1 ([features added to v1](#features-added-to-v1), decided 2026-12-27).
 v1 supports two agent CLIs, Claude Code and OpenCode; Codex is deferred to after v1 (PRD What We're NOT Building).
 
 ## Conventions (set in the first commit; there is no earlier code)
@@ -33,12 +33,34 @@ How each phase's plan is written and kept consistent with the PRD, the UI/UX spe
 |---|---|---|---|---|---|
 | 0 | Foundations and spikes | Cargo workspace (7 crates), toolchain, licence, CI; Makefile, cargo-deny, typos and community files (README, CONTRIBUTING, code of conduct, security policy); spike S0 (tmux activity subscriptions at 100 windows); spikes S1 Claude Code and S2 OpenCode (per-launch instructions, hooks, MCP, model lists, reply extraction) | Spike report written; TD updated where a mechanism changed | 3–5 days | done 2026-10-04 |
 | 1 | Org and agents | Core domain (org, inheritance, validation); engine (command/event loop, full state machine, Give work by state, quiet, Needs you); store (`org.toml`, `settings.toml`, `state.db`); tmux runtime; the Claude Code and OpenCode adapters and `duohive hook`; minimal TUI (tree with live status, forms); basic `bench` | The author's daily agents run in DuoHive with correct status; `bench` reports at 10 agents | 2–3 weeks | done 2026-10-04 |
-| 2 | One screen | Three-pane layout; agent pane (Selected and Typing modes, zoom); Needs you you can act on; desktop alerts and their Settings; Give work with worktrees and merge clean-up; touchpad scrolling and click to select; theme `auto` follows the terminal; quiet colour; the OpenCode 2.0 port; friction log, then the UI/UX improvement pass | A day's work needs no `tmux attach` | 2 weeks | done 2026-10-19: code and UI/UX pass 2026-10-17; the three-day run without `tmux attach` passed; resume after a tmux server exit carried to v1.1 |
+| 2 | One screen | Three-pane layout; agent pane (Selected and Typing modes, zoom); Needs you you can act on; desktop alerts and their Settings; Give work with worktrees and merge clean-up; touchpad scrolling and click to select; theme `auto` follows the terminal; quiet colour; the OpenCode 2.0 port; friction log, then the UI/UX improvement pass | A day's work needs no `tmux attach` | 2 weeks | done 2026-10-19: code and UI/UX pass 2026-10-17; the three-day run without `tmux attach` passed; resume after a tmux server exit carried to [Resume an old session](#features-added-to-v1) |
 | 3 | Duo and messaging | MCP endpoint and helper; token-checked tool rights (tokens exist since phase 1); inbox; Duo, Duo chat and `→` lines; approval cards; task to a role | A "what's blocked, then fix it" round trip happens entirely in chat; a task given to a role reaches a free agent | 2–3 weeks | done 2026-10-18: acceptance on Claude Code and OpenCode, see [bench results](bench-results.md#phase-3-acceptance) |
 | 4 | Scale and polish | `bench` at 100 agents and tuning; first run with templates; model and effort picker; key-binding editor; key and mouse completeness (`?`, filter, move, the mouse beyond phase 2's wheel and click); the accessibility re-check | Every benchmark target in Success Metrics (idle CPU, memory, status freshness, start-up, binary size) passes on Apple M-series | 3–4 weeks (P4-D4: the mouse on every screen and the keymap layer) | built 2026-10-22; benchmark done in CI 2026-10-25 (100 agents pass every target; 10 agents miss first frame on the shared runner, P4-Q9); the one-hour run and the screen walk are done by the author (2026-10-25); the approvals, the decisions and the sign-off are open: [phase 4](phase-4-plan.md); see the [status board](status.md) |
 | 5 | Open-source launch | Pre-launch UX check; CI release gate; `cargo-dist` release, Homebrew tap, crate; README finished for launch (name checks dropped by the author, 2026-10-25) | DuoHive is public; 30-day daily use and < 10 minutes to a first team | 1 week + 30-day test | in progress: [phase 5](phase-5-plan.md) agent tasks built; alpha pre-releases `v0.1.0-alpha.1` and `v0.1.0-alpha.2` published for macOS and Linux through CI; the crates.io and Homebrew release, trials and the 30-day test are the author's |
 
 Total: roughly 11–14 weeks of focused work (phase 4 is 3–4 weeks since P4-D4).
+
+## Features added to v1
+
+Agreed after the phases were set, and built alongside phases 4 and 5.
+Each is a *Should* in the PRD and has its own plan.
+Every plan's state and open checks, including the smaller screen refinements not listed here, are on the [status board](status.md#feature-plans).
+
+| Feature | Design | Plan |
+|---|---|---|
+| Resume an old session | UI §4.13, [TD §5.6](../design/technical-design.md#56-resume-an-old-session) | [resume-plan](resume-plan.md), with its [open items](resume-plan.md#open-items) |
+| Pick up where you left off | UI §4.1.2, §4.1.5, §4.10, [TD §5.7](../design/technical-design.md#57-pick-up-after-a-restart) | [restart-resume-plan](restart-resume-plan.md) |
+| Learn from your own use; chat hidden by default | UI §3, §4.7, §4.10, §4.11, §4.14, [TD §5.8](../design/technical-design.md#58-learn-from-use) | [learn-from-use-plan](learn-from-use-plan.md) |
+| Session goal | UI §4.4.1, [TD §5.9](../design/technical-design.md#59-session-goal) | [session-goal-plan](session-goal-plan.md) |
+
+## After v1
+
+Candidates, not agreed.
+
+| Candidate | Source |
+|---|---|
+| Codex as a third CLI | PRD *What We're NOT Building* |
+| macOS alert clicks select the agent (a notifier helper) | *Risks* below; P2-D18 |
 
 ## Dependencies
 

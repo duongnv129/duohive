@@ -9,7 +9,7 @@
 Living document, edited in place; see [where each kind of fact lives](../README.md#where-each-kind-of-fact-lives).
 
 **Conventions for this document:**
-- **Priority and release tags:** requirements carry MoSCoW priority (Must, Should, Could, Won't); work for after v1 carries its release (`v1.1`).
+- **Priority and release tags:** requirements carry MoSCoW priority (Must, Should, Could, Won't); work left for a later release is marked *after v1*.
 - **Feature sections** follow *Why*, *How it works*, *Not in scope*, and are added under Solution Detail.
 - **A product decision** is recorded in the Decisions Log with its date, the alternatives and the reason, and not only in prose.
 - **Open questions** are listed here until answered; the answer then moves to the Decisions Log.
@@ -112,7 +112,7 @@ Phases 1–4 deliver them. Should and Could items ship if they fit; they don't b
 |---|---|
 | Agents that delegate to agents (a chain of command) | The tree organises; you direct. Autonomous delegation is a different, riskier product (cost, loops, trust) |
 | Jira or any ticket system | Work is given in plain language, directly or through Duo; integrations come after the core is proven |
-| Reviving or forking an agent's old conversation | A stopped agent starts fresh. Simpler, and enough to test the hypothesis. Resuming an old session is planned for v1.1 (see *Resume an old session*); forking is not planned |
+| Forking an agent's old conversation | An agent continues the original session (see *Resume an old session*); working in a copy of it is not planned |
 | Diff review inside DuoHive | Agents and git already cover review; not core to "managing a team" |
 | Shared task lists and file locks | Duo and messaging cover coordination for v1 |
 | Shell terminals nested under agents | Not needed to manage agents |
@@ -146,13 +146,13 @@ Phases 1–4 deliver them. Should and Could items ship if they fit; they don't b
 | **Should** | Prompts and tasks are written in one text editor inside DuoHive: long text wraps to the window, the whole text can be read and edited in one place, and one new-line key, which you can change ([UI/UX spec](../ux/ui-spec.md) §4.10), works there, in the chat and when typing to an agent | Prompts and tasks are prose, often many lines; a small box hides most of it |
 | **Should** | Every action by key and by mouse; `?` key map | Usable by everyone |
 | **Should** | Key bindings you can change: a Keys screen in Settings that refuses clashes | Fits your hands and your terminal's own keys |
+| **Should** | Pick up where you left off: after a reboot, DuoHive resumes the agents that were working, waiting or starting, in their own sessions, and the org pane comes back as you left it (folds and selection) | A reboot or crash costs no working context, and the org looks as you left it |
+| **Should** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context | Finish work started outside DuoHive, or earlier, without re-briefing the agent |
+| **Should** | Learn from your own use: DuoHive records tasks and feature use on your machine; a review card makes Duo study the figures and propose prompt and org changes you approve | Prompts and the org get tuned from evidence about this user, not by feel |
+| **Should** | Session goal: an agent's own prompt can be its goal, which it works toward turn after turn until it is met; saving a new one replaces it in the running session | The role says how to work and the agent what to achieve, without retyping it or restarting |
+| **Should** | The Duo chat pane is hidden by default (`c` shows it) | More room for the agent; Duo is still one `enter` away |
 | **Could** | Zoom the agent pane; compact tree view | Comfort at high agent counts |
-| **v1.1** | Pick up where you left off: after a reboot, DuoHive resumes the agents that were working, waiting or starting, in their own sessions, and the org pane comes back as you left it (folds and selection) | A reboot or crash costs no working context, and the org looks as you left it |
-| **v1.1** | Resume an old session: pick a past Claude Code or OpenCode session for an agent's directory, including ones started outside DuoHive, and the agent continues it with its full context | Finish work started outside DuoHive, or earlier, without re-briefing the agent |
-| **v1.1** | Learn from your own use: DuoHive records tasks and feature use on your machine; a review card makes Duo study the figures and propose prompt and org changes you approve | Prompts and the org get tuned from evidence about this user, not by feel |
-| **v1.1** | Session goal: an agent's own prompt can be its goal, which it works toward turn after turn until it is met; saving a new one replaces it in the running session | The role says how to work and the agent what to achieve, without retyping it or restarting |
-| **v1.1** | The Duo chat pane is hidden by default (`c` shows it) | More room for the agent; Duo is still one `enter` away |
-| **Won't (v1)** | Delegation chains, Jira, revive or fork (resume comes in v1.1), diff review, shared tasks and locks, nested terminals, Codex (deferred to after v1), custom CLIs | See *What We're NOT Building* |
+| **Won't (v1)** | Delegation chains, Jira, forking a conversation, diff review, shared tasks and locks, nested terminals, Codex (deferred to after v1), custom CLIs | See *What We're NOT Building* |
 
 ### The org model
 
@@ -182,7 +182,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 | CLI | Claude Code or OpenCode |
 | Flags | Extra options passed to the CLI |
 | Directory | Where it works |
-| Prompt | Its standing instructions, or its session goal (v1.1, *Session goal*) |
+| Prompt | Its standing instructions, or its session goal (*Session goal*) |
 | Model, effort | Chosen from what the CLI offers |
 | Worktree default | Whether new work runs in a fresh git worktree (on/off); you can change it each time you give work |
 | Status (live) | stopped · starting · working · waiting on you · finished · idle · errored, plus **quiet** as an overlay. Rows say "waiting"; definitions say "waiting on you". A `~` before the state (`~● working`) means DuoHive is reading the screen rather than hearing it from the CLI |
@@ -198,7 +198,7 @@ You (the manager)                ← root; your manager agent, Duo, lives here
 - **Lifecycle:**
   - **Starting:** an agent starts when it is given work, or when you press `enter` on it: a new session with no task (it waits, idle), or an old one you pick (*Resume an old session*).
     It never starts just because DuoHive opened, so 100 defined agents cost nothing until used.
-    The one exception is after a restart (v1.1, *Pick up where you left off*): agents that were working, waiting or starting come back.
+    The one exception is after a restart (*Pick up where you left off*): agents that were working, waiting or starting come back.
   - **Giving work, by state:**
 
     | State | What giving work does |
@@ -241,7 +241,7 @@ Changing Duo's CLI restarts Duo after a confirmation.
 | Start and stop agents, choosing directory or worktree | "Start pay-qa on the login regression, in a worktree" |
 | Give a task to a role | "Give the flaky date test to the Generalists" |
 | Propose an org change (add, edit, move or remove a team, role or agent); it happens only after you approve | "No frontend agent in Payments. Add `pay-web` (Frontend, Claude, ~/code/web)? [Approve] [Edit] [Reject]" |
-| Read how your agents have been doing (v1.1) | "Backend's tasks end with you stopping them 40% of the time" (see *Learn from your own use*) |
+| Read how your agents have been doing | "Backend's tasks end with you stopping them 40% of the time" (see *Learn from your own use*) |
 | **Cannot:** change the org without your approval | The org's structure stays yours |
 | **Cannot:** stop a starting, working or waiting agent without your approval | Stopping a finished, idle or errored agent is direct; a stopped agent is refused |
 | **Cannot:** propose removing an agent that isn't stopped | The core rejects it |
@@ -252,7 +252,7 @@ Changing Duo's CLI restarts Duo after a confirmation.
   | Who | Tools |
   |---|---|
   | Every agent | `list_agents`, `send_message`, `message_status` |
-  | Duo only | `read_agent`, `wait_for_agent`, `start_agent`, `stop_agent`, `assign_to_role`, `propose_org_change`, `read_stats` (v1.1) |
+  | Duo only | `read_agent`, `wait_for_agent`, `start_agent`, `stop_agent`, `assign_to_role`, `propose_org_change`, `read_stats` |
 
 - **On screen:** Duo is the first row of the org pane, so the one agent that runs the org is also the first thing in it. You can rename Duo (Edit org): the row follows the new name.
 - **Identity:** each session gets a per-launch secret token, generated by DuoHive, passed in the session's environment and checked by DuoHive on every tool call.
@@ -269,7 +269,7 @@ Changing Duo's CLI restarts Duo after a confirmation.
 ### One screen
 
 The exact visuals for every screen, with the diagram of the main screen, are in the [UI/UX spec](../ux/ui-spec.md) (§4.1).
-It has three panes: the org pane, with Needs you pinned at its bottom; the live agent pane; and the Duo chat pane, which is hidden by default (v1.1; `c` shows it).
+It has three panes: the org pane, with Needs you pinned at its bottom; the live agent pane; and the Duo chat pane, which is hidden by default (`c` shows it).
 
 - **Status you can trust:**
   - **Exact where reported:** Claude Code reports its state through hooks, OpenCode through its events. Those states show plainly.
@@ -285,7 +285,7 @@ It has three panes: the org pane, with Needs you pinned at its bottom; the live 
 - **Agent pane:** the selected agent's live terminal.
   One click inside the pane on a running agent, or `enter` on its row, starts typing into it (a click on its row only selects it); `ctrl+q` stops typing, and `z` zooms it.
 - **Desktop alerts:** for every Needs you entry, and when an agent other than Duo finishes.
-- **Duo pane** (hidden by default in v1.1, existing installs included; `c` shows or hides it, and the choice is saved):
+- **Duo pane** (hidden by default, existing installs included; `c` shows or hides it, and the choice is saved):
   - **hidden:** you talk to Duo by selecting its row and pressing `enter`, which types into Duo's own session; `@agent` and `/` need the pane, and Give work (`space`) reaches any agent.
     Cards live in Needs you, so hiding the pane hides none of them; Duo's `→` action lines show once in the footer while it is hidden;
   - **plain text** goes to Duo;
@@ -311,7 +311,7 @@ They are offered at first run and later through "New org from template", which r
 - **Agent Squad tasks:** with a squad, tasks go to the Generalist role, not to an agent (task to a role). Worktrees default to **on**, so squad agents never collide in the shared directory.
 - **More templates later:** the set can grow, and saving your own org as a template is a later candidate.
 
-### Resume an old session (v1.1)
+### Resume an old session
 
 **Why:** an author often starts work in Claude Code or OpenCode directly, outside DuoHive.
 Later they want the repo's standing agent to finish it, and re-briefing it from the beginning throws the context away.
@@ -341,7 +341,7 @@ Resuming hands the agent that whole conversation.
 
 **Not in scope:** a picker on every start, continuing in a copy (`--fork-session`), giving a task while resuming, hiding DuoHive's own test sessions, and sessions from other directories.
 
-### Pick up where you left off (v1.1)
+### Pick up where you left off
 
 **Why:** the author runs the org for days. A reboot, a power cut or a crash must not cost them the working context of every agent, or make them start each one again by hand.
 
@@ -370,7 +370,7 @@ Resuming hands the agent that whole conversation.
 **Not in scope:** continuing the interrupted turn, re-sending the last task, resuming idle or finished agents, restoring typing mode, zoom or the scroll position, and any change to what `org.toml` holds.
 When the tmux server dies while DuoHive is open, nothing changes: the agents are `errored` with `tmux server exited`, and `r` resumes them by hand.
 
-### Learn from your own use (v1.1)
+### Learn from your own use
 
 **Why:** the author tunes prompts and the org by feel.
 DuoHive sees every task, so it can show which roles and prompts work for this user, and help improve them, on their machine and with their approval.
@@ -399,7 +399,7 @@ DuoHive sees every task, so it can show which roles and prompts work for this us
 
 **Not in scope:** any upload, account or comparison between users; a change made without a card; reading what agents wrote; a review that starts by itself.
 
-### Session goal (v1.1)
+### Session goal
 
 **Why:** a role's prompt says how to work, but what one agent should achieve is retyped as a task, and the agent stops after each turn whether or not the work is done.
 Claude Code and OpenCode can both hold a goal for a session: after each turn a check decides whether it is met, and the agent goes on until it is.
@@ -507,7 +507,8 @@ Which phases are done, and what remains: [plans/status.md](../plans/status.md).
 - **Phase 3:** the author directs the team through Duo. Done when a "what's blocked, then fix it" round trip happens entirely in chat, and a task given to a role reaches a free agent.
 - **Phase 4:** DuoHive meets every benchmark target in Success Metrics (idle CPU, memory, status freshness, start-up, binary size) on the release benchmark.
 - **Phase 5:** DuoHive is public, and the key hypothesis is tested (30 days of daily use, under 10 minutes to the first team).
-- **v1.1, after v1 is released:** resuming an old session (*Resume an old session*), tracked in the [v1.1 roadmap](../plans/v1.1-roadmap.md). Codex stays a candidate.
+- **Alongside phase 5, also part of v1:** *Resume an old session*, *Pick up where you left off*, *Learn from your own use* and *Session goal* ([plans](../plans/v1-roadmap.md#features-added-to-v1)).
+- **After v1:** nothing is agreed. Codex stays a candidate.
 
 ## Open Questions
 
@@ -519,8 +520,9 @@ None. All were resolved on 2026-10-03; each answer is in the Decisions Log. Inte
 |---|---|---|---|
 | Product model | Org chart of standing agents | Session per task (market default); chain of command | Matches "manage a team over days"; confirmed by the primary user, who assigns story subtasks to teammates by role; delegation deferred |
 | Supported CLIs | Claude Code and OpenCode in v1; Codex deferred to after v1 (decided 2026-10-03) | Claude Code, OpenCode and Codex in v1 | Two CLIs done well beat three done thinly; Codex stays a later candidate |
+| One first release | Everything once planned for a v1.1 is part of v1 (decided 2026-12-27) | A separate v1.1 after v1 | No stable version is out and these features already ship in the pre-releases, so a second release number only split the plan |
 | Agent identity | One standing agent, one live session | Agent as a template with many sessions | The tree shows what's really running; simple to reason about |
-| Resuming old sessions | v1.1: `r` opens a picker of the sessions in the agent's directory and its kept worktrees, including those started outside DuoHive; the original session continues; one live in another DuoHive agent is refused; one written in the last 5 minutes warns and asks (decided 2026-10-17) | A picker on every start; continuing in a copy; refusing recently active sessions | Gets an earlier session's full context back without re-briefing; the author wants the original continued, with a warning rather than a refusal when it may be open elsewhere |
+| Resuming old sessions | `r` opens a picker of the sessions in the agent's directory and its kept worktrees, including those started outside DuoHive; the original session continues; one live in another DuoHive agent is refused; one written in the last 5 minutes warns and asks (decided 2026-10-17) | A picker on every start; continuing in a copy; refusing recently active sessions | Gets an earlier session's full context back without re-briefing; the author wants the original continued, with a warning rather than a refusal when it may be open elsewhere |
 | Two kinds of user | Setup templates (Agent Squad, Product Team, Engineering Org, Blank) and tasks given to a role | Managers only; task-per-session mode | One product serves managers and task runners; the org model stays intact |
 | Hierarchy | 3 fixed levels: team → role → agent | Free-form nesting | Clear, readable, enough for real orgs |
 | Inheritance | Prompts stack; other fields nearest-wins | Override everything | Shared rules written once |
@@ -551,7 +553,7 @@ None. All were resolved on 2026-10-03; each answer is in the Decisions Log. Inte
 | Benchmark platform | Targets gated on Apple M-series; Linux reported, not blocking. Hook states < 1 s / < 2 s; screen-read states < 2 s | One gate for all platforms | The author's machine is the target; screen reads are honestly slower |
 | UX checks | The phase 2 pass plus a pre-launch check of the phase 3–4 screens | One pass only | Later screens get the same scrutiny |
 | Org pane shape | One inline tree, team → role → agent, one line per row, folded with `▾` `▸`: a colour per team from a fixed palette of four, a rule in it after each team's name, the agent's state glyph first, then name, time and last reply on one line; a `▌` bar and wash for the selected row, a solid row for the agent typed into; Duo as the first row; no setting (decided 2026-11-29, superseding the boxes of 2026-11-16 to 2026-11-18) | The grouped boxes with a Manager card (shipped in #79, replaced because its frames cost width and height, its selected agent's second line made the rows jump, and the state icon sat far from the name); keeping the classic connector tree beside the new one as a choice; a divider row above each team; the reply on the selected agent only | Fewer lines and no frames keep more agents and more of each line on screen; a state that opens a second line makes the list jump; the colour per team and the fixed palette stand from the earlier decision; one layout is less to build, test and explain than a setting; a rule that carries the team's name costs no extra row |
-| Learning from use | v1.1: tasks and feature use are recorded locally; a review card (after 20 tasks) starts Duo on a review of the figures; Duo proposes at most 3 changes as ordinary cards with a `Why` (decided 2026-12-15) | A report you act on yourself; changes applied without a card, as Hermes Agent edits its own skills; a separate analyst agent on a schedule | Reuses cards and Duo, so every change is still yours to approve; an agent editing its own instructions can drift; no scheduler and no new network code |
+| Learning from use | Tasks and feature use are recorded locally; a review card (after 20 tasks) starts Duo on a review of the figures; Duo proposes at most 3 changes as ordinary cards with a `Why` (decided 2026-12-15) | A report you act on yourself; changes applied without a card, as Hermes Agent edits its own skills; a separate analyst agent on a schedule | Reuses cards and Duo, so every change is still yours to approve; an agent editing its own instructions can drift; no scheduler and no new network code |
 | Usage data | Recorded on this machine only, erasable (decided 2026-12-15) | An opt-in upload to a server | Keeps the private promise; tuning for one user needs only that user's data |
 | Session goal | A choice in the agent form makes its own prompt its goal, through each CLI's own `/goal`; saving a changed goal interrupts the turn and replaces it (decided 2026-12-26) | A separate goal field; DuoHive running its own goal loop; sending the goal as an ordinary message; waiting for a pause | One text to keep; the CLIs already check the goal after each turn; you get what you just saved |
 | Chat pane | Hidden by default, `c` toggles; Duo is reached by `enter` on its row (decided 2026-12-15) | Keep it shown; remove it | Cards already live in Needs you; the feature counts will show whether the pane earns its space |

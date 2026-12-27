@@ -305,11 +305,11 @@ pub struct Engine {
     /// Launch commands that arrived before the first `CliInventory`, in order (D30).
     queued_launches: Vec<Command>,
     /// The sessions last listed for each asking agent, for `ResumeSession` to
-    /// check an id against (v1.1), with the fingerprint they were read for.
+    /// check an id against, with the fingerprint they were read for.
     /// Replaced on every listing.
     last_listed: HashMap<AgentName, (resume::ListFingerprint, Vec<SessionInfo>)>,
     /// The listing in flight for each agent, with the fingerprint it was
-    /// requested for: one request per agent at a time (v1.1).
+    /// requested for: one request per agent at a time.
     pending_lists: HashMap<AgentName, resume::ListFingerprint>,
     /// The org pane's saved folds and selection (TD §5.7).
     view_state: Option<ViewState>,

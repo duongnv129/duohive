@@ -1,6 +1,6 @@
 # Phase 2 Friction Log
 
-**Status:** Closed 2026-10-19 · started 2026-10-15, the day after Tasks 2.1–2.18 were merged (`b497418`, 2026-10-14). As of 2026-10-17: every entry of severity 1 to 3 is fixed except 5 (OpenCode's own drawing), 13 (the P2-D8 chat pane, replaced in 3.9) (22 closed 2026-10-19 as not seen again); the live checks are done; the three-day run passed 2026-10-19 with no `tmux attach`. Entry 26 is carried to v1.1. Phase 2 [Task 2.19](phase-2-plan.md#task-219-phase-2-acceptance--a-day-without-tmux-attach-and-the-friction-log) fills it in, and [Task 2.20](phase-2-plan.md#task-220-uiux-improvement-pass-then-mark-the-phase-done) works from it.
+**Status:** Closed 2026-10-19 · started 2026-10-15, the day after Tasks 2.1–2.18 were merged (`b497418`, 2026-10-14). As of 2026-10-17: every entry of severity 1 to 3 is fixed except 5 (OpenCode's own drawing), 13 (the P2-D8 chat pane, replaced in 3.9) (22 closed 2026-10-19 as not seen again); the live checks are done; the three-day run passed 2026-10-19 with no `tmux attach`. Entry 26 is carried to *Resume an old session*. Phase 2 [Task 2.19](phase-2-plan.md#task-219-phase-2-acceptance--a-day-without-tmux-attach-and-the-friction-log) fills it in, and [Task 2.20](phase-2-plan.md#task-220-uiux-improvement-pass-then-mark-the-phase-done) works from it.
 
 ## How to log
 
@@ -49,7 +49,7 @@
 | 23 | 2026-10-16 | Main panes | Moving between agents and panes is keyboard only; a click on an agent or a pane does nothing | 2 | `feat: click to select agents and focus panes` (P2-D25; `28e31f1`, `ba0bbd5`) |
 | 24 | 2026-10-16 | Every screen | The painted black background clashes with the author's iTerm theme; theme `auto` should follow the terminal | 2 | `feat: theme auto follows the terminal, transparent by default` (P2-D26) |
 | 25 | 2026-10-16 | Every screen | Design review: five accent hues, blue meaning both focus and working, whole status words coloured, over-saturated accents, and heavy blue focus borders made the screen look unprofessional and drew the eye from the agents' code | 2 | `feat: quiet colour, one accent and glyph-only status colour` (P2-D27) |
-| 26 | 2026-10-19 | Agent recovery | After iTerm crashed the tmux server exited and the agents showed `errored: tmux server exited`. `Retry` starts a fresh session, so the agents' earlier context was lost; there is no way to resume the old Claude Code or OpenCode session | 2 | carried to v1.1 feature 1, [Resume an old session](v1.1-roadmap.md) (UI §4.13); not a `tmux attach` moment, so the run still counts |
+| 26 | 2026-10-19 | Agent recovery | After iTerm crashed the tmux server exited and the agents showed `errored: tmux server exited`. `Retry` starts a fresh session, so the agents' earlier context was lost; there is no way to resume the old Claude Code or OpenCode session | 2 | carried to [Resume an old session](resume-plan.md) (UI §4.13); not a `tmux attach` moment, so the run still counts |
 
 ## Live checks
 

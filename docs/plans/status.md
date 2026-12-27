@@ -1,6 +1,6 @@
 # Status board
 
-**As of 2026-12-01** (the phase rows and the CI/CD sections were last checked 2026-10-25). One page: every phase and feature plan, what is done, what CI/CD verifies automatically, and what remains. Grouped by version: v1, then v1.1, then later; the CI/CD tables apply to all of them and come last. The plans hold the detail; this file is the index and the only place that tracks status. Keep it in step with the plans' `State` lines and the roadmaps ([v1](v1-roadmap.md), [v1.1](v1.1-roadmap.md)).
+**As of 2026-12-27** (the phase rows and the CI/CD sections were last checked 2026-10-25). One page: every phase and feature plan, what is done, what CI/CD verifies automatically, and what remains. Everything is one release, v1: its phases, then the feature plans, then what may come later; the CI/CD tables come last. The plans hold the detail; this file is the index and the only place that tracks status. Keep it in step with the plans' `State` lines and the [roadmap](v1-roadmap.md).
 
 **Legend:** **Done** merged and verified · **Done (CI)** covered by an automated CI/CD job (the evidence is its run) · **Done (author)** done by the author and confirmed · **Open: author** manual, needs the author · **Open: agent** an agent can do it once asked or decided · **Later** after v1.
 
@@ -10,8 +10,8 @@
 
 | Version | What it is | State | Detail |
 |---|---|---|---|
-| **v1** | Phases 0 to 5: the org, standing agents, one screen, Duo and messaging, scale and polish, the open-source launch | **In progress**: phases 0 to 3 done; phase 4 built, sign-off open; phase 5 alpha pre-releases published, launch steps open | [v1](#v1-phases-0-to-5) |
-| **v1.1** | The first features after v1: resume an old session and the UI refinements built since | **In progress**: fifteen plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.10 | [v1.1](#v11-feature-plans) |
+| **v1**, the phases | Phases 0 to 5: the org, standing agents, one screen, Duo and messaging, scale and polish, the open-source launch | **In progress**: phases 0 to 3 done; phase 4 built, sign-off open; phase 5 alpha pre-releases published, launch steps open | [Phases](#v1-phases-0-to-5) |
+| **v1**, the features added | Resume, pick up after a restart, learn from use, session goals, and the screen refinements built since phase 3 | **Built**: fifteen plans shipped or superseded in 0.1.0-alpha.3 to 0.1.0-alpha.10; hand checks open | [Feature plans](#feature-plans) |
 | **Later** | Candidates, not agreed | **Later** | [Later](#later) |
 
 ## Open items
@@ -25,7 +25,7 @@ These need a person: a decision, an account, real users or time. Nothing in CI/C
 3. **Release infrastructure:** the Homebrew tap repository, the secrets `CARGO_REGISTRY_TOKEN` and `TAP_TOKEN`, and the `release` environment with a reviewer.
 4. **Launch:** the go-ahead for a release candidate and v1.0.0 (5.3b), three first-time users installing from the README against the clock (5.6), a README screenshot or recording, the announcement (5.8), and the 30 days of daily use (5.7).
 5. **Small decisions:** keep or remove `dist-workspace.toml` (no workflow uses it); whether the new CI jobs below become required checks once they are green.
-6. **v1.1:** confirm or close the hand checks and decisions listed in the [v1.1 table](#v11-feature-plans) (resume, click to type, card dialog, directory suggestions, org tree and its 100-agent benchmark gate, pick up after a restart).
+6. **Feature plans:** confirm or close the hand checks and decisions listed in the [feature table](#feature-plans) (resume, click to type, card dialog, directory suggestions, org tree and its 100-agent benchmark gate, pick up after a restart, learn from use, prompt editor, session goal).
 
 ### Needs an agent (not manual)
 
@@ -89,13 +89,13 @@ Phases 0 to 3 have no open task boxes.
 | 5.7 30 consecutive days of daily use | **Calendar** | Starts at the v1.0.0 tag |
 | 5.9 Hypothesis tested; close-out docs | **Open: agent** | After 5.7 |
 
-## v1.1: feature plans
+## Feature plans
 
-Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.10, except the plans marked Planned. Roadmap and open decisions: [v1.1-roadmap](v1.1-roadmap.md).
+Part of v1, shipped in 0.1.0-alpha.3 to 0.1.0-alpha.10. What each main feature is: [roadmap](v1-roadmap.md#features-added-to-v1).
 
 | Plan | Feature | State | Open: author |
 |---|---|---|---|
-| [v1.1-resume-plan](v1.1-resume-plan.md) | Resume an old session | **Shipped** 0.1.0-alpha.3 (#59) | The hand check (R.14) and the decisions in the [v1.1 roadmap](v1.1-roadmap.md#open-items) |
+| [resume-plan](resume-plan.md) | Resume an old session | **Shipped** 0.1.0-alpha.3 (#59) | The hand check (R.14) and the decisions in its [open items](resume-plan.md#open-items) |
 | [click-to-type-plan](click-to-type-plan.md) | Click to type | **Shipped** 0.1.0-alpha.3 (#63) | The hand check (CT.6 step 2: iTerm2, Claude Code and OpenCode, 80x24 and 160x48) |
 | [card-dock-plan](card-dock-plan.md) | Docked approval cards | **Superseded** by the card dialog; never released (#66, replaced by #67) | – |
 | [card-dialog-plan](card-dialog-plan.md) | Approval cards in a centred dialog; arrow keys between form items | **Shipped** 0.1.0-alpha.4 (#67) | The hand check (CDL.4: a queue of 3 cards, an edit, a click on each button, 80x24) |
@@ -115,9 +115,9 @@ Shipped in 0.1.0-alpha.3 to 0.1.0-alpha.10, except the plans marked Planned. Roa
 
 ## Later
 
-Not agreed: Codex as a third CLI, and alert clicks that select the agent (see the [v1.1 roadmap](v1.1-roadmap.md)).
+Not agreed: Codex as a third CLI, and alert clicks that select the agent (see the [roadmap](v1-roadmap.md#after-v1)).
 
-## CI/CD and repository (all versions)
+## CI/CD and repository
 
 ### Verified automatically by CI/CD
 

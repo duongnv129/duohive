@@ -10,7 +10,7 @@
 
 **Architecture:** One layout change in `crates/duohive-tui/src/render/resume.rs`. Today the New row is entry 0 of a window that fills the screen, so it scrolls away and the box grows with the terminal. The window now covers sessions only, under a pinned New row, and its size comes from one function. Input, hit areas and the engine are untouched.
 
-**Spec (already updated; the plan argues from it):** [UI §4.13](../ux/ui-spec.md#413-resume-an-old-session-v11), the *Height* bullet. The technical design says nothing about the layout, so it is unchanged.
+**Spec (already updated; the plan argues from it):** [UI §4.13](../ux/ui-spec.md#413-resume-an-old-session), the *Height* bullet. The technical design says nothing about the layout, so it is unchanged.
 
 ## Global Constraints
 
