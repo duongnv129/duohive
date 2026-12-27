@@ -18,7 +18,7 @@ cd "$ROOT" || exit 2
 problems=$(mktemp)
 trap 'rm -f "$problems"' EXIT INT TERM
 
-FILES="README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md docs/README.md docs/release-runbook.md docs/plans/status.md docs/plans/v1-roadmap.md"
+FILES="README.md AGENTS.md CONTRIBUTING.md docs/guide.md SECURITY.md CHANGELOG.md docs/README.md docs/release-runbook.md docs/plans/status.md docs/plans/v1-roadmap.md"
 
 for f in $FILES; do
     [ -f "$f" ] || continue

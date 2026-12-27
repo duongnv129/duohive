@@ -13,6 +13,23 @@ DuoHive is a Rust/Ratatui terminal app that manages standing AI coding agents as
 - Do not write a separate spec or design document for a feature or a change (no `docs/superpowers/specs/`, no per-feature design files). Brainstorming and design conversations end in edits to those three documents.
 - A file in `docs/plans/` is only an implementation plan: tasks, tests and order. It argues from the three documents and records decisions that supersede older ones (with an id), and it never holds the feature's specification.
 
+## Keep the README and the user guide true
+
+They are what users read, so a change users can see is not finished until both are right.
+
+| When a change | Update |
+|---|---|
+| Adds, changes or removes something a user sees or does: a feature, a key, a default, a form, a state or a message | [docs/guide.md](docs/guide.md), in the section for that task, and its key table |
+| Changes what DuoHive is or promises, or how to install it: a headline feature, a platform, a requirement, a command, a file location, what is recorded or sent | [README.md](README.md) |
+| Changes the main screen | The drawing in the README |
+
+- **Same commit as the code.** Never leave it for the release or for a later docs change.
+- **Search before you finish.** Look in both files for the old key, name, default and wording (`git grep`), and fix or delete every stale sentence. A new feature often makes an old sentence wrong elsewhere.
+- **Check the app, not memory.** Take keys, labels and defaults from the code, a snapshot or `duohive --help`.
+- **The README sells, the guide explains.** The README names a feature in one or two lines and links to the guide. The full key table is only in the guide.
+- **Write for users.** No task ids, decision ids, section numbers or crate names in the guide. Say what to do and what happens.
+- **Nothing to change is an answer.** For a refactor, a test or a CI change, leave both files alone. In a pull request, say which of the two you updated, or why neither needed it.
+
 ## Keep `docs/` clean and light
 
 Every change to `docs/` must leave the folder as clean and light as the best version of it. These docs are meant to last, so do not let a change make them heavier. The full rules are in [docs/README.md](docs/README.md); the short form:
