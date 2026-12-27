@@ -321,7 +321,10 @@ fn the_folder_popup_stays_under_its_field() {
     let under: Vec<char> = rows[usize::from(field.y) + 1].chars().collect();
     let left = usize::from(field.x);
     assert_eq!(under[left], '┌', "{}", rows.join("\n"));
-    assert!(under[left..].iter().take(60).any(|c| *c == '┐'));
+    let right = left + under[left..].iter().position(|c| *c == '┐').unwrap();
+    let (x, w) = frame(&m);
+    assert!(right < x + w - 1, "past the step's border");
+    assert!(rows[usize::from(field.y) + 2].contains("▌~/code/app"));
 }
 
 #[test]

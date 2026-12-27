@@ -78,7 +78,7 @@ Dependencies point inward only:
   - **Hosts:** a form's prompt field, `GiveWork.task` and first-run setup's Role prompt each hold a `TextEditor` and keep `tab`, `esc`, `ctrl+s` and the question about discarding to themselves.
     Each host has one layout function, which gives the box the rows its text needs up to what the screen leaves; drawing, keys and the mouse all call it.
   - **Width** (UI §4.4.1) comes from one function of the screen, `min(columns - 4, 120)`, which every host's layout function calls.
-    Fields are laid out for 80 columns; `Directory` and `Flags` are drawn wider by what the frame has beyond that.
+    Fields are laid out for 80 columns (72 in first-run setup); `Directory` and `Flags` are drawn wider by what the frame has beyond that.
   - **A form taller than the screen** (`render/form_layout.rs`) shows a window of its rows that contains the focused field, with the button row pinned under it; it has no scroll state of its own.
 - **The new-line key.**
   `ActionId::NewLine` (`new_line` in `[keys]`, default `shift+enter`) has a context of its own, and `alt+enter` is read as the same action always.

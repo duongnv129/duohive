@@ -1,6 +1,6 @@
 # Forms as wide as the window allows — Implementation Plan
 
-**State:** In progress
+**State:** Built · the hand check (Task 3 step 3) is open
 
 **History:** Plan, 2026-12-27. The author chose a wider form over a two-column form on wide screens, and approved the UI and TD edits first. It replaces the 80-column limit of the [prompt editor plan](prompt-editor-plan.md).
 
@@ -49,7 +49,7 @@ Each has a test in the task named.
 - Test: `crates/duohive-tui/src/forms/tests/width.rs` (new), `forms/tests/mod.rs`, snapshots
 
 **Interfaces:**
-- Produces, in `render/form.rs`: `pub(super) const FORM_BASE: u16 = 80`, `const FORM_MAX: u16 = 120`, and `pub(super) fn form_width(screen: Rect) -> u16`.
+- Produces, in `render/form.rs`: `const FORM_BASE: u16 = 80`, `const FORM_MAX: u16 = 120`, and `pub(super) fn form_width(screen: Rect) -> u16`.
 - Removes `Form::width`, the `width` argument of `Form::build`, and the `WIDTH` constants of `agent.rs`, `org.rs`, `role.rs` and `render/give_work.rs`.
 
 - [x] **Step 1: Write the failing tests** in `forms/tests/width.rs`:
@@ -85,6 +85,6 @@ Each has a test in the task named.
 
 ### Task 3: Acceptance
 
-- [ ] **Step 1:** Run the built app on a throwaway tmux socket and data directory at 265×51 and at 80×24: open each form with a 900-character prompt, and compare with UI §4.4.1.
-- [ ] **Step 2:** Set `State` here and on the [status board](status.md) to `Built`; commit `docs: wide forms are built`.
+- [x] **Step 1:** Run the built app on a throwaway tmux socket and data directory at 265×51 and at 80×24: open each form with a 900-character prompt, and compare with UI §4.4.1.
+- [x] **Step 2:** Set `State` here and on the [status board](status.md) to `Built`; commit `docs: wide forms are built`.
 - [ ] **Step 3 (author, hand check):** in your own terminal, edit a team with a long prompt and resize the window while the form is open.
