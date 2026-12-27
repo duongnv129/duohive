@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.10] - 2026-12-27
+
 ### Added
 
 - **An agent can work toward a goal.** Set *Use as* to `session goal` in its form and its own prompt becomes the session's goal, set through the `/goal` command of Claude Code or OpenCode. The org, team and role prompts stay its instructions. It works turn after turn, and is finished only when the goal ends.

@@ -1,6 +1,6 @@
 # Session goal — Implementation Plan
 
-**State:** Built on the branch `feat/session-goal`, not released · the hand check (SG.10 step 5) is open
+**State:** Shipped in 0.1.0-alpha.10 (#104) · the hand check (SG.10 step 5) is open
 
 **History:** Plan, 2026-12-26. The author chose a checkbox on the agent's own prompt, the CLIs' own `/goal` (approach A), and replacing a working agent's goal at once. The design is in the three living documents; this plan holds tasks, tests and order only.
 
