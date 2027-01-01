@@ -60,7 +60,8 @@ Not measured: Linux, SSH, Claude Code's classic renderer, and a drag over a perm
 Each has a test or a check in the task named.
 
 - A drag that starts on a permission prompt's option: it must not answer the prompt (Task 1, step 8).
-- A key, a dialog or another agent selected while the button is held: the CLI still gets its release (Task 1).
+- A key or a dialog while the button is held: the CLI still gets its release (Task 1).
+- The stream closed or replaced while the button is held: the CLI still gets its release (Task 1, DRS-D5).
 - The release outside the pane or outside the window: the cell is clamped to the terminal (Task 1).
 - An agent opened after its CLI turned on the mouse: drags still go to it (Task 1, `first_frame`).
 - DuoHive running over SSH: copying still reaches the user's own computer (Task 1, DRS-D4).
@@ -71,6 +72,10 @@ Each has a test or a check in the task named.
 - **DRS-D2:** the press is sent with the first movement to another cell, not when the button goes down. A click stays one command, and DuoHive never has to take a press back.
 - **DRS-D3:** "takes drags" means mouse mode 1002 or 1003. With only mode 1000 a CLI never hears the movement, so DuoHive's own selection stays.
 - **DRS-D4:** over SSH (`SSH_CONNECTION` is set) drags stay with DuoHive. The CLI would copy on the remote machine, and its OSC 52 does not pass through DuoHive, while DuoHive's own copy does reach the user's terminal.
+- **DRS-D5:** the tmux view's worker guarantees the release, not the TUI.
+  The worker chooses between queued input and a dropped stream in no fixed order, so a release queued just before the drop can be discarded.
+  Remembering the held cell in the worker covers every way a stream closes, and needs no acknowledgement.
+- **DRS-D6:** a drag whose press X10 can't name (past column or row 223, without SGR) is DuoHive's own selection from start to end.
 
 **Open question, with its default:**
 
@@ -95,50 +100,53 @@ Branch `feat/drag-to-agent`.
 
 **Files:**
 - Modify: `crates/duohive-core/src/view.rs`
-- Modify: `crates/duohive-tmux/src/view/commands.rs`
+- Modify: `crates/duohive-tmux/src/view.rs`, `crates/duohive-tmux/src/view/commands.rs`
 - Modify: `crates/duohive-tui/src/{term_view,model,live,input,app}.rs`, `crates/duohive-tui/src/input/mouse.rs`
 - Modify: `crates/duohive/src/{startup,bench/mod}.rs` (the new `AppConfig` field)
 - Modify: `docs/guide.md`, `CHANGELOG.md`
-- Test: `view/commands.rs`, `term_view.rs`, `input/mouse_tests.rs`, `input/select_tests.rs`, `app/mouse_tests.rs`
+- Test: `view/commands.rs`, the tmux view's integration tests, `term_view.rs`, `input/mouse_tests.rs`, `input/select_tests.rs`, `app/mouse_tests.rs`
 
 **Interfaces (produces):**
-- Core: `enum DragStep { Press, Move, Release }` and `PaneInput::Drag { step: DragStep, col: u16, row: u16, sgr: bool }`, cells from 1.
+- Core: `enum DragStep { Press, Move, Release }` and `PaneInput::Drag { step: DragStep, col: u16, row: u16, sgr: bool }`, cells from 1. `X10_MAX` (223) moves from `view/commands.rs` to `view.rs` here, so the TUI can use it.
 - `MouseMode::On { sgr: bool, drag: bool }`; `drag` is true for `ButtonMotion` and `AnyMotion`.
 - `UiEffect::Drag { agent: AgentName, step: DragStep, col: u16, row: u16 }`.
-- `UiModel::agent_takes_drag: bool`, set by `Live::publish_live_agent`: an agent is shown live, no snapshot, its mode has `drag`, and not over SSH.
-- `UiModel::agent_drag: Option<AgentDrag>` with `AgentDrag { agent: AgentName, last: Position }`, `last` in screen cells.
-- `Live::drag(&mut self, agent: &AgentName, step: DragStep, col: u16, row: u16)`; `Live` remembers the held cell.
+- `UiModel::drag_reach: Option<u16>`, set by `Live::publish_live_agent`: the last column and row a drag for the CLI can start on, `u16::MAX` with SGR and `X10_MAX` without. `None` unless an agent is shown live, with no snapshot, its mode has `drag`, and not over SSH.
+- `UiModel::agent_drag: Option<AgentDrag>` with `AgentDrag { agent: AgentName, last: Position }`, `last` in screen cells; cleared, as the click is, when the stream goes away.
+- `Live::drag(&mut self, agent: &AgentName, step: DragStep, col: u16, row: u16)`.
+- In the tmux worker's `Live`: `held: Option<(u16, u16, bool)>`, the last cell sent and its `sgr`; set by `Press` and `Move`, cleared by `Release`.
 - `AppConfig::over_ssh: bool`, read once by `startup.rs`.
 
 - [ ] **Step 1: Failing tests for the bytes and the mode.**
   - `drag_steps_are_encoded`: at cell 5,7 SGR gives `\x1b[<0;5;7M`, `\x1b[<32;5;7M`, `\x1b[<0;5;7m`; X10 gives `\x1b[M %'`, `\x1b[M@%'`, `\x1b[M#%'`.
-  - `an_x10_drag_clamps_moves_but_not_the_press`: past 223 a press sends nothing; a move and a release are clamped.
+  - `an_x10_drag_is_clamped_after_its_press`: after a press inside 223, a move and a release past it are clamped.
   - `the_first_frame_replays_the_drag_mode`: `mouse_button_flag` gives `?1002h`, `mouse_all_flag` gives `?1003h`, neither gives `?1000h`.
+  - `closing_a_stream_mid_drag_releases` (integration, throwaway socket): a pane that records its input gets press, move and exactly one release when the stream is dropped, when another agent is opened, and when `Release` was queued just before the drop (repeat this one 50 times, since the order varies).
   - `mouse_mode_knows_drags`: false after `?1000h`, true after `?1002h` and `?1003h`, and the same after a resize.
 - [ ] **Step 2: Run them.** `cargo test -p duohive-tmux -p duohive-tui --lib` · Expected: FAIL to compile, `DragStep` is missing.
-- [ ] **Step 3: Implement** the core type, the encoding, and `#{mouse_button_flag} #{mouse_all_flag}` at the end of `CURSOR_FORMAT`. Run step 2 again · Expected: PASS.
+- [ ] **Step 3: Implement** the core type, the encoding, and `#{mouse_button_flag} #{mouse_all_flag}` at the end of `CURSOR_FORMAT`.
+  `close_live` sends the release for `held` to the pane, as `Pending::Ignore`, before it lets the stream go. Run step 2 again · Expected: PASS.
 - [ ] **Step 4: Failing tests for the routing.**
   - `a_drag_goes_to_an_agent_that_takes_it`: press, two moves, release give `Press` at the first cell, `Move`, `Move`, `Release`; no `CopySelection`, no reversed cells, and Typing does not start. The same when zoomed, and while Typing.
   - `moves_within_a_cell_are_sent_once`.
   - `a_drag_outside_the_terminal_is_clamped`: a move and a release above, below and beside the terminal give its edge cells.
   - `a_release_is_sent_after_a_key_or_a_dialog`: press a key, then open a dialog, mid-drag; the button's release still gives `Release`.
-  - `leaving_the_agent_mid_drag_releases_first`: another agent is selected; the old stream gets `Release` before it closes.
+  - `leaving_the_agent_mid_drag_ends_it`: another agent is selected; later moves and the release are sent to neither agent.
   - `a_new_press_ends_a_drag_whose_release_was_lost`: `Release`, then the new press acts as usual.
+  - `a_press_x10_cannot_name_stays_local`: without SGR, a drag that starts at column 224 gives `CopySelection` and sends no `Drag`; one that starts at 223 goes to the CLI.
   - `the_wheel_mid_drag_goes_to_the_agent`, and the drag goes on.
   - `duohive_still_selects`: with mode 1000 only, with no mouse reporting, while scrolled back, over SSH, and in the chat and Needs you, a drag gives `CopySelection` and sends no `Drag`.
   - `a_click_is_unchanged`: the existing click tests pass untouched.
 - [ ] **Step 5: Run them.** `cargo test -p duohive-tui --lib mouse_tests` · Expected: FAIL, no `Drag` is sent.
 - [ ] **Step 6: Implement.**
   In `on_mouse`, handle `agent_drag` before the screen, menu and dialog checks, so its release is never lost.
-  On the first move to another cell, when the press was on the live terminal (`ClickIntent::on_terminal`) and `agent_takes_drag`, clear `selection`, set `agent_drag`, and send `Press` at the pressed cell and `Move` at the current one, both clamped to `areas.live`.
+  On the first move to another cell, when the press was on the live terminal (`ClickIntent::on_terminal`) and its cell is within `drag_reach`, clear `selection`, set `agent_drag`, and send `Press` at the pressed cell and `Move` at the current one, both clamped to `areas.live`.
   `update` leaves `agent_drag` alone.
-  `Live` sends `Release` at the held cell before it drops or replaces a stream.
 - [ ] **Step 7: Run step 5 again, then `cargo test -p duohive-tui -p duohive-tmux`.** Expected: PASS.
 - [ ] **Step 8: Check with the real CLIs,** in the built app on a throwaway socket and data directory. Write the results under *Evidence*.
-  - In each CLI, drag up and down past the edge over 200 numbered lines and hold. Expected: every line from start to end is copied once, in order.
+  - In each CLI, drag up and down over 200 numbered lines and hold at the conversation's first and last row. Expected: every line from start to end is copied once, in order.
   - In each CLI, ask for a command that needs approval, press on an option, drag away and release. Expected: the prompt is still open and nothing ran. **If it is answered, stop and take it to the author.**
 - [ ] **Step 9: Guide and changelog.**
-  In the guide replace "Drag over text in the agent pane, the chat or Needs you to copy it." with what a drag does now: hold at the top or bottom edge to keep scrolling; the agent's own app shows what it copied; over SSH only the visible text is copied.
+  In the guide replace "Drag over text in the agent pane, the chat or Needs you to copy it." with what a drag does now: hold at the top or bottom edge of the conversation to keep scrolling; the agent's own app shows what it copied; over SSH only the visible text is copied.
   In `CHANGELOG.md` under *Unreleased*, *Fixed*: long text can be selected and copied. Correct the *Clicks reach the agent* entry, which says a drag still selects in DuoHive.
   The README's "Drag to select and copy text" stays true.
 - [ ] **Step 10:** Set `State` here and on the [status board](status.md) to `In progress`. Run `make check` · Expected: PASS. Commit `fix(tui): select and copy text past the edge of the agent pane`.

@@ -347,10 +347,11 @@ A right-click is never sent, nor is a click while the pane is scrolled back, on 
 Nor is a click pressed before the terminal shows, or one held while the terminal reconnects.
 Zoomed, a click on the terminal still goes to the agent and does nothing else.
 
-**Selecting text:** a drag in the agent pane selects text and the release copies it, zoomed and in Typing mode too; holding the pointer at the top or bottom edge keeps scrolling, so the text can be longer than the screen.
+**Selecting text:** a drag in the agent pane selects text and the release copies it, zoomed and in Typing mode too; holding the pointer at the top or bottom edge of the conversation keeps scrolling, so the text can be longer than the screen.
 A drag never starts Typing.
 
 - **When the agent's CLI takes drags** (Claude Code full-screen and OpenCode do), the drag goes to it, from the cell pressed to the release, and the CLI highlights, scrolls, copies and says so in its own way.
+  The CLI decides where its edge is: in OpenCode the bottom edge is the conversation's last row, and holding over the input box below it does not scroll.
   A pointer outside the terminal counts as on its nearest cell.
   Whatever else happens while the button is held, the CLI always gets the release.
 - **Otherwise,** DuoHive selects in the scrollback snapshot (up to 2 000 lines), which the drag freezes, draws the selection reversed, and shows `copied N characters`.

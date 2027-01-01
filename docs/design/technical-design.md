@@ -103,7 +103,9 @@ Dependencies point inward only:
     A press records them only while `live_agent` is that agent, and closing or replacing the stream clears them.
   - **A drag on the live terminal** goes to a CLI whose mouse mode reports movement (1002 or 1003); `Live` publishes that to `UiModel` with `live_agent`.
     The press is sent with the first move to another cell, so a click stays one command; then one `PaneInput::Drag` per cell entered, clamped to the terminal, and the release.
-    The drag is handled before menus and dialogs, and `Live` sends the release before it drops or replaces a stream, so a CLI never stays mid-drag.
+    The drag is handled before menus and dialogs, so its release is never lost there.
+    The tmux view's worker remembers the cell of a press not yet released, and sends the release itself when it closes the stream: input still queued when a stream is dropped may be discarded, so the TUI cannot guarantee it.
+    A press past column or row 223 for a CLI without SGR can't be named, so that whole drag stays with DuoHive.
     Any other CLI's text is selected by DuoHive, in lines of the scrollback snapshot rather than screen cells, and read from the snapshot.
     Over SSH the drag stays with DuoHive, whose OSC 52 copy reaches the user's terminal; a CLI's own does not pass through the view.
   - **Keys never reach a newer window:** `send` and `resize` take that id, and fail with `ViewError::Closed` once that window is gone.
