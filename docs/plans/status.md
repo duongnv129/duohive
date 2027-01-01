@@ -1,6 +1,6 @@
 # Status board
 
-Where v1.0 stands, as of 2026-12-27.
+Where v1.0 stands, as of 2027-01-01.
 The [roadmap](v1-roadmap.md) says what v1.0 contains; this page says what is done and what is left.
 
 | | |
@@ -99,6 +99,7 @@ The state words are defined in the [docs guide](../README.md#plans), and CI fail
 | [prompt-editor](prompt-editor-plan.md) | One text editor for prompts and tasks | Shipped | 0.1.0-alpha.9 (#102) | C10 |
 | [session-goal](session-goal-plan.md) | An agent's prompt as its session goal | Shipped | 0.1.0-alpha.10 (#104) | H3 |
 | [wide-forms](wide-forms-plan.md) | Forms as wide as the window allows, up to 120 columns | Built | – | C11 |
+| [drag-select](drag-select-plan.md) | Select and copy text past the edge of the agent pane | Planned | – | – |
 
 ## Records
 

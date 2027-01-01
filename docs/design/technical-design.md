@@ -101,6 +101,13 @@ Dependencies point inward only:
     The intent (`ClickIntent`) exists only for a press inside the agent pane (`click_intent`): a press on an org or Needs you row selects and focuses that pane and sets no intent, so the arrow keys keep moving the selection; `enter` on a row still requests Typing.
     It also keeps the terminal's rectangle and the cell pressed; if both are the same on release, `UiEffect::Click` goes to `Live`, which sends it only when that agent is shown live, not scrolled back, and its CLI has mouse reporting on.
     A press records them only while `live_agent` is that agent, and closing or replacing the stream clears them.
+  - **A drag on the live terminal** goes to a CLI whose mouse mode reports movement (1002 or 1003); `Live` publishes that to `UiModel` with `live_agent`.
+    The press is sent with the first move to another cell, so a click stays one command; then one `PaneInput::Drag` per cell entered, clamped to the terminal, and the release.
+    The drag is handled before menus and dialogs, so its release is never lost there.
+    The tmux view's worker remembers the cell of a press not yet released, and sends the release itself when it closes the stream: input still queued when a stream is dropped may be discarded, so the TUI cannot guarantee it.
+    A press past column or row 223 for a CLI without SGR can't be named, so that whole drag stays with DuoHive.
+    Any other CLI's text is selected by DuoHive, in lines of the scrollback snapshot rather than screen cells, and read from the snapshot.
+    Over SSH the drag stays with DuoHive, whose OSC 52 copy reaches the user's terminal; a CLI's own does not pass through the view.
   - **Keys never reach a newer window:** `send` and `resize` take that id, and fail with `ViewError::Closed` once that window is gone.
   - **The tmux path** is in §4.3 (spike S3).
 
@@ -195,9 +202,9 @@ OpenCode reports the answer (`permission.replied`, spike S2), where the exceptio
 - **No per-agent polling:** one activity query a second covers every agent (spike S0: about 0.2–0.3 % of a core in the reader at 100 windows).
 - **One pane stream, the viewed one (phase 2, spike S3):** the main connection stays `no-output`, so it carries only command replies and the once-a-second activity poll (`no-output` has no per-pane exception, spike S0).
   - **The viewer:** the agent pane's live view (`PaneView`, §3.1) uses a second control client, `attach-session -f no-output,ignore-size`.
-  - **Opening a view** is one command line, in this order: `refresh-client -f '!no-output'` (it resets every pane's on/off state, so it comes first), `refresh-client -A '%N:off'` for every other pane, `-A '%P:on'` for the viewed pane, then `display -p '#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{mouse_any_flag} #{mouse_sgr_flag}'` (the mouse flags) and `capture-pane -e -N -p` for the first frame (`-N` keeps the background of trailing blanks).
+  - **Opening a view** is one command line, in this order: `refresh-client -f '!no-output'` (it resets every pane's on/off state, so it comes first), `refresh-client -A '%N:off'` for every other pane, `-A '%P:on'` for the viewed pane, then `display -p '#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{mouse_any_flag} #{mouse_sgr_flag} #{mouse_button_flag} #{mouse_all_flag}'` (the mouse flags) and `capture-pane -e -N -p` for the first frame (`-N` keeps the background of trailing blanks).
   - **The stream:** the `%output %P` lines after the capture's reply continue exactly where the capture ends.
-  - **Keys, mouse and resizes:** `send-keys -t %P`, `send-keys -H -t %P` for wheel events and clicks already encoded as SGR or X10 bytes (a click's press and release in one command; an X10 click past column or row 223 is dropped, since its bytes can't name the cell), and `resize-window -t @W`, over the same connection.
+  - **Keys, mouse and resizes:** `send-keys -t %P`, `send-keys -H -t %P` for wheel events, clicks and drags already encoded as SGR or X10 bytes (a click's press and release in one command; an X10 click past column or row 223 is dropped, since its bytes can't name the cell), and `resize-window -t @W`, over the same connection.
     They fail once the window is gone.
   - **A window added while viewing** is turned `off` on its `%window-add`.
   - **Closing:** `refresh-client -f no-output`.
