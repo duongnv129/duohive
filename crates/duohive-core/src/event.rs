@@ -32,6 +32,8 @@ pub struct AgentView {
     pub notice: Option<String>,
     /// A configuration problem on the row.
     pub problem: Option<String>,
+    /// The CLI its session was launched on, which the org's may no longer be; `None` when unknown.
+    pub cli: Option<CliKind>,
     /// The worktree the agent runs in, if any.
     pub worktree: Option<TaskId>,
     /// A delivery is waiting on the agent.
@@ -198,10 +200,12 @@ pub enum Event {
     },
     /// The worktrees changed.
     Worktrees(Vec<WorktreeRow>),
-    /// An agent's worktree or pending delivery changed.
+    /// An agent's launched CLI, worktree or pending delivery changed.
     AgentRunChanged {
         /// Which agent.
         agent: AgentName,
+        /// The CLI its session was launched on, if known.
+        cli: Option<CliKind>,
         /// The worktree it runs in, if any.
         worktree: Option<TaskId>,
         /// A delivery is waiting on it.
@@ -427,6 +431,7 @@ mod tests {
                 last_reply: Some("r".into()),
                 notice: None,
                 problem: Some("p".into()),
+                cli: Some(CliKind::Opencode),
                 worktree: None,
                 delivery_pending: false,
                 inbox: 0,
@@ -540,6 +545,7 @@ mod tests {
             },
             Event::AgentRunChanged {
                 agent: n("a"),
+                cli: Some(CliKind::Claude),
                 worktree: Some(TaskId("t-1".into())),
                 delivery_pending: true,
             },

@@ -19,6 +19,8 @@ pub enum MouseMode {
     On {
         /// SGR encoding rather than X10.
         sgr: bool,
+        /// It hears the pointer move with the button down (mode 1002 or 1003).
+        drag: bool,
     },
 }
 
@@ -167,8 +169,12 @@ impl TermView {
         let screen = self.parser.screen();
         match screen.mouse_protocol_mode() {
             vt100::MouseProtocolMode::None => MouseMode::Off,
-            _ => MouseMode::On {
+            mode => MouseMode::On {
                 sgr: screen.mouse_protocol_encoding() == vt100::MouseProtocolEncoding::Sgr,
+                drag: matches!(
+                    mode,
+                    vt100::MouseProtocolMode::ButtonMotion | vt100::MouseProtocolMode::AnyMotion
+                ),
             },
         }
     }

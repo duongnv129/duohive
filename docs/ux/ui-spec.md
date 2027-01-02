@@ -347,16 +347,19 @@ A right-click is never sent, nor is a click while the pane is scrolled back, on 
 Nor is a click pressed before the terminal shows, or one held while the terminal reconnects.
 Zoomed, a click on the terminal still goes to the agent and does nothing else.
 
-**Selecting text:** a drag in the agent pane selects text and the release copies it, zoomed and in Typing mode too; holding the pointer at the top or bottom edge of the conversation keeps scrolling, so the text can be longer than the screen.
+**Selecting text:** a drag in the agent pane selects text and the release copies it, zoomed and in Typing mode too.
+Except in OpenCode and over SSH, holding the pointer at the top or bottom edge of the conversation keeps scrolling, so the text can be longer than the screen.
 A drag never starts Typing.
 
-- **When the agent's CLI takes drags** (Claude Code full-screen and OpenCode do), the drag goes to it, from the cell pressed to the release, and the CLI highlights, scrolls, copies and says so in its own way.
-  The CLI decides where its edge is: in OpenCode the bottom edge is the conversation's last row, and holding over the input box below it does not scroll.
+- **In Claude Code full-screen, unless it waits for you,** the drag goes to the CLI, from the cell pressed to the release, and the CLI highlights, scrolls, copies and says so in its own way.
+  Only the state when the drag starts counts.
   A pointer outside the terminal counts as on its nearest cell.
   Whatever else happens while the button is held, the CLI always gets the release.
+- **In OpenCode, and while a full-screen Claude Code waits for you,** DuoHive selects, and only what is on screen: a full-screen CLI leaves no scrollback.
+  OpenCode can answer its own permission prompt from a drag, so a drag never goes to it.
 - **Otherwise,** DuoHive selects in the scrollback snapshot (up to 2 000 lines), which the drag freezes, draws the selection reversed, and shows `copied N characters`.
   The release returns to the live terminal if the snapshot is at its bottom; if not, the pane stays scrolled.
-- **Over SSH,** a CLI that takes drags would copy to the remote machine's clipboard, so DuoHive selects instead, and only what is on screen.
+- **Over SSH,** Claude Code would copy to the remote machine's clipboard, so DuoHive selects instead, and only what is on screen.
 
 The mouse, wheel included, does nothing on the too-small screen.
 While a dialog, a confirmation, Settings or Worktrees is open, the wheel does nothing; clicks there do what their key does (§5).

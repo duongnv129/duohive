@@ -14,7 +14,9 @@ use std::time::Duration;
 
 use duohive_core::names::AgentName;
 use duohive_core::ports::PaneView;
-use duohive_core::view::{PaneChunk, PaneInput, PaneSize, PaneStream, StreamId, ViewError};
+use duohive_core::view::{
+    DragStep, PaneChunk, PaneInput, PaneSize, PaneStream, StreamId, ViewError,
+};
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
@@ -221,6 +223,21 @@ struct Live {
     ready: bool,
     /// Bytes waiting for room in the stream.
     backlog: Vec<u8>,
+    /// The last cell (column, row) and encoding sent for a drag whose button is still down.
+    held: Option<(u16, u16, bool)>,
+}
+
+impl Live {
+    /// The release a held drag still owes the CLI, as input; `None` with no button down.
+    fn take_release(&mut self) -> Option<PaneInput> {
+        let (col, row, sgr) = self.held.take()?;
+        Some(PaneInput::Drag {
+            step: DragStep::Release,
+            col,
+            row,
+            sgr,
+        })
+    }
 }
 
 /// What the worker does with the reply to a tagged line it didn't wait for.
@@ -273,6 +290,7 @@ impl Worker {
         loop {
             match self.next_event(&mut requests).await {
                 Event::Request(None) => {
+                    self.release_and_wait().await;
                     self.close_live(Some("the pane view stopped"));
                     return;
                 }
@@ -376,6 +394,7 @@ impl Worker {
             tx,
             ready: false,
             backlog: Vec::new(),
+            held: None,
         });
         let reply = self.call(line.0, line.1).await;
         // A notice read while waiting may have closed it already.
@@ -417,6 +436,35 @@ impl Worker {
             Ok((line, 0)) if line.is_empty() => {}
             Ok((line, blocks)) => self.send_tagged(line, blocks, Pending::Input(id)),
             Err(e) => tracing::warn!(e, "input can't be sent"),
+        }
+        if let PaneInput::Drag {
+            step,
+            col,
+            row,
+            sgr,
+        } = *input
+            && let Some(live) = &mut self.live
+        {
+            live.held = (step != DragStep::Release).then_some((col, row, sgr));
+        }
+    }
+
+    /// The command for the release a held drag owes the viewed pane.
+    fn release_line(&mut self) -> Option<(String, usize)> {
+        let live = self.live.as_mut()?;
+        let release = live.take_release()?;
+        input_line(&live.target.pane, &release, &self.buffer)
+            .inspect_err(|e| tracing::warn!(e, "the drag's release can't be sent"))
+            .ok()
+    }
+
+    /// Releases a held drag before the worker stops: its connection ends with it, so the
+    /// reply is awaited.
+    async fn release_and_wait(&mut self) {
+        if let Some((line, blocks)) = self.release_line()
+            && let Err(e) = self.call(line, blocks).await
+        {
+            tracing::debug!(%e, "the drag's release wasn't confirmed");
         }
     }
 
@@ -596,8 +644,12 @@ impl Worker {
     }
 
     /// Ends the open stream (with `Closed { reason }` as its last chunk, after any
-    /// backlog) and silences the viewer again.
+    /// backlog) and silences the viewer again. A drag still held is released first: the
+    /// release the TUI queued may be dropped with the stream.
     fn close_live(&mut self, reason: Option<&str>) {
+        if let Some((line, blocks)) = self.release_line() {
+            self.send_tagged(line, blocks, Pending::Ignore);
+        }
         let Some(live) = self.live.take() else { return };
         self.shared.clear(live.id);
         if let Some(reason) = reason {

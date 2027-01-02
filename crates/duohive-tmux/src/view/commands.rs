@@ -1,17 +1,17 @@
 //! The tmux command lines the view sends, and the first frame built from their replies.
 
 use duohive_core::names::AgentName;
-use duohive_core::view::{PaneChunk, PaneInput, PaneKey, PaneSize, ViewError, Wheel};
+use duohive_core::view::{
+    DragStep, PaneChunk, PaneInput, PaneKey, PaneSize, ViewError, Wheel, X10_MAX,
+};
 
 use crate::quote::tmux_quote;
 
 /// The first frame's cursor line: column, row, visibility, alternate screen, then the
-/// CLI's mouse reporting and its SGR encoding (P2-D25).
-const CURSOR_FORMAT: &str =
-    "#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{mouse_any_flag} #{mouse_sgr_flag}";
-
-/// X10 encodes a cell as one byte past 32, so 223 is its last column and row.
-const X10_MAX: u16 = 223;
+/// CLI's mouse reporting, its SGR encoding (P2-D25), and whether it reports drags (mode
+/// 1002) or every movement (mode 1003).
+const CURSOR_FORMAT: &str = "#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} \
+     #{mouse_any_flag} #{mouse_sgr_flag} #{mouse_button_flag} #{mouse_all_flag}";
 
 /// One wheel tick as the bytes a terminal sends: SGR `ESC[<64;col;rowM` (65 for
 /// down), or X10 `ESC[M` with each value offset by 32 and the cell clamped to 223.
@@ -33,6 +33,20 @@ fn encode_click(col: u16, row: u16, sgr: bool) -> Vec<u8> {
         return format!("\x1b[<0;{col};{row}M\x1b[<0;{col};{row}m").into_bytes();
     }
     [encode_x10(0, col, row), encode_x10(3, col, row)].concat()
+}
+
+/// One step of a left-button drag as the bytes a terminal sends: a movement adds 32 to the
+/// button, and the release is written as in [`encode_click`].
+fn encode_drag(step: DragStep, col: u16, row: u16, sgr: bool) -> Vec<u8> {
+    let (button, x10_button, end) = match step {
+        DragStep::Press => (0, 0, 'M'),
+        DragStep::Move => (32, 32, 'M'),
+        DragStep::Release => (0, 3, 'm'),
+    };
+    if sgr {
+        return format!("\x1b[<{button};{col};{row}{end}").into_bytes();
+    }
+    encode_x10(x10_button, col, row).to_vec()
 }
 
 /// One X10 mouse report, the cell clamped to what a byte can carry.
@@ -118,6 +132,12 @@ pub(super) fn input_line(
         PaneInput::Click { col, row, sgr } => {
             vec![send_bytes(&target, &encode_click(*col, *row, *sgr))]
         }
+        PaneInput::Drag {
+            step,
+            col,
+            row,
+            sgr,
+        } => vec![send_bytes(&target, &encode_drag(*step, *col, *row, *sgr))],
     };
     Ok((cmds.join(" ; "), cmds.len()))
 }
@@ -227,7 +247,12 @@ pub(super) fn first_frame(cursor_line: &[String], capture: &[String]) -> PaneChu
     }
     // The capture carries no modes, so the CLI's mouse reporting is replayed (P2-D25).
     if field(4) == 1 {
-        bytes.extend_from_slice(b"\x1b[?1000h");
+        let mode: &[u8] = match (field(6) == 1, field(7) == 1) {
+            (_, true) => b"\x1b[?1003h",
+            (true, false) => b"\x1b[?1002h",
+            (false, false) => b"\x1b[?1000h",
+        };
+        bytes.extend_from_slice(mode);
         if field(5) == 1 {
             bytes.extend_from_slice(b"\x1b[?1006h");
         }
@@ -351,7 +376,7 @@ mod tests {
             "resize-window -t '@2' -x 80 -y 1 ; refresh-client -f '!no-output' ; \
              refresh-client -A '%0:off' ; refresh-client -A '%5:off' ; \
              refresh-client -A '%2:on' ; \
-             display -p -t '%2' '#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{mouse_any_flag} #{mouse_sgr_flag}' ; \
+             display -p -t '%2' '#{cursor_x} #{cursor_y} #{cursor_flag} #{alternate_on} #{mouse_any_flag} #{mouse_sgr_flag} #{mouse_button_flag} #{mouse_all_flag}' ; \
              capture-pane -e -N -p -t '%2'"
         );
         assert_eq!(blocks, 7);
@@ -379,7 +404,9 @@ mod tests {
     }
     #[test]
     fn mouse_flags_in_first_frame_format() {
-        assert!(CURSOR_FORMAT.ends_with("#{mouse_any_flag} #{mouse_sgr_flag}"));
+        assert!(CURSOR_FORMAT.ends_with(
+            "#{mouse_any_flag} #{mouse_sgr_flag} #{mouse_button_flag} #{mouse_all_flag}"
+        ));
         let bytes = |line: &str| match first_frame(&rows(&[line]), &rows(&["x"])) {
             PaneChunk::Reset { bytes, .. } => String::from_utf8(bytes).unwrap(),
             other => panic!("not a Reset: {other:?}"),
@@ -452,5 +479,64 @@ mod tests {
         assert_eq!(blocks(224, 3, false), 0);
         assert_eq!(blocks(3, 224, false), 0);
         assert_eq!(blocks(300, 224, true), 1, "SGR has no such limit");
+    }
+
+    /// The bytes `send-keys -H` carries for one drag step.
+    fn drag_bytes(step: DragStep, col: u16, row: u16, sgr: bool) -> Vec<u8> {
+        let input = PaneInput::Drag {
+            step,
+            col,
+            row,
+            sgr,
+        };
+        let (line, blocks) = input_line("%3", &input, "b").unwrap();
+        assert_eq!(blocks, 1);
+        let hex = line.strip_prefix("send-keys -H -t '%3' ").unwrap();
+        hex.split(' ')
+            .map(|h| u8::from_str_radix(h, 16).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn drag_steps_are_encoded() {
+        let cases: [(DragStep, &[u8], &[u8]); 3] = [
+            (DragStep::Press, b"\x1b[<0;5;7M", b"\x1b[M %'"),
+            (DragStep::Move, b"\x1b[<32;5;7M", b"\x1b[M@%'"),
+            (DragStep::Release, b"\x1b[<0;5;7m", b"\x1b[M#%'"),
+        ];
+        for (step, sgr, x10) in cases {
+            assert_eq!(drag_bytes(step, 5, 7, true), sgr, "{step:?} SGR");
+            assert_eq!(drag_bytes(step, 5, 7, false), x10, "{step:?} X10");
+        }
+    }
+
+    #[test]
+    fn an_x10_drag_is_clamped_after_its_press() {
+        assert_eq!(drag_bytes(DragStep::Press, 223, 7, false), b"\x1b[M \xff'");
+        assert_eq!(drag_bytes(DragStep::Move, 300, 7, false), b"\x1b[M@\xff'");
+        assert_eq!(
+            drag_bytes(DragStep::Release, 5, 300, false),
+            b"\x1b[M#%\xff"
+        );
+        assert_eq!(
+            drag_bytes(DragStep::Move, 300, 7, true),
+            b"\x1b[<32;300;7M",
+            "SGR has no such limit"
+        );
+    }
+
+    #[test]
+    fn the_first_frame_replays_the_drag_mode() {
+        let modes = |line: &str| {
+            let PaneChunk::Reset { bytes, .. } = first_frame(&rows(&[line]), &rows(&["x"])) else {
+                panic!("not a Reset");
+            };
+            let text = String::from_utf8(bytes).unwrap();
+            ["\x1b[?1000h", "\x1b[?1002h", "\x1b[?1003h"].map(|m| text.contains(m))
+        };
+        assert_eq!(modes("0 0 1 1 1 1 0 0"), [true, false, false]);
+        assert_eq!(modes("0 0 1 1 1 1 1 0"), [false, true, false]);
+        assert_eq!(modes("0 0 1 1 1 1 0 1"), [false, false, true]);
+        assert_eq!(modes("0 0 1 1 0 0 0 0"), [false; 3]);
     }
 }

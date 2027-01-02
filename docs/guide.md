@@ -174,6 +174,9 @@ You can change most single-key actions in Settings (`,`), under *Keys*.
 With the mouse: click a row to select it, click its `▾` or `▸` to fold it, right-click for its menu, drag it to move it, and click in the agent pane to type.
 The click also goes to the agent, so buttons in its own screen work, such as Claude Code's *Jump to bottom*; scroll back down first if the title says `scrolled`.
 Drag over text in the agent pane, the chat or Needs you to copy it.
+In Claude Code, hold the pointer at the top or bottom edge of the conversation to keep scrolling, so you can copy text longer than the screen; Claude Code itself shows what it copied.
+In OpenCode, over SSH, and while Claude Code waits for your answer, a drag copies only the text you can see.
+An agent that was already running when you updated DuoHive also copies only visible text until you restart it.
 
 ## 6. When something looks wrong
 

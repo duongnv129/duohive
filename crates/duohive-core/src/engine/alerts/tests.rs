@@ -220,6 +220,7 @@ fn row(agent: &str, state: AgentState, window: &str) -> SessionRow {
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     }
 }
 

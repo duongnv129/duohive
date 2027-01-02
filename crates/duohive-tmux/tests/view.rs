@@ -18,7 +18,9 @@ use std::time::{Duration, Instant};
 use duohive_core::launch::WindowId;
 use duohive_core::names::AgentName;
 use duohive_core::ports::{PaneView, Runtime};
-use duohive_core::view::{PaneChunk, PaneInput, PaneKey, PaneSize, PaneStream, ViewError};
+use duohive_core::view::{
+    DragStep, PaneChunk, PaneInput, PaneKey, PaneSize, PaneStream, ViewError,
+};
 use duohive_tmux::TmuxPaneView;
 use duohive_tmux::runtime::TmuxRuntime;
 use support::{Events, TestServer, agent};
@@ -398,4 +400,112 @@ async fn stalled_stream_closes_after_one_mib() {
             other => panic!("expected the stream to close; got {other:?} after {got} bytes"),
         }
     }
+}
+
+/// A pane that writes the bytes it is sent to a file, and that file.
+async fn recorder(f: &mut Fixture, name: &str) -> (AgentName, std::path::PathBuf) {
+    let out = f.srv.path(&format!("{name}-input"));
+    let script = format!(
+        "stty raw -echo; : > '{0}'; exec cat >> '{0}'",
+        out.display()
+    );
+    let (a, _) = f.start(name, &script).await;
+    let deadline = Instant::now() + SECS(5);
+    while !out.exists() {
+        assert!(Instant::now() < deadline, "{name} never started recording");
+        tokio::time::sleep(MS(20)).await;
+    }
+    (a, out)
+}
+
+fn drag(step: DragStep, col: u16) -> PaneInput {
+    PaneInput::Drag {
+        step,
+        col,
+        row: 3,
+        sgr: true,
+    }
+}
+
+const HELD: &str = "\x1b[<0;2;3M\x1b[<32;9;3M";
+const LET_GO: &str = "\x1b[<0;9;3m";
+
+/// Presses at column 2 and moves to column 9, the button still down.
+fn hold(view: &TmuxPaneView, s: &PaneStream) {
+    view.send(s.id, drag(DragStep::Press, 2)).unwrap();
+    view.send(s.id, drag(DragStep::Move, 9)).unwrap();
+}
+
+/// Waits until the recording is at least as long as `want`, and returns it.
+async fn recording(out: &std::path::Path, want: &str) -> String {
+    let deadline = Instant::now() + SECS(5);
+    loop {
+        let got = std::fs::read_to_string(out).unwrap();
+        if got.len() >= want.len() || Instant::now() >= deadline {
+            return got;
+        }
+        tokio::time::sleep(MS(5)).await;
+    }
+}
+
+/// Waits for `want` in the recording, then checks that nothing follows it.
+async fn recorded(out: &std::path::Path, want: &str) {
+    recording(out, want).await;
+    tokio::time::sleep(MS(200)).await;
+    assert_eq!(std::fs::read_to_string(out).unwrap(), want);
+}
+
+#[tokio::test]
+async fn closing_a_stream_mid_drag_releases() {
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let s = opened(&f.view, &a, SIZE).await;
+    hold(&f.view, &s);
+    recorded(&out, HELD).await;
+    drop(s);
+    recorded(&out, &format!("{HELD}{LET_GO}")).await;
+}
+
+#[tokio::test]
+async fn opening_another_agent_mid_drag_releases() {
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let (b, other) = recorder(&mut f, "b").await;
+    let s = opened(&f.view, &a, SIZE).await;
+    hold(&f.view, &s);
+    let _next = opened(&f.view, &b, SIZE).await;
+    recorded(&out, &format!("{HELD}{LET_GO}")).await;
+    recorded(&other, "").await;
+}
+
+/// The worker serves a queued release and the dropped stream in no fixed order, so this
+/// is repeated until both orders have almost surely happened.
+#[tokio::test]
+async fn a_release_queued_before_the_drop_arrives_once() {
+    const TIMES: usize = 50;
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let mut want = String::new();
+    for _ in 0..TIMES {
+        let s = opened(&f.view, &a, SIZE).await;
+        hold(&f.view, &s);
+        // Only the release races the drop.
+        want.push_str(HELD);
+        assert_eq!(recording(&out, &want).await, want);
+        f.view.send(s.id, drag(DragStep::Release, 9)).unwrap();
+        drop(s);
+        want.push_str(LET_GO);
+    }
+    recorded(&out, &want).await;
+}
+
+#[tokio::test]
+async fn stopping_the_view_mid_drag_releases() {
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let s = opened(&f.view, &a, SIZE).await;
+    hold(&f.view, &s);
+    drop(f.view);
+    recorded(&out, &format!("{HELD}{LET_GO}")).await;
+    drop(s);
 }

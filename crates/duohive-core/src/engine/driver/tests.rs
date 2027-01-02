@@ -110,6 +110,12 @@ async fn driver_sends_the_events_of_commands_and_inputs() {
         .unwrap();
     let event = core.events.recv().await.unwrap();
     assert!(
+        matches!(&event, Event::AgentRunChanged { agent, cli: Some(_), .. }
+            if *agent == n("pay-qa")),
+        "{event:?}"
+    );
+    let event = core.events.recv().await.unwrap();
+    assert!(
         matches!(&event, Event::AgentStatusChanged { agent, status }
             if *agent == n("pay-qa") && status.state == AgentState::Starting),
         "{event:?}"

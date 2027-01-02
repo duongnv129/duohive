@@ -45,6 +45,7 @@ fn marked(agent: &str) -> SessionRow {
         launched_as_duo: false,
         cli_session_id: Some(id(agent)),
         interrupted_from: Some(InterruptedFrom::Working),
+        cli: None,
     }
 }
 
@@ -399,6 +400,7 @@ fn a_live_window_agent_is_not_queued() {
         },
         window: Some(crate::launch::WindowId("@1".into())),
         interrupted_from: None,
+        cli: None,
         ..marked("pay-qa")
     };
     h.store

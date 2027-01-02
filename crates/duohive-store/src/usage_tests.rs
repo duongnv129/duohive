@@ -117,12 +117,12 @@ fn migration_10_is_appended_and_old_databases_upgrade() {
         old.execute("INSERT INTO ui_state(key, value) VALUES ('keep', 'me')", [])
             .unwrap();
     }
-    assert_eq!(MIGRATIONS.len(), 12);
+    assert_eq!(MIGRATIONS.len(), 13);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 12);
+    assert_eq!(version, 13);
     for table in [
         "tasks",
         "task_daily",
@@ -426,6 +426,7 @@ fn session_row() -> SessionRow {
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     }
 }
 
