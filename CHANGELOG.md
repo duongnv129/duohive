@@ -9,14 +9,16 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Added
 
 - **A word count under every prompt and task**, next to the line counter: `line 3 of 9 · 164 words`.
-- **Clicks reach the agent.** A click in an agent's terminal now also goes to its CLI when that takes the mouse, so Claude Code's *Jump to bottom* works, zoomed too. A drag still selects and copies text.
+- **Clicks reach the agent.** A click in an agent's terminal now also goes to its CLI when that takes the mouse, so Claude Code's *Jump to bottom* works, zoomed too.
 
 ### Changed
 
 - **Forms are wider on a large window**, up to 120 columns instead of 80, so a long prompt takes fewer lines and more of a long path or list of flags shows. This covers the org, team, role and agent forms, *Give work* and the Agent Squad step of first-run setup.
+- **An older DuoHive can't open the database after this upgrade.** Quit DuoHive and back up `~/.local/share/duohive` before you update, in case you want to go back.
 
 ### Fixed
 
+- **Long text in Claude Code can be selected and copied.** In its full-screen mode, drag to the top or bottom edge of the conversation and hold: it keeps scrolling, and the whole passage is copied. A drag in OpenCode, over SSH, or while Claude Code waits for your answer still copies only the text you can see. Restart agents that were running before the update to get this.
 - **DuoHive never types into an open prompt.** An OpenCode agent can look finished while its background subagent asks for permission, and work given to it then refused the command and was lost. Now DuoHive reads the agent's screen before every key. With a permission prompt or a question open, it types nothing, says `<agent> has a question open` and gives you the task or message back; messages from other agents, your answers to cards and a review you approved wait, and so does a message you send after them. Stopping such an agent closes it without answering. This covers Claude Code too.
 
 ## [0.1.0-alpha.10] - 2026-12-27

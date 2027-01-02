@@ -7,6 +7,7 @@ use crate::forms::GiveWork;
 use crate::forms::{GiveFocus, Variant};
 use crate::tree::tree_rows;
 use duohive_core::card::CardId;
+use duohive_core::cli_kind::CliKind;
 use duohive_core::event::{Event, RoleOutcome};
 use duohive_core::tool::Given;
 use duohive_core::worktree::{RunIn, TaskId};
@@ -270,6 +271,7 @@ fn pending_variant_says_still_taking() {
     let mut m = model_in(AgentState::Idle);
     m.apply(Event::AgentRunChanged {
         agent: n("billing-api"),
+        cli: Some(CliKind::Claude),
         worktree: None,
         delivery_pending: true,
     });

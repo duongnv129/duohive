@@ -2,11 +2,13 @@
 //! and the chat history's scrolling.
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use duohive_core::cli_kind::CliKind;
 use duohive_core::command::Command;
 use duohive_core::org::NodeKey;
 use duohive_core::status::AgentState;
 use duohive_core::testkit::n;
 use duohive_core::time::Millis;
+use duohive_core::view::{DragStep, X10_MAX};
 use ratatui::layout::Rect;
 
 use super::mouse::{WHEEL_LINES, on_mouse};
@@ -984,4 +986,310 @@ fn an_unmapped_key_between_press_and_release_cancels_the_click_as_the_app_loop_d
     assert!(m.click.is_none());
     on_mouse(&mut m, release(x, y));
     assert!(!m.typing());
+}
+
+/// auth-service selected, its live terminal shown by a CLI that takes drags (SGR).
+fn takes_drags() -> UiModel {
+    let mut m = model();
+    m.live_agent = Some(n("auth-service"));
+    m.drag_reach = Some(u16::MAX);
+    m
+}
+
+/// A drag step for auth-service at a cell of its terminal, from 1.
+fn to_cli(step: DragStep, col: u16, row: u16) -> UiEffect {
+    UiEffect::Drag {
+        agent: n("auth-service"),
+        step,
+        col,
+        row,
+    }
+}
+
+/// Presses on the live terminal's cell (3, 2) and drags to (6, 4).
+fn start_drag(m: &mut UiModel) -> Rect {
+    let live = areas(m).live;
+    assert_eq!(on_mouse(m, press(live.x + 2, live.y + 1)), []);
+    assert_eq!(
+        on_mouse(m, drag_to(live.x + 5, live.y + 3)),
+        [to_cli(DragStep::Press, 3, 2), to_cli(DragStep::Move, 6, 4)]
+    );
+    live
+}
+
+#[test]
+fn a_drag_goes_to_an_agent_that_takes_it() {
+    for (is_typing, zoomed) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut m = takes_drags();
+        m.zoomed = zoomed;
+        if is_typing || zoomed {
+            m.focus.pane = Pane::Agent;
+        }
+        if is_typing {
+            m.focus.agent_mode = AgentMode::Typing;
+        }
+        let live = start_drag(&mut m);
+        assert_eq!(m.selection, None, "nothing is drawn reversed");
+        assert_eq!(
+            on_mouse(&mut m, drag_to(live.x + 7, live.y + 3)),
+            [to_cli(DragStep::Move, 8, 4)]
+        );
+        assert_eq!(
+            on_mouse(&mut m, release(live.x + 7, live.y + 3)),
+            [to_cli(DragStep::Release, 8, 4)]
+        );
+        assert_eq!(m.agent_drag, None);
+        assert_eq!(m.typing(), is_typing, "a drag never starts Typing");
+        assert_eq!(m.typing_wanted, None);
+    }
+}
+
+#[test]
+fn moves_within_a_cell_are_sent_once() {
+    let mut m = takes_drags();
+    let live = start_drag(&mut m);
+    assert_eq!(on_mouse(&mut m, drag_to(live.x + 5, live.y + 3)), []);
+    // Beyond the edge, every position is the same nearest cell.
+    let edge = on_mouse(&mut m, drag_to(live.x + 5, live.bottom()));
+    assert_eq!(edge, [to_cli(DragStep::Move, 6, live.height)]);
+    assert_eq!(on_mouse(&mut m, drag_to(live.x + 5, live.bottom() + 1)), []);
+}
+
+#[test]
+fn a_movement_within_the_pressed_cell_does_not_start_a_drag() {
+    let mut m = takes_drags();
+    let live = areas(&m).live;
+    on_mouse(&mut m, press(live.x + 2, live.y + 1));
+    assert_eq!(on_mouse(&mut m, drag_to(live.x + 2, live.y + 1)), []);
+    assert_eq!(m.agent_drag, None);
+}
+
+#[test]
+fn a_drag_outside_the_terminal_is_clamped() {
+    let live = areas(&takes_drags()).live;
+    let (w, h) = (live.width, live.height);
+    let cases = [
+        ((live.x + 5, 0), (6, 1)),
+        ((live.x + 5, live.bottom() + 2), (6, h)),
+        ((0, live.y + 3), (1, 4)),
+        ((live.right(), live.y + 3), (w, 4)),
+        // Outside the window altogether.
+        ((W + 20, H + 20), (w, h)),
+    ];
+    for (at, (col, row)) in cases {
+        let mut m = takes_drags();
+        start_drag(&mut m);
+        on_mouse(&mut m, drag_to(live.x + 20, live.y + 5));
+        assert_eq!(
+            on_mouse(&mut m, drag_to(at.0, at.1)),
+            [to_cli(DragStep::Move, col, row)],
+            "{at:?}"
+        );
+        assert_eq!(
+            on_mouse(&mut m, release(at.0, at.1)),
+            [to_cli(DragStep::Release, col, row)],
+            "{at:?}"
+        );
+    }
+}
+
+#[test]
+fn a_release_is_sent_after_a_key_or_a_dialog() {
+    let mut m = takes_drags();
+    let live = start_drag(&mut m);
+    super::handle_key(
+        &mut m,
+        KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE),
+    );
+    super::update(&mut m, Action::Esc);
+    super::update(&mut m, Action::Settings);
+    assert!(m.dialog.is_some());
+    assert_eq!(
+        on_mouse(&mut m, drag_to(live.x + 6, live.y + 3)),
+        [to_cli(DragStep::Move, 7, 4)]
+    );
+    assert_eq!(
+        on_mouse(&mut m, release(live.x + 6, live.y + 3)),
+        [to_cli(DragStep::Release, 7, 4)]
+    );
+    assert!(m.dialog.is_some(), "the release does nothing else");
+}
+
+#[test]
+fn leaving_the_agent_mid_drag_ends_it() {
+    let mut m = takes_drags();
+    let live = start_drag(&mut m);
+    m.selected = NodeKey::Agent(n("billing-api"));
+    m.live_agent = Some(n("billing-api"));
+    for ev in [
+        drag_to(live.x + 9, live.y + 5),
+        drag_to(live.x + 11, live.y + 5),
+        release(live.x + 11, live.y + 5),
+    ] {
+        assert_eq!(on_mouse(&mut m, ev), []);
+    }
+    assert_eq!(m.agent_drag, None);
+    assert!(!m.typing());
+}
+
+#[test]
+fn a_new_press_ends_a_drag_whose_release_was_lost() {
+    let mut m = takes_drags();
+    start_drag(&mut m);
+    let at = org_cell(&m, "billing-api");
+    assert_eq!(
+        on_mouse(&mut m, press(at.0, at.1)),
+        [to_cli(DragStep::Release, 6, 4)]
+    );
+    assert_eq!(m.agent_drag, None);
+    assert_eq!(m.selected, NodeKey::Agent(n("billing-api")));
+}
+
+#[test]
+fn a_press_x10_cannot_name_stays_local() {
+    for (col, goes) in [(X10_MAX, true), (X10_MAX + 1, false)] {
+        let mut m = takes_drags();
+        m.screen = Rect::new(0, 0, 400, 40);
+        m.drag_reach = Some(X10_MAX);
+        let live = areas(&m).live;
+        assert!(live.width > X10_MAX + 10);
+        let (x, y) = (live.x + col - 1, live.y + 1);
+        on_mouse(&mut m, press(x, y));
+        let moved = on_mouse(&mut m, drag_to(x + 5, y));
+        let let_go = on_mouse(&mut m, release(x + 5, y));
+        if goes {
+            assert_eq!(moved.first(), Some(&to_cli(DragStep::Press, col, 2)));
+            assert_eq!(let_go, [to_cli(DragStep::Release, col + 5, 2)]);
+        } else {
+            assert_eq!(moved, []);
+            assert_eq!(let_go, [UiEffect::CopySelection]);
+        }
+    }
+}
+
+#[test]
+fn the_wheel_mid_drag_goes_to_the_agent() {
+    let mut m = takes_drags();
+    let live = start_drag(&mut m);
+    assert_eq!(
+        on_mouse(&mut m, wheel(true, live.x + 5, live.y + 3)),
+        [UiEffect::Wheel {
+            up: true,
+            col: 6,
+            row: 4
+        }]
+    );
+    assert_eq!(
+        on_mouse(&mut m, drag_to(live.x + 6, live.y + 3)),
+        [to_cli(DragStep::Move, 7, 4)],
+        "the drag goes on"
+    );
+}
+
+#[test]
+fn a_press_that_resized_the_terminal_selects_locally() {
+    let mut m = takes_drags();
+    let live = areas(&m).live;
+    on_mouse(&mut m, press(live.x + 2, live.y + 1));
+    m.chat_rows_extra += 2;
+    assert_ne!(areas(&m).live, live);
+    assert_eq!(on_mouse(&mut m, drag_to(live.x + 5, live.y + 2)), []);
+    assert_eq!(
+        on_mouse(&mut m, release(live.x + 5, live.y + 2)),
+        [UiEffect::CopySelection]
+    );
+}
+
+#[test]
+fn duohive_still_selects_in_the_chat_and_needs_you() {
+    let a = areas(&takes_drags());
+    for pane in [a.chat, a.needs_you] {
+        let mut m = takes_drags();
+        let (x, y) = (pane.x + 3, pane.y + 1);
+        on_mouse(&mut m, press(x, y));
+        assert_eq!(on_mouse(&mut m, drag_to(x + 5, y)), []);
+        assert_eq!(
+            on_mouse(&mut m, release(x + 5, y)),
+            [UiEffect::CopySelection]
+        );
+    }
+}
+
+/// Presses, drags and releases over auth-service's terminal: DuoHive must select the text.
+fn assert_selects(mut m: UiModel, what: &str) {
+    let live = areas(&m).live;
+    let (x, y) = (live.x + 2, live.y + 1);
+    // A press on a finished agent also marks it as seen.
+    on_mouse(&mut m, press(x, y));
+    assert_eq!(on_mouse(&mut m, drag_to(x + 3, y)), [], "{what}");
+    assert_eq!(
+        on_mouse(&mut m, release(x + 3, y)),
+        [UiEffect::CopySelection],
+        "{what}"
+    );
+}
+
+/// `takes_drags` with auth-service in `state`, its session launched on `cli`.
+fn running(cli: Option<CliKind>, state: AgentState) -> UiModel {
+    let mut m = takes_drags();
+    let v = m.agents.get_mut(&n("auth-service")).unwrap();
+    v.cli = cli;
+    v.status.state = state;
+    m
+}
+
+const RUNNING: [AgentState; 5] = [
+    AgentState::Starting,
+    AgentState::Working,
+    AgentState::Waiting,
+    AgentState::Finished,
+    AgentState::Idle,
+];
+
+#[test]
+fn a_drag_over_opencode_always_selects_locally() {
+    for state in RUNNING {
+        // The org says Claude Code: what counts is the CLI that is running.
+        for cli in [Some(CliKind::Opencode), None] {
+            assert_selects(running(cli, state), &format!("{cli:?} {state:?}"));
+        }
+    }
+}
+
+#[test]
+fn a_drag_over_a_waiting_claude_code_selects_locally() {
+    let m = running(Some(CliKind::Claude), AgentState::Waiting);
+    assert_selects(m, "waiting");
+}
+
+#[test]
+fn a_drag_goes_to_claude_code_unless_it_waits() {
+    for state in RUNNING {
+        if state == AgentState::Waiting {
+            continue;
+        }
+        let mut m = running(Some(CliKind::Claude), state);
+        let live = areas(&m).live;
+        on_mouse(&mut m, press(live.x + 2, live.y + 1));
+        assert_eq!(
+            on_mouse(&mut m, drag_to(live.x + 5, live.y + 3)),
+            [to_cli(DragStep::Press, 3, 2), to_cli(DragStep::Move, 6, 4)],
+            "{state:?}"
+        );
+    }
+}
+
+#[test]
+fn an_agent_that_starts_waiting_mid_drag_still_gets_its_release() {
+    let mut m = takes_drags();
+    let live = start_drag(&mut m);
+    let v = m.agents.get_mut(&n("auth-service")).unwrap();
+    v.status.state = AgentState::Waiting;
+    assert_eq!(
+        on_mouse(&mut m, drag_to(live.x + 6, live.y + 3)),
+        [to_cli(DragStep::Move, 7, 4)]
+    );
+    let up = release(live.x + 6, live.y + 3);
+    assert_eq!(on_mouse(&mut m, up), [to_cli(DragStep::Release, 7, 4)]);
+    assert_eq!(on_mouse(&mut m, up), [], "exactly one release");
 }

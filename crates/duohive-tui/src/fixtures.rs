@@ -64,6 +64,7 @@ pub fn view(status: Status) -> AgentView {
         last_reply: None,
         notice: None,
         problem: None,
+        cli: Some(CliKind::Claude),
         worktree: None,
         delivery_pending: false,
         inbox: 0,

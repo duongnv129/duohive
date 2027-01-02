@@ -29,6 +29,7 @@ fn idle_row(agent: &str, token: &str, window: &str) -> SessionRow {
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     }
 }
 

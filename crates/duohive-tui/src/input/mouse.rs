@@ -1,19 +1,24 @@
 //! The mouse on the main screen (P2-D25): the wheel goes to the pane under the pointer,
 //! without moving focus or changing mode; a left press does what a key does. A click on
-//! the live terminal also goes to the agent, when the button comes up.
+//! the live terminal also goes to the agent, when the button comes up, and so does a drag
+//! there when its CLI takes drags.
 
 use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+use duohive_core::cli_kind::CliKind;
 use duohive_core::command::Command;
+use duohive_core::event::AgentView;
+use duohive_core::names::AgentName;
 use duohive_core::org::NodeKey;
 use duohive_core::status::AgentState;
 use duohive_core::usage::Feature;
+use duohive_core::view::DragStep;
 use ratatui::layout::{Position, Rect};
 
 use super::{UiEffect, agent, agent_of, drag, menu, panes, select};
 use crate::chat;
 use crate::filter::Filter;
 use crate::focus::{AgentMode, Pane};
-use crate::model::{ClickIntent, Dialog, UiModel};
+use crate::model::{AgentDrag, ClickIntent, Dialog, UiModel};
 use crate::render::{
     PaneAreas, chat_extra_limit, chat_hide_at, chat_hint_at, header_count_at, needs_you_item_at,
     needs_you_wheel, org_hit, org_wheel, pane_areas,
@@ -24,9 +29,30 @@ pub(crate) const WHEEL_LINES: u16 = 3;
 
 /// What a mouse event does. Nothing outside the screen or on one too small for the panes;
 /// in a dialog or the first-run wizard a left press, which does what its key does, and in a
-/// text editor the wheel too.
+/// text editor the wheel too. A drag the agent's CLI is being sent comes before all that,
+/// wherever the pointer is, so the CLI always gets its release.
 pub(crate) fn on_mouse(m: &mut UiModel, ev: MouseEvent) -> Vec<UiEffect> {
     let at = Position::new(ev.column, ev.row);
+    match ev.kind {
+        MouseEventKind::Drag(MouseButton::Left) if m.agent_drag.is_some() => {
+            return drag_agent(m, at).into_iter().collect();
+        }
+        MouseEventKind::Up(MouseButton::Left) if m.agent_drag.is_some() => {
+            return release_agent(m, Some(at)).into_iter().collect();
+        }
+        // The release was lost (the window lost focus, say): the button is down again.
+        MouseEventKind::Down(MouseButton::Left) if m.agent_drag.is_some() => {
+            let mut out: Vec<UiEffect> = release_agent(m, None).into_iter().collect();
+            out.extend(on_event(m, ev, at));
+            return out;
+        }
+        _ => {}
+    }
+    on_event(m, ev, at)
+}
+
+/// [`on_mouse`] with no drag going to the agent.
+fn on_event(m: &mut UiModel, ev: MouseEvent, at: Position) -> Vec<UiEffect> {
     if !m.screen.contains(at) {
         return Vec::new();
     }
@@ -46,6 +72,11 @@ pub(crate) fn on_mouse(m: &mut UiModel, ev: MouseEvent) -> Vec<UiEffect> {
     let Some(areas) = pane_areas(m) else {
         return Vec::new();
     };
+    if matches!(ev.kind, MouseEventKind::Drag(MouseButton::Left))
+        && let Some(steps) = start_agent_drag(m, &areas, at)
+    {
+        return steps.into();
+    }
     if matches!(ev.kind, MouseEventKind::Drag(MouseButton::Left))
         && m.selection.is_some()
         && m.drag.is_none()
@@ -268,6 +299,86 @@ fn click_to_agent(
     })
 }
 
+/// The pointer reached another cell with the button down, after a press on the live terminal
+/// of a CLI that takes drags: the drag is the CLI's from here on, and it gets the press and
+/// this movement. `None` leaves the drag to DuoHive's own selection: also when the terminal
+/// moved or changed size since the press (as in [`click_to_agent`]), and when the drag could
+/// answer the CLI's own question ([`drag_is_safe`]).
+fn start_agent_drag(m: &mut UiModel, areas: &PaneAreas, at: Position) -> Option<[UiEffect; 2]> {
+    let reach = m.drag_reach?;
+    let click = m.click.as_ref()?;
+    let (live, pressed) = click.on_terminal?;
+    let (col, row) = inner_cell(live, pressed);
+    let shown = m.live_agent.as_ref() == Some(&click.agent);
+    if at == pressed || live != areas.live || !shown || col.max(row) > reach {
+        return None;
+    }
+    if !drag_is_safe(m.view(&click.agent)) {
+        return None;
+    }
+    let agent = click.agent.clone();
+    m.click = None;
+    m.selection = None;
+    m.agent_drag = Some(AgentDrag {
+        agent: agent.clone(),
+        last: clamp_to(live, at),
+    });
+    Some([
+        drag_step(agent.clone(), DragStep::Press, live, pressed),
+        drag_step(agent, DragStep::Move, live, at),
+    ])
+}
+
+/// Whether a drag can only select text in the agent's CLI. OpenCode runs a command it asks
+/// about when a drag starts beside a button's label, and DuoHive can't always tell that it is
+/// asking, so it never gets one; nor does a CLI that is not known. Claude Code ignored every
+/// such drag, and while it waits for you DuoHive still selects, so nothing rests on that.
+fn drag_is_safe(view: &AgentView) -> bool {
+    view.cli == Some(CliKind::Claude) && view.status.state != AgentState::Waiting
+}
+
+/// The pointer moved during a drag the CLI is being sent: one step per cell entered.
+fn drag_agent(m: &mut UiModel, at: Position) -> Option<UiEffect> {
+    let live = agent_drag_area(m)?;
+    let drag = m.agent_drag.as_mut()?;
+    let cell = clamp_to(live, at);
+    if cell == drag.last {
+        return None;
+    }
+    drag.last = cell;
+    Some(drag_step(drag.agent.clone(), DragStep::Move, live, cell))
+}
+
+/// The button came up at `at`, or unseen, which counts as on the last cell sent.
+fn release_agent(m: &mut UiModel, at: Option<Position>) -> Option<UiEffect> {
+    let live = agent_drag_area(m);
+    let drag = m.agent_drag.take()?;
+    let at = at.unwrap_or(drag.last);
+    Some(drag_step(drag.agent, DragStep::Release, live?, at))
+}
+
+/// Where the terminal being dragged on is drawn; the drag is forgotten when another agent
+/// is shown, since the view released it as the stream closed.
+fn agent_drag_area(m: &mut UiModel) -> Option<Rect> {
+    let agent = &m.agent_drag.as_ref()?.agent;
+    let shown = m.live_agent.as_ref() == Some(agent) && m.selected_agent() == Some(agent);
+    let area = pane_areas(m).filter(|_| shown).map(|a| a.live);
+    if area.is_none() {
+        m.agent_drag = None;
+    }
+    area
+}
+
+fn drag_step(agent: AgentName, step: DragStep, live: Rect, at: Position) -> UiEffect {
+    let (col, row) = inner_cell(live, at);
+    UiEffect::Drag {
+        agent,
+        step,
+        col,
+        row,
+    }
+}
+
 /// The button came up on a click inside the agent pane that never moved: a running agent
 /// that is still the selection gets the pane's focus and Typing (CT-D2, CT-D3, OCS-D1). A stopped or errored
 /// one keeps the focus the press gave it.
@@ -397,8 +508,14 @@ fn on_wheel(m: &mut UiModel, areas: &PaneAreas, at: Position, up: bool) -> Vec<U
 /// `at` as a 1-based cell of `live`; a pointer on the border or padding takes the
 /// nearest cell inside.
 fn inner_cell(live: Rect, at: Position) -> (u16, u16) {
-    let clamp = |v: u16, start: u16, len: u16| v.clamp(start, start + len.max(1) - 1) - start + 1;
-    (
+    let at = clamp_to(live, at);
+    (at.x - live.x + 1, at.y - live.y + 1)
+}
+
+/// The cell of `live` nearest to `at`.
+fn clamp_to(live: Rect, at: Position) -> Position {
+    let clamp = |v: u16, start: u16, len: u16| v.clamp(start, start + len.max(1) - 1);
+    Position::new(
         clamp(at.x, live.x, live.width),
         clamp(at.y, live.y, live.height),
     )

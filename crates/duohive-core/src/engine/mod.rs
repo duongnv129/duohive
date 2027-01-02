@@ -615,6 +615,7 @@ impl Engine {
                     last_reply: rt.and_then(|r| r.last_reply.clone()),
                     notice: rt.and_then(|r| r.notice.clone()),
                     problem: problems.remove(&name),
+                    cli: rt.and_then(|r| r.cli),
                     worktree: rt.and_then(|r| r.worktree.clone()),
                     delivery_pending: rt.is_some_and(AgentRt::is_pending),
                     inbox: self.waiting(&name),
@@ -795,7 +796,7 @@ impl Engine {
     }
 
     /// Applies `f` to `agent`'s runtime state, then publishes `AgentRunChanged`
-    /// when its worktree or pending delivery changed.
+    /// when its launched CLI, worktree or pending delivery changed.
     fn update_run(
         &mut self,
         agent: &AgentName,
@@ -803,16 +804,17 @@ impl Engine {
         f: impl FnOnce(&mut AgentRt),
     ) {
         let rt = self.rt_mut(agent);
-        let before = (rt.worktree.clone(), rt.is_pending());
+        let before = (rt.worktree.clone(), rt.is_pending(), rt.cli);
         f(rt);
-        let after = (rt.worktree.clone(), rt.is_pending());
+        let after = (rt.worktree.clone(), rt.is_pending(), rt.cli);
         if after.0 != before.0 {
             self.worktrees_stale = true;
         }
         if after != before {
-            let (worktree, delivery_pending) = after;
+            let (worktree, delivery_pending, cli) = after;
             out.push(Event::AgentRunChanged {
                 agent: agent.clone(),
+                cli,
                 worktree,
                 delivery_pending,
             });
@@ -853,6 +855,7 @@ impl Engine {
             launched_as_duo: rt.launched_as_duo,
             cli_session_id: rt.cli_session_id.clone(),
             interrupted_from: rt.interrupted_from,
+            cli: rt.cli,
         };
         if let Err(e) = self.ports.store.save_session(&row) {
             out.push(Event::CommandRejected {

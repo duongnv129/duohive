@@ -343,7 +343,6 @@ impl Engine {
         rt.cli_session_id = resumed_id;
         rt.interrupted_from = None;
         rt.last_hook_sent_at = 0;
-        rt.cli = Some(cli);
         rt.task_at_launch = task.is_some() || goal.is_some();
         rt.last_task = task;
         rt.start_deadline = Some(deadline);
@@ -357,6 +356,7 @@ impl Engine {
         rt.last_activity_secs = None;
         // Saved on the session row by the change below, so a restart keeps it.
         self.update_run(agent, &mut out, |rt| {
+            rt.cli = Some(cli);
             rt.worktree = worktree;
             rt.delivery = None;
         });

@@ -266,12 +266,24 @@ fn mouse_mode_seeded_on_open_and_reset() {
         bytes: b"\x1b[?1000h\x1b[?1006hx".to_vec(),
         cursor: (1, 0),
     });
-    assert_eq!(v.mouse_mode(), MouseMode::On { sgr: true });
+    assert_eq!(
+        v.mouse_mode(),
+        MouseMode::On {
+            sgr: true,
+            drag: false
+        }
+    );
     v.apply(&PaneChunk::Reset {
         bytes: b"\x1b[?1000hx".to_vec(),
         cursor: (1, 0),
     });
-    assert_eq!(v.mouse_mode(), MouseMode::On { sgr: false });
+    assert_eq!(
+        v.mouse_mode(),
+        MouseMode::On {
+            sgr: false,
+            drag: false
+        }
+    );
     v.apply(&bytes(b"\x1b[?1000l"));
     assert_eq!(v.mouse_mode(), MouseMode::Off);
 }
@@ -287,9 +299,21 @@ fn mouse_mode_kept_across_resize_that_drops_rows() {
     });
     v.resize(size(10, 2));
     assert_eq!(v.rows(), 2);
-    assert_eq!(v.mouse_mode(), MouseMode::On { sgr: true });
+    assert_eq!(
+        v.mouse_mode(),
+        MouseMode::On {
+            sgr: true,
+            drag: true
+        }
+    );
     v.resize(size(8, 2));
-    assert_eq!(v.mouse_mode(), MouseMode::On { sgr: true });
+    assert_eq!(
+        v.mouse_mode(),
+        MouseMode::On {
+            sgr: true,
+            drag: true
+        }
+    );
 }
 
 #[test]
@@ -298,4 +322,21 @@ fn zero_size_is_clamped_to_one_cell() {
     assert_eq!(term.rows(), 1);
     term.resize(size(0, 0));
     assert_eq!(term.rows(), 1);
+}
+
+#[test]
+fn mouse_mode_knows_drags() {
+    use super::MouseMode;
+    for (mode, drag) in [(1000, false), (1002, true), (1003, true)] {
+        let mut v = TermView::new(size(10, 4));
+        v.apply(&PaneChunk::Reset {
+            bytes: format!("\x1b[?{mode}h\x1b[?1006ha\r\nb\r\nc\r\nd").into_bytes(),
+            cursor: (1, 3),
+        });
+        let want = MouseMode::On { sgr: true, drag };
+        assert_eq!(v.mouse_mode(), want, "{mode}");
+        // Shrinking drops rows and rebuilds the parser.
+        v.resize(size(10, 2));
+        assert_eq!(v.mouse_mode(), want, "{mode} after a resize");
+    }
 }

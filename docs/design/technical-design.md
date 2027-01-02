@@ -101,10 +101,14 @@ Dependencies point inward only:
     The intent (`ClickIntent`) exists only for a press inside the agent pane (`click_intent`): a press on an org or Needs you row selects and focuses that pane and sets no intent, so the arrow keys keep moving the selection; `enter` on a row still requests Typing.
     It also keeps the terminal's rectangle and the cell pressed; if both are the same on release, `UiEffect::Click` goes to `Live`, which sends it only when that agent is shown live, not scrolled back, and its CLI has mouse reporting on.
     A press records them only while `live_agent` is that agent, and closing or replacing the stream clears them.
-  - **A drag on the live terminal** goes to a CLI whose mouse mode reports movement (1002 or 1003); `Live` publishes that to `UiModel` with `live_agent`.
+  - **A drag on the live terminal** goes to Claude Code when its mouse mode reports movement (1002 or 1003) and the agent is not waiting; `Live` publishes the mode to `UiModel` with `live_agent`.
+    OpenCode never gets one: it acts on the release, so a drag can answer its permission prompt, and its hooks do not always report that it is waiting.
+    The CLI is the one the session was launched on (`AgentView::cli`), since an edit to the org applies on the next start; an unknown one gets no drag.
+    The state counts only when the drag starts, so a drag under way always ends with its release.
     The press is sent with the first move to another cell, so a click stays one command; then one `PaneInput::Drag` per cell entered, clamped to the terminal, and the release.
     The drag is handled before menus and dialogs, so its release is never lost there.
     The tmux view's worker remembers the cell of a press not yet released, and sends the release itself when it closes the stream: input still queued when a stream is dropped may be discarded, so the TUI cannot guarantee it.
+    Dropping the view closes the stream, then waits until tmux has answered every line sent, for at most 1 s, since DuoHive may exit right after.
     A press past column or row 223 for a CLI without SGR can't be named, so that whole drag stays with DuoHive.
     Any other CLI's text is selected by DuoHive, in lines of the scrollback snapshot rather than screen cells, and read from the snapshot.
     Over SSH the drag stays with DuoHive, whose OSC 52 copy reaches the user's terminal; a CLI's own does not pass through the view.
@@ -797,6 +801,7 @@ Nothing else is allowed, and nothing is written to the user's global configurati
 - **Session rows:** a `stopped` agent's session row is deleted; its token dies with it, except a row marked `interrupted_from` (migration 9, §5.7), which is kept stopped until its resume is tried.
   (`sessions.cli_session_id`, nullable, migration 8, the CLI's own session id, §5.6.)
   `sessions.launched_as_duo` marks a session launched as Duo; the helper reads it to decide a caller's rights while DuoHive is closed (migration 4).
+  `sessions.cli` (nullable, migration 13) is the CLI the session was launched on; it is `NULL` for a session started before the column existed.
   `sessions.worktree` names the task whose worktree the current session runs in, if any; it is what keeps a worktree in use across a restart (§5.3).
 - **Worktrees table:** one row per worktree, keyed by agent and task: `repo`, `path`, `branch`, `created_at`, `created_from` (the base commit), `state` (§5.3), `checked_at` and `base`.
   A row is written before git is asked to create the worktree and deleted once git has removed it (or creation failed); deleting an agent keeps its rows.
