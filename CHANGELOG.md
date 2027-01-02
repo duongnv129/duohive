@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
-- **DuoHive never types into an open prompt.** An OpenCode agent can look finished while its background subagent asks for permission, and work given to it then refused the command and was lost. Now DuoHive reads the agent's screen before every key. With a permission prompt or a question open, it types nothing, says `<agent> has a question open` and gives you the task or message back; messages from other agents, your answers to cards and a review you approved wait. Stopping such an agent closes it without answering. This covers Claude Code too.
+- **DuoHive never types into an open prompt.** An OpenCode agent can look finished while its background subagent asks for permission, and work given to it then refused the command and was lost. Now DuoHive reads the agent's screen before every key. With a permission prompt or a question open, it types nothing, says `<agent> has a question open` and gives you the task or message back; messages from other agents, your answers to cards and a review you approved wait, and so does a message you send after them. Stopping such an agent closes it without answering. This covers Claude Code too.
 
 ## [0.1.0-alpha.10] - 2026-12-27
 

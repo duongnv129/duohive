@@ -375,6 +375,36 @@ fn boundary_never_in_text() {
 }
 
 #[test]
+fn your_message_behind_a_held_one_waits_its_turn() {
+    let mut h = Harness::new();
+    idle(&mut h, "squad-1");
+    idle(&mut h, "pay-qa");
+    message(&mut h, "squad-1", "pay-qa", "run the tests").unwrap();
+    question_held(&mut h, "pay-qa");
+    let yours = you_id(&mut h, "pay-qa", "hello");
+    // The oldest is tried again, not yours, and the question still holds it back.
+    let events = question_held(&mut h, "pay-qa");
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::MessageDropped { .. })),
+        "{events:?}"
+    );
+    assert_eq!(stored(&h, yours).status, MessageStatus::Queued);
+    // You answer in its terminal and leave it: the older one goes in, then yours.
+    h.send(Command::Typing {
+        agent: Some(n("pay-qa")),
+    });
+    h.send(Command::Typing { agent: None });
+    hook(&mut h, "pay-qa", "busy");
+    assert_eq!(stored(&h, yours).status, MessageStatus::Queued);
+    hook(&mut h, "pay-qa", "turn-end");
+    assert_eq!(pastes_to(&h, "pay-qa").last().unwrap(), "hello");
+    hook(&mut h, "pay-qa", "busy");
+    assert_eq!(stored(&h, yours).status, MessageStatus::Delivered);
+}
+
+#[test]
 fn your_text_typed_verbatim() {
     let mut h = Harness::new();
     idle(&mut h, "pay-qa");
