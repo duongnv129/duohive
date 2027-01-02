@@ -412,7 +412,8 @@ async fn current_window(shared: &Shared, agent: &AgentName) -> Option<WindowId> 
 }
 
 /// Quits the CLI, then kills the window after `grace`. The screen is read before each key:
-/// once it shows a `question`, which a key could answer, the window is killed instead.
+/// once it shows a `question`, which a key could answer, or can't be read, the window is
+/// killed instead.
 async fn stop(
     shared: &Arc<Shared>,
     agent: &AgentName,
@@ -429,10 +430,10 @@ async fn stop(
             tokio::time::sleep(KEY_PAUSE).await;
         }
         if let Some(asks) = question
-            && screen_text(shared, &window).await.is_ok_and(|s| asks(&s))
+            && !screen_text(shared, &window).await.is_ok_and(|s| !asks(&s))
         {
             kill(shared, &window).await;
-            return;
+            break; // the kill can fail as the read did: it is tried again after `grace`
         }
         if let Err(e) = send_keys(shared, &window, std::slice::from_ref(key)).await {
             tracing::warn!(agent = agent.as_str(), e, "stop: quit keys failed");

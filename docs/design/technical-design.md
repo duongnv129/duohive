@@ -367,6 +367,7 @@ A fresh launch:
 - **Stopping:** DuoHive sends `Escape` and the CLI's own quit, then kills the window after a grace period.
   A `waiting` agent gets no keys at all, since a key could answer its open prompt (Enter often selects "Yes"): its window is killed at once.
   So is the window of an agent in any other state once its screen shows a prompt (*Open prompts* below), which is read before each key.
+  A read that fails counts as a prompt, and the kill is sent again after the grace period in case the connection was down for it too.
   The agent becomes `stopped` either way.
 - **Stop keys, measured** (2026-10-04, Claude Code 2.1.289 with `--model haiku`, OpenCode 1.18.34, tmux 3.7c): the runtime waits 150 ms between two keys sent in a row.
   Sent back to back, a TUI reads the keys as one burst: OpenCode took `Escape` then `/` as one Alt-key with a write approval open, so `Escape` did not decline it and `Enter` answered `Allow once` (2 of 2 runs), and it dropped an `Enter` sent with the `/exit` before it (at rest, 3 of 3 runs; a 20 ms gap was enough in 2 of 2).

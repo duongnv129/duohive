@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use duohive_core::adapter::{Interrupt, ScreenChecks};
 use duohive_core::launch::{Key, LaunchFile, WindowId};
+use duohive_core::names::AgentName;
 use duohive_core::ports::{HeldBy, LiveWindow, Runtime, RuntimeEvent};
 use duohive_tmux::runtime::{TmuxError, TmuxRuntime, tmux_version};
 use support::{TestServer, agent, read_when_ready};
@@ -1128,4 +1129,94 @@ async fn stop_sends_no_key_into_a_question() {
 async fn stop_sends_no_enter_into_a_question_that_opens_meanwhile() {
     // `Escape` and the first letter of `/exit`.
     assert_eq!(stop_with_a_question_after(2).await, "exit");
+}
+
+/// Makes tmux refuse `command` on this server, or take it again.
+fn refuse(srv: &TestServer, slot: u32, command: &str, on: bool) {
+    let option = format!("command-alias[{slot}]");
+    let alias = format!("{command}=refused-in-this-test");
+    let args: &[&str] = if on {
+        &["set-option", "-s", &option, &alias]
+    } else {
+        &["set-option", "-su", &option]
+    };
+    let out = srv.tmux(args);
+    assert!(out.status.success(), "{out:?}");
+}
+
+/// A pane that writes every byte it gets to `out`, and the quit keys of its stop.
+async fn recorder(
+    srv: &TestServer,
+    rt: &mut TmuxRuntime,
+    ev: &mut support::Events,
+) -> (AgentName, WindowId, Vec<Key>) {
+    let a = agent("a");
+    rt.start(
+        &a,
+        srv.sh("stty raw -echo; echo up > ready; exec cat > out"),
+    );
+    let w = ev.started(&a).await;
+    read_when_ready(&srv.path("ready"), SECS(5)).await;
+    let keys = vec![Key::Escape, Key::Text("/exit".into()), Key::Enter];
+    (a, w, keys)
+}
+
+fn keys_received(srv: &TestServer) -> String {
+    std::fs::read_to_string(srv.path("out")).unwrap_or_default()
+}
+
+/// What can't be read could be a prompt (TD §5.5).
+#[tokio::test]
+async fn stop_sends_no_key_when_the_screen_cannot_be_read() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let (a, w, keys) = recorder(&srv, &mut rt, &mut ev).await;
+    refuse(&srv, 100, "capture-pane", true);
+    rt.stop(&a, keys, both_checks().question, SECS(30));
+    ev.wait_for(SECS(5), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed at once");
+    assert_eq!(keys_received(&srv), "");
+}
+
+/// The kill can be lost with the read, so it is tried again after the grace period.
+#[tokio::test]
+async fn a_stop_whose_kill_failed_kills_after_the_grace_period() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let (a, w, keys) = recorder(&srv, &mut rt, &mut ev).await;
+    refuse(&srv, 100, "capture-pane", true);
+    refuse(&srv, 101, "kill-window", true);
+    rt.stop(&a, keys, both_checks().question, SECS(2));
+    tokio::time::sleep(SECS(1)).await;
+    assert!(srv.window_ids().contains(&w.0));
+    refuse(&srv, 101, "kill-window", false);
+    ev.wait_for(SECS(5), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed after the grace period");
+    assert_eq!(keys_received(&srv), "");
+}
+
+/// tmux hangs until the read times out; the client attached after that takes the kill.
+#[tokio::test]
+async fn stop_ends_when_the_connection_is_down() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let (a, w, keys) = recorder(&srv, &mut rt, &mut ev).await;
+    let pid = srv.tmux_out(&["display-message", "-p", "#{pid}"]);
+    let signal = |signal: &str| {
+        let sent = std::process::Command::new("kill")
+            .args([signal, pid.trim()])
+            .status()
+            .unwrap();
+        assert!(sent.success(), "kill {signal} {pid}");
+    };
+    signal("-STOP");
+    rt.stop(&a, keys, both_checks().question, SECS(30));
+    tokio::time::sleep(SECS(6)).await;
+    signal("-CONT");
+    ev.wait_for(SECS(8), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed once reattached");
+    assert_eq!(keys_received(&srv), "");
 }
