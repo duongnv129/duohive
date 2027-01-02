@@ -1,6 +1,6 @@
 # Status board
 
-Where v1.0 stands, as of 2027-01-01.
+Where v1.0 stands, as of 2027-01-02.
 The [roadmap](v1-roadmap.md) says what v1.0 contains; this page says what is done and what is left.
 
 | | |
@@ -8,7 +8,7 @@ The [roadmap](v1-roadmap.md) says what v1.0 contains; this page says what is don
 | Building | **v1.0** |
 | Phases | 0 to 3 shipped · 4 built, waiting for approval · 5 in progress |
 | Features added to v1 | All shipped in pre-releases |
-| Left before v1.0 | [11 items](#blocks-v10) |
+| Left before v1.0 | [13 items](#blocks-v10) |
 
 ## Blocks v1.0
 
@@ -23,10 +23,12 @@ In the order they can be done. *Author* needs a person: a decision, an account o
 | B5 | Write the phase 4 sign-off | Agent | After B1 and B2; Task 4.10 step 4 |
 | B6 | Set up publishing: the Homebrew tap, two secrets and the `release` environment | Author | [Runbook](../release-runbook.md#one-time-setup-the-author) |
 | B7 | Make CI refuse a release candidate or stable tag without a passing benchmark file | Agent | `scripts/check-release-version.sh` exists, but no workflow runs it; P5-D1 |
-| B8 | Publish a release candidate to crates.io and Homebrew | Author | After B1 to B7; Task 5.3b |
+| B12 | Never type into an open prompt | Agent | [Open prompts](open-prompts-plan.md), Task 1 |
+| B13 | Show a subagent's prompt as waiting | Agent | After B12; [open prompts](open-prompts-plan.md), Task 2 |
+| B8 | Publish a release candidate to crates.io and Homebrew | Author | After B1 to B7, B12 and B13; Task 5.3b |
 | B9 | Time three first-time users installing from the README: under 10 minutes each | Author | After B8; Task 5.6 |
 | B10 | Add a screenshot or recording to the README | Author | Task 5.4 |
-| B11 | Tag v1.0.0 and announce it | Author | After B1 to B10; Task 5.8 |
+| B11 | Tag v1.0.0 and announce it | Author | After every item above; Task 5.8 |
 
 After the tag come 30 days of daily use (Task 5.7) and the close-out of phase 5 (Task 5.9).
 
@@ -100,6 +102,7 @@ The state words are defined in the [docs guide](../README.md#plans), and CI fail
 | [session-goal](session-goal-plan.md) | An agent's prompt as its session goal | Shipped | 0.1.0-alpha.10 (#104) | H3 |
 | [wide-forms](wide-forms-plan.md) | Forms as wide as the window allows, up to 120 columns | Built | – | C11 |
 | [drag-select](drag-select-plan.md) | Select and copy text past the edge of the agent pane | In progress | – | – |
+| [open-prompts](open-prompts-plan.md) | Never type into an open prompt; show a subagent's prompt as waiting | In progress | – | B12, B13 |
 
 ## Records
 

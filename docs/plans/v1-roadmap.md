@@ -34,6 +34,8 @@ Agreed after the phases were set. Each is a *Should* in the PRD.
 | Learn from your own use | Duo reads how your agents' tasks ended and proposes changes you approve | [TD §5.8](../design/technical-design.md#58-learn-from-use) | [learn-from-use](learn-from-use-plan.md) |
 | Session goal | An agent works toward its prompt, turn after turn, until it is met | [TD §5.9](../design/technical-design.md#59-session-goal) | [session-goal](session-goal-plan.md) |
 
+Two fixes the author added on 2027-01-02 must also ship in v1.0: DuoHive never types into an open prompt, and a subagent's prompt shows its agent as waiting ([open-prompts](open-prompts-plan.md)).
+
 Smaller screen improvements have plans too; the [status board](status.md#plans) lists them all.
 
 ## After v1
