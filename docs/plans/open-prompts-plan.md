@@ -65,10 +65,8 @@ Each has a test or a check in the task named.
 - **OPR-D5 (author, 2027-01-02; answers OPR-Q1):** when the agent's screen shows an open prompt, stopping it closes the window without sending any key. Otherwise stop works as before.
 - **OPR-D6 (author, 2027-01-02; answers OPR-Q2):** agents' messages that meet an open prompt stay queued, the one that met it included, and go in after the prompt is answered.
   The user's own chat message is not queued: its text goes back to the chat input.
-
-**Open question, with its default:**
-
-- **OPR-Q3:** what happens to text DuoHive sends Duo in the user's name, a card's answer or a review request, when Duo has a prompt open? OPR-D6 does not name it. Default: it stays queued, as agents' messages do, since the user did not type it in the chat and Duo would otherwise never hear the answer.
+- **OPR-D7 (author, 2027-01-02; answers OPR-Q3):** a card's answer and a review request both stay queued while Duo has a prompt open, and go in after it is answered.
+  DuoHive sends them to Duo in the user's name, but the user did not type them in the chat, and Duo would otherwise never hear them.
 
 ## Security and business risk
 
@@ -105,7 +103,7 @@ Each has its own branch and its own QA.
 | Give work, and a task to a role | `Escape` (OpenCode), paste, `Enter` | Nothing; not taken |
 | A message from Duo or another agent | The same | Nothing; it stays queued, with those behind it, and goes in after the answer (OPR-D6) |
 | Your own chat message | The same | Nothing; its text goes back to the chat input (OPR-D6) |
-| A card's answer or a review request, to Duo | The same | Nothing; it stays queued (OPR-Q3) |
+| A card's answer or a review request, to Duo | The same | Nothing; it stays queued, and goes in after the answer (OPR-D7) |
 | A goal set or cleared at rest | The same | Nothing; the goal stays pending |
 | A goal replaced during a turn | Interrupt, then paste and `Enter` | Nothing, the interrupt included; the goal goes in after the answer |
 | Stop | `Escape`, the quit keys | Nothing; the window is closed (OPR-D5) |
@@ -118,16 +116,16 @@ Each has its own branch and its own QA.
   - Runtime: `an_open_prompt_gets_no_keys` (no `Escape`, paste or `Enter`, then `PasteFailed`); `a_prompt_opening_during_the_paste_gets_no_keys` (nothing after the paste); `an_open_prompt_stops_the_interrupt` (also when it opens between OpenCode's two presses). `stopping_at_an_open_prompt_sends_no_keys` (the window is closed); `stopping_without_a_prompt_sends_the_quit_keys`. The update-dialog tests pass untouched.
   - Adapters: each recorded prompt is seen as one, for both CLIs; a turn, a screen at rest, the update dialog and the quoting reply are not.
   - Engine: Give work, a message and a goal each pass the prompt check at rest; a task held back gives `GiveWorkNotTaken` with its text, and a goal stays pending.
-  - Messages: `an_agents_message_at_a_prompt_stays_queued`, with those behind it and in order; `a_held_message_goes_in_once_after_the_answer`, also when the agent was shown as finished all along; `a_held_message_is_not_retried_while_the_prompt_is_open`; `your_message_at_a_prompt_returns_to_the_input` (`MessageDropped` with its text); `a_card_answer_at_a_prompt_stays_queued` (OPR-Q3).
+  - Messages: `an_agents_message_at_a_prompt_stays_queued`, with those behind it and in order; `a_held_message_goes_in_once_after_the_answer`, also when the agent was shown as finished all along; `a_held_message_is_not_retried_while_the_prompt_is_open`; `your_message_at_a_prompt_returns_to_the_input` (`MessageDropped` with its text); `a_card_answer_at_a_prompt_stays_queued` and `a_review_request_at_a_prompt_stays_queued` (OPR-D7).
 - [ ] **Step 4: Run them.** `cargo test -p duohive-core -p duohive-tmux -p duohive-cli` · Expected: FAIL.
-- [ ] **Step 5: Implement.** Read the screen before the first key, before each press of an interrupt, before a stop's keys, and again before `Enter`. The reason shown is `it is asking you something`. Run step 4 again · Expected: PASS.
+- [ ] **Step 5: Implement.** Read the screen before the first key, before each press of an interrupt, before a stop's keys, and again before `Enter`. The reason shown is `<agent> has a question open`. Run step 4 again · Expected: PASS.
 - [ ] **Step 6: Repeat step 1** on the new build · Expected: the prompt stays open and nothing ran, every time. Add the results to *Evidence*.
 - [ ] **Step 7: Docs and gate.** Update the technical design and the changelog (*Fixed*). Run `make check` · Expected: PASS. Ask the author before committing `fix: never type into an open prompt`.
 
 **Acceptance (QA), in OpenCode 2.7.0 and in Claude Code:**
 1. With a prompt open and the agent wrongly shown as finished, work given by key, by chat message and by Duo leaves the prompt open and runs nothing.
 2. A task is reported as not taken and can be given again without retyping. Your chat message is back in the chat input.
-3. Messages from agents, several in a row, stay queued while the prompt is open, and each goes in once, in order, after it is answered.
+3. Messages from agents, several in a row, and a card's answer and a review request to Duo, stay queued while the prompt is open, and each goes in once, in order, after it is answered.
 4. Stopping the agent with a prompt open closes its window, and the command that was asked about did not run. With no prompt open, stop works as before.
 5. The same with a question form open.
 6. With no prompt open, tasks and messages deliver as before, and OpenCode's update dialog is still closed without updating.
