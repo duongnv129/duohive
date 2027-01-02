@@ -84,6 +84,19 @@ pub trait Runtime: Send {
     fn inventory(&mut self);
 }
 
+/// What on an agent's screen held a paste back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HeldBy {
+    /// A dialog of the CLI.
+    Dialog,
+    /// A permission prompt or a question, which only the user can answer.
+    Question {
+        /// Whether none of the text went in, so it can be sent again without being there
+        /// twice.
+        unsent: bool,
+    },
+}
+
 /// What the runtime reports back.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RuntimeEvent {
@@ -137,11 +150,8 @@ pub enum RuntimeEvent {
         agent: AgentName,
         /// Why.
         reason: String,
-        /// Whether a dialog or a question on the screen held it back: nothing was submitted.
-        dialog: bool,
-        /// Whether a question held it back before any of the text went in, so the text can
-        /// be sent again without being there twice.
-        unsent: bool,
+        /// What on the screen held it back, if that is why: nothing was submitted.
+        held_by: Option<HeldBy>,
     },
     /// The live windows.
     Inventory(Vec<LiveWindow>),

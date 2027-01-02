@@ -9,7 +9,7 @@ use crate::cli_kind::CliKind;
 use crate::event::Event;
 use crate::hook::HookMessage;
 use crate::launch::{Key, WindowId};
-use crate::ports::RuntimeEvent;
+use crate::ports::{HeldBy, RuntimeEvent};
 use crate::status::AgentState;
 use crate::testkit::{RuntimeCall, StubAdapter, n};
 
@@ -194,8 +194,7 @@ fn paste_failed_reported() {
     let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("squad-1"),
         reason: "no such window".into(),
-        dialog: false,
-        unsent: false,
+        held_by: None,
     }));
     assert_eq!(
         not_taken(&events),
@@ -326,8 +325,7 @@ fn a_task_held_back_by_a_question_comes_back_to_you() {
     let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("squad-1"),
         reason: "squad-1 has a question open".into(),
-        dialog: true,
-        unsent: true,
+        held_by: Some(HeldBy::Question { unsent: true }),
     }));
     assert_eq!(
         not_taken(&events),
@@ -335,6 +333,11 @@ fn a_task_held_back_by_a_question_comes_back_to_you() {
             "Add a test".to_owned(),
             "squad-1 has a question open".to_owned()
         )]
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::GiveWorkNotTaken { question: true, .. }))
     );
     assert!(!pending(&h, "squad-1"));
 }

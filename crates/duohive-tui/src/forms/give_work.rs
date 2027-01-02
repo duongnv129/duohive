@@ -23,6 +23,8 @@ use crate::text_editor::{DISCARD_QUESTION, TextEditor};
 
 /// The keys while the work can't be given.
 const HINT_CLOSE: &str = "esc close";
+/// `esc` on a task that was waiting to be given again.
+const HINT_KEEP: &str = "esc keep for later";
 
 /// What the agent's state, or the role's free agents, let the dialog do.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,6 +82,8 @@ pub enum GiveOutcome {
     Continue,
     /// Close it.
     Close,
+    /// Close it, and put its held task back among those waiting.
+    Keep,
     /// Give the work, and close.
     Send(Box<Command>),
     /// Give the work, and stay open for the engine's answer (a role's, P3-D28).
@@ -179,6 +183,9 @@ pub struct GiveWork {
     pub sent: bool,
     /// Asking whether to drop the task; only the answer does anything then.
     pub asking: bool,
+    /// Why its task came back, when it was waiting to be given again: `esc` then puts it
+    /// back, so you can reach the agent without losing it.
+    pub held: Option<String>,
     /// A role's path, `Payments › Backend` or `Generalist`.
     path: String,
     /// A role's free agents, in `Variant::Role`'s order.
@@ -256,6 +263,7 @@ impl GiveWork {
             note: None,
             sent: false,
             asking: false,
+            held: None,
             path,
             targets,
         }
@@ -371,7 +379,7 @@ impl GiveWork {
     /// The keys beside the buttons.
     pub fn hint(&self) -> String {
         if !self.takes_work() {
-            return HINT_CLOSE.to_owned();
+            return if self.keeps() { HINT_KEEP } else { HINT_CLOSE }.to_owned();
         }
         let verb = match self.variant {
             Variant::Busy => "send as message",
@@ -391,7 +399,12 @@ impl GiveWork {
         if self.asking {
             DISCARD_QUESTION.to_owned()
         } else if self.takes_work() {
-            format!("{} · esc cancel", self.hint())
+            let esc = if self.keeps() {
+                HINT_KEEP
+            } else {
+                "esc cancel"
+            };
+            format!("{} · {esc}", self.hint())
         } else {
             self.hint()
         }
@@ -408,6 +421,7 @@ impl GiveWork {
             return GiveOutcome::Continue;
         }
         match (a, self.focus) {
+            (Action::Esc, _) if self.keeps() => return GiveOutcome::Keep,
             (Action::Esc, _) | (Action::DialogEnter, GiveFocus::Cancel) => return self.leave(),
             (Action::Save, _) | (Action::DialogEnter, GiveFocus::Give) => return self.give(),
             (Action::Tab, _) => self.step_focus(true),
@@ -422,6 +436,11 @@ impl GiveWork {
             _ => {}
         }
         GiveOutcome::Continue
+    }
+
+    /// Whether `esc` puts the task back instead of asking to drop it.
+    fn keeps(&self) -> bool {
+        self.held.is_some() && !self.task.text().trim().is_empty()
     }
 
     /// `esc` and Cancel: a written task asks first, unless it is already with the engine.

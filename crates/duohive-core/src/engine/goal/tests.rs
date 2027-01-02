@@ -17,7 +17,7 @@ use crate::goal::{GoalRow, GoalState};
 use crate::hook::HookMessage;
 use crate::launch::Key;
 use crate::org::{Fields, NodeKey, Org};
-use crate::ports::RuntimeEvent;
+use crate::ports::{HeldBy, RuntimeEvent};
 use crate::status::AgentState;
 use crate::testkit::{RuntimeCall, StubAdapter, n};
 
@@ -393,8 +393,7 @@ fn a_failed_goal_paste_says_why() {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n(A),
         reason: "a dialog stayed open".into(),
-        dialog: false,
-        unsent: false,
+        held_by: None,
     }));
     let want = "couldn't set the goal · a dialog stayed open";
     assert_eq!(note(&h), Some(want));
@@ -483,8 +482,7 @@ fn question_held(h: &mut Harness) {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n(A),
         reason: "a dialog stayed open".into(),
-        dialog: true,
-        unsent: false,
+        held_by: Some(HeldBy::Dialog),
     }));
 }
 

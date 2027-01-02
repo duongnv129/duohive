@@ -15,7 +15,7 @@ use crate::command::Command;
 use crate::event::Event;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId, MessageKind, MessageStatus, Sender, frame};
-use crate::ports::RuntimeEvent;
+use crate::ports::{HeldBy, RuntimeEvent};
 use crate::status::AgentState;
 use crate::testkit::{RuntimeCall, n};
 use crate::tool::{CallId, SendOutcome, ToolCall, ToolOk, ToolResult};
@@ -262,8 +262,7 @@ fn paste_failure_drops_with_reason() {
     let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("pay-qa"),
         reason: "a dialog stayed open".into(),
-        dialog: false,
-        unsent: false,
+        held_by: None,
     }));
     let reason = "a dialog stayed open".to_owned();
     assert!(
@@ -281,8 +280,7 @@ fn question_held(h: &mut Harness, agent: &str) -> Vec<Event> {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n(agent),
         reason: format!("{agent} has a question open"),
-        dialog: true,
-        unsent: true,
+        held_by: Some(HeldBy::Question { unsent: true }),
     }))
 }
 

@@ -373,8 +373,7 @@ fn question_held(h: &mut Harness) -> Vec<Event> {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("Duo"),
         reason: "Duo has a question open".into(),
-        dialog: true,
-        unsent: true,
+        held_by: Some(crate::ports::HeldBy::Question { unsent: true }),
     }))
 }
 

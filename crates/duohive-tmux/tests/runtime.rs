@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use duohive_core::adapter::{Interrupt, ScreenChecks};
 use duohive_core::launch::{Key, LaunchFile, WindowId};
-use duohive_core::ports::{LiveWindow, Runtime, RuntimeEvent};
+use duohive_core::ports::{HeldBy, LiveWindow, Runtime, RuntimeEvent};
 use duohive_tmux::runtime::{TmuxError, TmuxRuntime, tmux_version};
 use support::{TestServer, agent, read_when_ready};
 
@@ -901,7 +901,13 @@ async fn a_question_during_a_paste_with_no_keys_before_gets_no_enter() {
         .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
         .await;
     assert!(
-        matches!(got, Some(RuntimeEvent::PasteFailed { dialog: true, .. })),
+        matches!(
+            got,
+            Some(RuntimeEvent::PasteFailed {
+                held_by: Some(_),
+                ..
+            })
+        ),
         "{:?}",
         ev.seen
     );
@@ -965,8 +971,7 @@ async fn held_by_question(srv: &TestServer, ev: &mut support::Events) -> (bool, 
         .await;
     let Some(RuntimeEvent::PasteFailed {
         reason,
-        dialog: true,
-        unsent,
+        held_by: Some(HeldBy::Question { unsent }),
         ..
     }) = got
     else {

@@ -15,6 +15,7 @@ use crate::inbox::MessageId;
 use crate::inherit::{expand_home, resolve};
 use crate::launch::{Key, LaunchSpec, ResumeTarget};
 use crate::names::AgentName;
+use crate::ports::HeldBy;
 use crate::status::{AgentState, Trigger};
 use crate::tool::Given;
 use crate::validate::{DirStatus, agent_problem};
@@ -443,12 +444,11 @@ impl Engine {
         &mut self,
         agent: &AgentName,
         reason: String,
-        dialog: bool,
-        unsent: bool,
+        held_by: Option<HeldBy>,
     ) -> Vec<Event> {
         let mut out = Vec::new();
         if self.agents.contains_key(agent)
-            && self.goal_paste_failed(agent, &reason, dialog, &mut out)
+            && self.goal_paste_failed(agent, &reason, held_by.is_some(), &mut out)
         {
             return out;
         }
@@ -457,16 +457,23 @@ impl Engine {
             tracing::debug!(%agent, reason, "paste failed with no delivery pending");
             return Vec::new();
         }
-        if unsent && self.requeue_held(agent, &mut out) {
+        if held_by == Some(HeldBy::Question { unsent: true }) && self.requeue_held(agent, &mut out)
+        {
             return out;
         }
-        self.not_taken(agent, reason)
+        let question = matches!(held_by, Some(HeldBy::Question { .. }));
+        self.not_taken(agent, reason, question)
     }
 
     /// Ends `agent`'s pending delivery as not taken (P2-D11): a task is
     /// reported, a message is dropped and never pasted again. The next waiting
     /// message may then go in.
-    pub(super) fn not_taken(&mut self, agent: &AgentName, reason: String) -> Vec<Event> {
+    pub(super) fn not_taken(
+        &mut self,
+        agent: &AgentName,
+        reason: String,
+        question: bool,
+    ) -> Vec<Event> {
         let mut out = Vec::new();
         let mut ended = None;
         self.update_run(agent, &mut out, |rt| ended = rt.delivery.take());
@@ -480,6 +487,7 @@ impl Engine {
                     agent: agent.clone(),
                     task,
                     reason,
+                    question,
                 },
             ),
             None => {}

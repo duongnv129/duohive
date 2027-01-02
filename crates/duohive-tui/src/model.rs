@@ -159,6 +159,16 @@ pub struct HeldTask {
     pub reason: String,
 }
 
+/// The Give work the dialog sent last.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SentTask {
+    pub agent: AgentName,
+    pub task: String,
+    pub run: RunIn,
+    /// [`GiveWork::held`] of its dialog.
+    pub held: Option<String>,
+}
+
 /// Everything the main screen draws.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiModel {
@@ -250,7 +260,7 @@ pub struct UiModel {
     /// The pane that had focus when zoom started; restoring goes back to it.
     pub zoom_from: crate::focus::Pane,
     /// The last Give work the dialog sent, put back if the engine refuses it.
-    pub give_sent: Option<(AgentName, String, RunIn)>,
+    pub give_sent: Option<SentTask>,
     /// Tasks that couldn't be put back yet, oldest first; `space` on an agent opens its
     /// next one.
     pub give_later: Vec<HeldTask>,
@@ -495,9 +505,7 @@ impl UiModel {
                 self.footer_note = Some(reason);
             }
             _ => match self.give_sent.clone() {
-                Some((agent, task, run)) => {
-                    self.reopen_give_work(&agent, &task, Some(run), &reason, "");
-                }
+                Some(sent) => self.reopen_sent(sent, &reason),
                 None => self.footer_note = Some(reason),
             },
         }
@@ -626,24 +634,38 @@ impl UiModel {
     /// The engine refused the last Give work: its text comes back in the dialog.
     fn refused_give_work(&mut self, agent: &AgentName, reason: String) {
         match self.give_sent.clone() {
-            Some((a, task, run)) if &a == agent => {
-                self.reopen_give_work(agent, &task, Some(run), &reason, "");
-            }
+            Some(sent) if &sent.agent == agent => self.reopen_sent(sent, &reason),
             _ => self.footer_note = Some(reason),
         }
     }
 
-    /// A task wasn't taken: it comes back, with the reason.
+    /// The dialog's last task, refused: it opens again, still one that can be put back if it
+    /// was held.
+    fn reopen_sent(&mut self, sent: SentTask, reason: &str) {
+        let was_closed = self.dialog.is_none();
+        self.reopen_give_work(&sent.agent, &sent.task, Some(sent.run), reason, "");
+        if was_closed && let Some(Dialog::GiveWork(g)) = &mut self.dialog {
+            g.held = sent.held;
+        }
+    }
+
+    /// A task wasn't taken: it comes back, with the reason. Held back by a question, it
+    /// waits with the dialog closed, which would cover the agent you must answer.
     fn not_taken(&mut self, e: Event) {
         if let Event::GiveWorkNotTaken {
             agent,
             task,
             reason,
+            question,
         } = e
         {
             let reason = format!("{agent} didn't take the task: {reason}");
             self.give_sent = None;
-            self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
+            if question {
+                self.hold_task(agent, task, None, reason);
+            } else {
+                self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
+            }
         }
     }
 
@@ -666,13 +688,7 @@ impl UiModel {
             || self.typing()
             || (self.focus.pane == crate::focus::Pane::Chat && !self.chat_input.text().is_empty());
         if busy {
-            self.give_later.push(HeldTask {
-                agent: agent.clone(),
-                task: task.to_owned(),
-                run,
-                reason: reason.to_owned(),
-            });
-            self.footer_note = Some(format!("{reason}{SPACE_RETRY}"));
+            self.hold_task(agent.clone(), task.to_owned(), run, reason.to_owned());
             return;
         }
         let mut g = GiveWork::new(
@@ -686,6 +702,20 @@ impl UiModel {
         g.set_run(run);
         g.note = Some(format!("{reason}{dialog_suffix}"));
         self.dialog = Some(Dialog::GiveWork(Box::new(g)));
+    }
+
+    /// `task` waits for `space` on `agent`; the footer says why.
+    fn hold_task(&mut self, agent: AgentName, task: String, run: Option<RunIn>, reason: String) {
+        if self.org.find_agent(&agent).is_none() {
+            return;
+        }
+        self.footer_note = Some(format!("{reason}{SPACE_RETRY}"));
+        self.give_later.push(HeldTask {
+            agent,
+            task,
+            run,
+            reason,
+        });
     }
 
     /// Give work closed: the footer names the next task still waiting to be put back.

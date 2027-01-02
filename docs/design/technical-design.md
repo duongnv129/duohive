@@ -401,7 +401,7 @@ A fresh launch:
   - **When:** right before each `Escape`, the typed `/goal `, the paste and `Enter`.
     A queued message or goal is delivered the moment a turn ends, when a subagent's prompt may be about to draw, so the screen is read twice, 150 ms apart, before the first key. The tmux buffer is loaded before the first read, so nothing slow comes between a read and its key.
   - **Then:** no more keys, not even the `Escape` a dialog gets, and the paste fails with "<agent> has a question open".
-    A task becomes `GiveWorkNotTaken`, a goal stays pending (§5.9), and messages follow §6.3.
+    A task becomes `GiveWorkNotTaken`, whose `question` flag tells the TUI to keep it waiting rather than open Give work over the agent; a goal stays pending (§5.9), and messages follow §6.3.
   - **What remains:** one tmux round trip between a read and its key, a prompt the CLI has not drawn yet, and a prompt whose text a later CLI version changes.
     A prompt that opens between the paste and `Enter` can leave the text in the input box, unsent.
 - **Normal exit:** a CLI that exits on its own with its end hook and a zero status leaves its agent `stopped`; the next task starts a fresh session.

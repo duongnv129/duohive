@@ -11,7 +11,7 @@ use duohive_core::engine::Input;
 use duohive_core::goal::typed_part;
 use duohive_core::launch::{Key, LaunchCommand, WindowId, sh_quote};
 use duohive_core::names::AgentName;
-use duohive_core::ports::{Runtime, RuntimeEvent};
+use duohive_core::ports::{HeldBy, Runtime, RuntimeEvent};
 use tokio::sync::{Mutex, mpsc};
 use tokio::task::{AbortHandle, JoinHandle};
 
@@ -458,26 +458,22 @@ async fn kill(shared: &Shared, window: &WindowId) {
 /// Why nothing was submitted.
 struct HeldPaste {
     reason: String,
-    /// The screen showed a dialog or a question.
-    dialog: bool,
-    /// A question showed before any of the text went in.
-    unsent: bool,
+    /// What on the screen held it back, if that is why.
+    held_by: Option<HeldBy>,
 }
 
 impl HeldPaste {
     fn by_dialog(reason: &str) -> Self {
         Self {
             reason: reason.to_owned(),
-            dialog: true,
-            unsent: false,
+            held_by: Some(HeldBy::Dialog),
         }
     }
 
     fn by_question(agent: &AgentName, unsent: bool) -> Self {
         Self {
             reason: format!("{agent} has a question open"),
-            dialog: true,
-            unsent,
+            held_by: Some(HeldBy::Question { unsent }),
         }
     }
 }
@@ -486,8 +482,7 @@ impl From<String> for HeldPaste {
     fn from(reason: String) -> Self {
         Self {
             reason,
-            dialog: false,
-            unsent: false,
+            held_by: None,
         }
     }
 }
@@ -499,8 +494,7 @@ async fn report(shared: &Shared, agent: AgentName, done: Result<(), HeldPaste>) 
             .emit(RuntimeEvent::PasteFailed {
                 agent,
                 reason: held.reason,
-                dialog: held.dialog,
-                unsent: held.unsent,
+                held_by: held.held_by,
             })
             .await;
     }

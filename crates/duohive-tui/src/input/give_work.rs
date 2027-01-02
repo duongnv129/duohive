@@ -7,7 +7,7 @@ use duohive_core::org::{NodeKey, RoleKey};
 
 use super::{Action, UiEffect};
 use crate::forms::{GiveOutcome, GiveWork};
-use crate::model::{Dialog, UiModel};
+use crate::model::{Dialog, HeldTask, SentTask, UiModel};
 
 /// Said on a team or on Duo.
 const AGENT_OR_ROLE: &str = "space gives work to an agent or a role";
@@ -27,12 +27,13 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
         }
         NodeKey::Agent(a) => {
             let held = m.give_later.iter().position(|h| h.agent == *a);
-            let (task, run) = held
+            let (task, run, held) = held
                 .map(|at| m.give_later.remove(at))
-                .map(|h| (h.task, h.run))
+                .map(|h| (h.task, h.run, Some(h.reason)))
                 .unwrap_or_default();
             let mut g = GiveWork::new(&m.org, a, m.view(a), &task, m.dirs.probe(), &m.home);
             g.set_run(run);
+            g.held = held;
             g.screen = m.screen;
             m.dialog = Some(Dialog::GiveWork(Box::new(g)));
             return Vec::new();
@@ -54,9 +55,28 @@ pub(super) fn action(m: &mut UiModel, mut g: Box<GiveWork>, a: Action) -> Vec<Ui
             m.offer_held_task();
             Vec::new()
         }
+        GiveOutcome::Keep => {
+            // First again: it was its agent's oldest.
+            m.give_later.insert(
+                0,
+                HeldTask {
+                    task: g.task.text().trim().to_owned(),
+                    run: Some(g.run),
+                    reason: g.held.unwrap_or_default(),
+                    agent: g.agent,
+                },
+            );
+            m.offer_held_task();
+            Vec::new()
+        }
         GiveOutcome::Send(cmd) => {
             if let Command::GiveWork { agent, task, run } = cmd.as_ref() {
-                m.give_sent = Some((agent.clone(), task.clone(), *run));
+                m.give_sent = Some(SentTask {
+                    agent: agent.clone(),
+                    task: task.clone(),
+                    run: *run,
+                    held: g.held.clone(),
+                });
             }
             m.offer_held_task();
             if let Command::SendMessage { to, .. } = cmd.as_ref() {

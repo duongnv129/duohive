@@ -522,6 +522,8 @@ It is the only org layout, at every size (§3). auth-service is selected and Des
     The reply is left out when the last-reply setting `v` is off (§4.11), always in the 32-column pane (§3), when fewer than 8 cells are left for it, when the agent has no reply, and when the agent has a problem.
   - **A problem** (an error, a missing directory, a failed worktree) or a notice (an untested CLI version) is a line under the agent's row, indented under its name, in `status.error` (`fg.muted` for a notice), wrapped at the pane's edge onto up to three lines with the last cut by `…` so the fix hint is kept (§4.12).
     It is there whether or not the agent is selected, so selecting never moves a row.
+  - **A waiting task** (§4.5) is a line like a notice, after any other: `task waiting · space to try again`, or `2 tasks waiting · space to try again`.
+    A folded team or role has it under its own row, as `task waiting for billing-api` or `2 tasks waiting`.
 - **Time and reply columns.**
   With room for a reply (the setting on and at least 8 cells left after the time) the time sits right after the name column, which is shared by every visible agent, so rows without a reply keep it there too.
   Without room (the setting off, the 32-column pane, or a very long name column) the time moves to the right edge of the row.
@@ -1074,7 +1076,7 @@ The dialog looks and works like a form (§4.4.1): the task is the same text box 
 `enter` adds a line in the task, moves on from the other rows, and presses the focused button.
 The rows under the task always show.
 `Give work` is disabled while the task is empty.
-`esc` and `Cancel` close the dialog at once when the task is empty or already sent; otherwise they ask before dropping it, as a form does.
+`esc` and `Cancel` close the dialog at once when the task is empty or already sent; otherwise they ask before dropping it, as a form does (`esc` on a waiting task keeps it, below).
 `space` on a team or on Duo does nothing, and the footer says "space gives work to an agent or a role".
 
 What happens depends on the agent's state:
@@ -1089,9 +1091,15 @@ What happens depends on the agent's state:
 
 - a further Give work to that agent is refused with "<agent> is still taking the last task";
 - if no sign comes, the footer says "<agent> didn't take the task: no sign it started" and Give work opens again with the task filled in (`ctrl+s to try again`).
-  The same happens at once, with "<agent> has a question open" as the reason, when its terminal shows a permission prompt or a question: nothing is typed.
-  When a dialog or typing is already open, the footer says "· space to try again" instead, and the task waits.
-  Several can wait: `space` on an agent opens its oldest, and when Give work closes, the footer names the next one.
+  When a dialog or typing is already open, the footer says "· space to try again" instead, and the task waits;
+- when its terminal shows a permission prompt or a question, nothing is typed and the task waits at once, with "<agent> has a question open" as the reason.
+  Give work stays closed, since it would cover the agent you must answer.
+
+**A waiting task** shows as a line under its agent's row (§4.1.5) until it is taken back.
+`space` on the agent opens its oldest in Give work, and when Give work closes, the footer names the next one.
+There `esc` puts the task back with your edits (`esc keep for later`), so you can still go and answer; `Cancel` asks before dropping it, as above.
+A waiting task that is refused again waits again or opens again, by the same rules.
+Waiting tasks are not saved: quitting loses them.
 
 **A stopped agent** starts a fresh session with the task:
 

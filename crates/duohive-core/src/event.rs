@@ -197,6 +197,9 @@ pub enum Event {
         task: String,
         /// Why.
         reason: String,
+        /// Whether a question on the agent's screen held it back: it can't go in before the
+        /// user answers.
+        question: bool,
     },
     /// The worktrees changed.
     Worktrees(Vec<WorktreeRow>),
@@ -525,6 +528,7 @@ mod tests {
                 agent: n("a"),
                 task: "Fix the \"flaky\" test\nthen run $(it) ✓".into(),
                 reason: "no sign it started".into(),
+                question: false,
             },
             Event::Worktrees(vec![WorktreeRow {
                 agent: n("a"),
