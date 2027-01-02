@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use duohive_core::card::{Card, CardChange, CardId, CardOutcome, CardSource};
 use duohive_core::chat::{ChatEntry, ChatId, ChatKind};
+use duohive_core::cli_kind::CliKind;
 use duohive_core::goal::{GoalRow, GoalState};
 use duohive_core::hook::HookMessage;
 use duohive_core::inbox::{Message, MessageId, MessageKind, MessageStatus, Sender};
@@ -57,6 +58,7 @@ fn row(state: AgentState) -> SessionRow {
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     }
 }
 
@@ -81,10 +83,10 @@ fn user_version(conn: &rusqlite::Connection) -> i64 {
 fn migrations_apply_once_and_set_user_version() {
     let (_t, paths) = temp_paths();
     let first = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&first), 12);
+    assert_eq!(user_version(&first), 13);
     drop(first);
     let second = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&second), 12);
+    assert_eq!(user_version(&second), 13);
 }
 
 #[test]
@@ -511,7 +513,7 @@ fn migration_3_applies_on_v2_db() {
         .unwrap();
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
 }
 
 #[test]
@@ -529,7 +531,7 @@ fn migration_4_applies_on_v3_db() {
              INSERT INTO sessions (agent, token, window, state, quiet, quiet_since, from_screen, since,
                error, last_reply, task_at_launch, saw_end_hook, last_task)
                VALUES ('Duo', 'tok-d', '@1', 'idle', 0, NULL, 0, 1, NULL, NULL, 0, 0, NULL);
-             ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 3;",
+             ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 3;",
         )
         .unwrap();
     }
@@ -540,7 +542,7 @@ fn migration_4_applies_on_v3_db() {
     assert_eq!(store.take_queued_tool_calls().unwrap(), vec![]);
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
 }
 
 #[test]
@@ -680,7 +682,7 @@ fn migration_5_applies() {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
             "DROP TABLE goals; DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; DROP TABLE chat; DROP TABLE messages;
-             ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 4;",
+             ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 4;",
         )
         .unwrap();
     }
@@ -690,7 +692,7 @@ fn migration_5_applies() {
     store.save_message(&first).unwrap();
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
     let sender: Option<String> = conn
         .query_row("SELECT sender FROM messages WHERE id = 1", [], |r| r.get(0))
         .unwrap();
@@ -769,7 +771,7 @@ fn migration_6_applies() {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
             "DROP TABLE goals; DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; DROP TABLE chat;
-             ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 5;",
+             ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 5;",
         )
         .unwrap();
     }
@@ -780,7 +782,7 @@ fn migration_6_applies() {
     assert_eq!(store.load_chat(500).unwrap(), vec![first]);
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
     let kind: String = conn
         .query_row("SELECT kind FROM chat WHERE id = 1", [], |r| r.get(0))
         .unwrap();
@@ -899,7 +901,7 @@ fn migration_7_applies() {
     {
         let conn = open_db(&paths.state_db(), BUSY).unwrap();
         conn.execute_batch(
-            "DROP TABLE goals; DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 6;",
+            "DROP TABLE goals; DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; DROP TABLE cards; ALTER TABLE sessions DROP COLUMN cli_session_id; ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 6;",
         )
             .unwrap();
     }
@@ -917,7 +919,7 @@ fn migration_7_applies() {
     assert_eq!(store.load_cards().unwrap(), vec![first]);
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
     let source: String = conn
         .query_row("SELECT source FROM cards WHERE id = 1", [], |r| r.get(0))
         .unwrap();
@@ -954,7 +956,7 @@ fn migration_8_keeps_existing_rows() {
              INSERT INTO sessions (agent, token, window, state, quiet, quiet_since, from_screen, since,
                error, last_reply, task_at_launch, saw_end_hook, last_task)
                VALUES ('auth-service', 'tok-1', '@3', 'idle', 0, NULL, 0, 1, NULL, 'hi', 0, 0, 'old task');
-             ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; PRAGMA user_version = 7;",
+             ALTER TABLE sessions DROP COLUMN interrupted_from; DROP TABLE ui_state; ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 7;",
         )
         .unwrap();
     }
@@ -965,7 +967,7 @@ fn migration_8_keeps_existing_rows() {
     assert_eq!(rows[0].last_task.as_deref(), Some("old task"));
     drop(store);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
 }
 
 #[test]
@@ -1041,12 +1043,12 @@ fn migration_9_applies_to_a_v8_database() {
         "DROP TABLE goals; DROP TABLE tasks; DROP TABLE task_daily; DROP TABLE usage_counters; DROP TABLE prompt_versions; DROP TABLE reviews; DROP TABLE usage_erased; ALTER TABLE cards DROP COLUMN review; ALTER TABLE cards DROP COLUMN reason;
          DROP TABLE IF EXISTS ui_state;
          ALTER TABLE sessions DROP COLUMN interrupted_from;
-         PRAGMA user_version = 8;",
+         ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 8;",
     )
     .unwrap();
     drop(old);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
     conn.execute_batch("SELECT interrupted_from FROM sessions; SELECT key, value FROM ui_state;")
         .unwrap();
 }
@@ -1115,12 +1117,46 @@ fn migration_12_keeps_existing_rows() {
         .save_session(&kept)
         .unwrap();
     let old = rusqlite::Connection::open(paths.state_db()).unwrap();
-    old.execute_batch("DROP TABLE goals; PRAGMA user_version = 11;")
-        .unwrap();
+    old.execute_batch(
+        "DROP TABLE goals; ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 11;",
+    )
+    .unwrap();
     drop(old);
     let mut store = SqliteStore::open(&paths).unwrap();
     assert_eq!(store.load_sessions().unwrap(), vec![kept]);
     assert_eq!(store.load_goals().unwrap(), vec![]);
     let conn = open_db(&paths.state_db(), BUSY).unwrap();
-    assert_eq!(user_version(&conn), 12);
+    assert_eq!(user_version(&conn), 13);
+}
+
+#[test]
+fn session_row_keeps_its_cli() {
+    let (_t, paths) = temp_paths();
+    let mut store = SqliteStore::open(&paths).unwrap();
+    for cli in [Some(CliKind::Claude), Some(CliKind::Opencode), None] {
+        let r = SessionRow {
+            cli,
+            ..row(AgentState::Idle)
+        };
+        store.save_session(&r).unwrap();
+        assert_eq!(store.load_sessions().unwrap(), vec![r]);
+    }
+}
+
+#[test]
+fn migration_13_keeps_existing_rows() {
+    let (_t, paths) = temp_paths();
+    let kept = row(AgentState::Working);
+    SqliteStore::open(&paths)
+        .unwrap()
+        .save_session(&kept)
+        .unwrap();
+    let old = rusqlite::Connection::open(paths.state_db()).unwrap();
+    old.execute_batch("ALTER TABLE sessions DROP COLUMN cli; PRAGMA user_version = 12;")
+        .unwrap();
+    drop(old);
+    let mut store = SqliteStore::open(&paths).unwrap();
+    assert_eq!(store.load_sessions().unwrap(), vec![kept]);
+    let conn = open_db(&paths.state_db(), BUSY).unwrap();
+    assert_eq!(user_version(&conn), 13);
 }

@@ -137,6 +137,7 @@ pub(super) fn cfg_with_view(reduce_motion: bool, view: &FakePaneView) -> AppConf
         },
         utc_offset_secs: 0,
         no_color: false,
+        over_ssh: false,
         editor: Some("nano -w".to_owned()),
         dirs: std::sync::Arc::new(duohive_core::testkit::FakeDirs::new(Default::default())),
         home: PathBuf::from("/home/me"),

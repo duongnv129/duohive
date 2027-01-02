@@ -371,6 +371,7 @@ fn in_use_survives_restart() {
             launched_as_duo: false,
             cli_session_id: None,
             interrupted_from: None,
+            cli: None,
         },
     );
     let events = h.engine.start_up();
@@ -430,6 +431,7 @@ fn restart_without_its_window_is_not_in_use() {
             launched_as_duo: false,
             cli_session_id: None,
             interrupted_from: None,
+            cli: None,
         },
     );
     h.engine.start_up();
@@ -724,6 +726,7 @@ fn held_agent_worktree_is_in_use() {
             launched_as_duo: false,
             cli_session_id: None,
             interrupted_from: None,
+            cli: None,
         },
     );
     h.engine.start_up();
@@ -777,6 +780,7 @@ fn session_in(h: &Harness, agent: &str, task: &str, window: &str) {
             launched_as_duo: false,
             cli_session_id: None,
             interrupted_from: None,
+            cli: None,
         },
     );
 }
@@ -925,6 +929,7 @@ fn a_marked_agents_worktree_survives_a_check() {
             launched_as_duo: false,
             cli_session_id: Some("ses_abc123".into()),
             interrupted_from: None,
+            cli: None,
         },
     );
     h.engine.start_up();

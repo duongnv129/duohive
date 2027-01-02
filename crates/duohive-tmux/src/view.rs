@@ -14,7 +14,9 @@ use std::time::Duration;
 
 use duohive_core::names::AgentName;
 use duohive_core::ports::PaneView;
-use duohive_core::view::{PaneChunk, PaneInput, PaneSize, PaneStream, StreamId, ViewError};
+use duohive_core::view::{
+    DragStep, PaneChunk, PaneInput, PaneSize, PaneStream, StreamId, ViewError,
+};
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::Instant;
@@ -39,7 +41,13 @@ const MAX_BACKLOG: usize = 1024 * 1024;
 /// How long the worker waits for the reply to a lookup or an open.
 const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// The live pane view. Dropping it stops its thread and the viewer connection.
+/// How long stopping waits for tmux to take what was sent, a held drag's release
+/// included: DuoHive quits on time even when tmux doesn't answer.
+const STOP_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// The live pane view. Dropping it stops its thread and the viewer connection, and blocks
+/// until tmux has taken what was sent, for at most [`STOP_TIMEOUT`]: the process may exit
+/// right after.
 pub struct TmuxPaneView {
     requests: mpsc::UnboundedSender<Req>,
     shared: Arc<Shared>,
@@ -84,6 +92,19 @@ enum Req {
     Resize(StreamId, PaneSize),
     Send(StreamId, PaneInput),
     Scrollback(StreamId, u16, oneshot::Sender<Vec<u8>>),
+    /// The view was dropped: stop, then answer.
+    Stop(std::sync::mpsc::Sender<()>),
+}
+
+impl Drop for TmuxPaneView {
+    fn drop(&mut self) {
+        let (stopped_tx, stopped) = std::sync::mpsc::channel();
+        if self.requests.send(Req::Stop(stopped_tx)).is_ok()
+            && stopped.recv_timeout(STOP_TIMEOUT).is_err()
+        {
+            tracing::warn!("the pane view didn't stop within {STOP_TIMEOUT:?}");
+        }
+    }
 }
 
 impl TmuxPaneView {
@@ -221,6 +242,21 @@ struct Live {
     ready: bool,
     /// Bytes waiting for room in the stream.
     backlog: Vec<u8>,
+    /// The last cell (column, row) and encoding sent for a drag whose button is still down.
+    held: Option<(u16, u16, bool)>,
+}
+
+impl Live {
+    /// The release a held drag still owes the CLI, as input; `None` with no button down.
+    fn take_release(&mut self) -> Option<PaneInput> {
+        let (col, row, sgr) = self.held.take()?;
+        Some(PaneInput::Drag {
+            step: DragStep::Release,
+            col,
+            row,
+            sgr,
+        })
+    }
 }
 
 /// What the worker does with the reply to a tagged line it didn't wait for.
@@ -272,8 +308,10 @@ impl Worker {
     async fn run(mut self, mut requests: mpsc::UnboundedReceiver<Req>) {
         loop {
             match self.next_event(&mut requests).await {
-                Event::Request(None) => {
-                    self.close_live(Some("the pane view stopped"));
+                Event::Request(None) => return self.stop().await,
+                Event::Request(Some(Req::Stop(stopped))) => {
+                    self.stop().await;
+                    let _ = stopped.send(());
                     return;
                 }
                 Event::Request(Some(req)) => self.serve(req).await,
@@ -313,6 +351,8 @@ impl Worker {
                 }
             }
             Req::Send(id, input) => self.send_input(id, &input).await,
+            // `run` ends on it.
+            Req::Stop(_) => {}
             Req::Scrollback(id, lines, tx) => {
                 if let Some(live) = self.live_for(id) {
                     match q(&live.target.pane) {
@@ -376,6 +416,7 @@ impl Worker {
             tx,
             ready: false,
             backlog: Vec::new(),
+            held: None,
         });
         let reply = self.call(line.0, line.1).await;
         // A notice read while waiting may have closed it already.
@@ -417,6 +458,39 @@ impl Worker {
             Ok((line, 0)) if line.is_empty() => {}
             Ok((line, blocks)) => self.send_tagged(line, blocks, Pending::Input(id)),
             Err(e) => tracing::warn!(e, "input can't be sent"),
+        }
+        if let PaneInput::Drag {
+            step,
+            col,
+            row,
+            sgr,
+        } = *input
+            && let Some(live) = &mut self.live
+        {
+            live.held = (step != DragStep::Release).then_some((col, row, sgr));
+        }
+    }
+
+    /// The command for the release a held drag owes the viewed pane.
+    fn release_line(&mut self) -> Option<(String, usize)> {
+        let live = self.live.as_mut()?;
+        let release = live.take_release()?;
+        input_line(&live.target.pane, &release, &self.buffer)
+            .inspect_err(|e| tracing::warn!(e, "the drag's release can't be sent"))
+            .ok()
+    }
+
+    /// Closes the stream and waits until tmux has answered every line sent before: the
+    /// connection ends with the worker, and a line still queued would end with it, such as
+    /// the release of a drag whose stream closed just before.
+    async fn stop(&mut self) {
+        self.close_live(Some("the pane view stopped"));
+        // Replies come in order, so this one follows all the others.
+        let last = self.call("refresh-client -f no-output".into(), 1);
+        match tokio::time::timeout(STOP_TIMEOUT, last).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => tracing::debug!(%e, "stopping: the last lines weren't confirmed"),
+            Err(_) => tracing::debug!("stopping: tmux didn't answer in time"),
         }
     }
 
@@ -596,8 +670,12 @@ impl Worker {
     }
 
     /// Ends the open stream (with `Closed { reason }` as its last chunk, after any
-    /// backlog) and silences the viewer again.
+    /// backlog) and silences the viewer again. A drag still held is released first: the
+    /// release the TUI queued may be dropped with the stream.
     fn close_live(&mut self, reason: Option<&str>) {
+        if let Some((line, blocks)) = self.release_line() {
+            self.send_tagged(line, blocks, Pending::Ignore);
+        }
         let Some(live) = self.live.take() else { return };
         self.shared.clear(live.id);
         if let Some(reason) = reason {

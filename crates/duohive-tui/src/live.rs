@@ -24,7 +24,9 @@ use duohive_core::command::Command;
 use duohive_core::names::AgentName;
 use duohive_core::ports::PaneView;
 use duohive_core::status::Status;
-use duohive_core::view::{PaneChunk, PaneInput, PaneKey, PaneSize, PaneStream, StreamId, Wheel};
+use duohive_core::view::{
+    DragStep, PaneChunk, PaneInput, PaneKey, PaneSize, PaneStream, StreamId, Wheel, X10_MAX,
+};
 use tokio::sync::mpsc::error::TryRecvError;
 use tokio::sync::oneshot;
 use tokio::time::Instant;
@@ -87,7 +89,12 @@ pub(crate) struct Live {
     reopen_deferred: bool,
     /// The agent the engine was last told you type into (P3-D19).
     typing_sent: Option<AgentName>,
+    /// The encoding of the drag the CLI is being sent, from its press to its release.
+    drag_sgr: Option<bool>,
     no_color: bool,
+    /// DuoHive runs over SSH: a CLI would copy to the remote machine's clipboard, so drags
+    /// stay DuoHive's.
+    over_ssh: bool,
 }
 
 /// Why a stream is dropped.
@@ -101,7 +108,7 @@ enum Close {
 }
 
 impl Live {
-    pub(crate) fn new(view: Arc<dyn PaneView>, no_color: bool) -> Self {
+    pub(crate) fn new(view: Arc<dyn PaneView>, no_color: bool, over_ssh: bool) -> Self {
         Self {
             view,
             stream: None,
@@ -114,7 +121,9 @@ impl Live {
             recheck: None,
             reopen_deferred: false,
             typing_sent: None,
+            drag_sgr: None,
             no_color,
+            over_ssh,
         }
     }
 
@@ -257,6 +266,7 @@ impl Live {
                 // A snapshot or a history request belongs to the old stream.
                 self.snapshot = None;
                 self.scrollback = None;
+                self.drag_sgr = None;
                 m.scrolled = false;
                 m.forget_terminal_press();
                 old.agent == p.agent && old.had_reset
@@ -353,6 +363,7 @@ impl Live {
         self.snapshot = None;
         self.scrollback = None;
         self.reopen_deferred = false;
+        self.drag_sgr = None;
         m.scrolled = false;
         m.live_agent = None;
         m.forget_terminal_press();
@@ -374,14 +385,28 @@ impl Live {
         }
     }
 
-    /// The agent whose live terminal shows: its stream has delivered a `Reset`.
-    /// Tells the model which agent's terminal shows, and starts the Typing a click or
-    /// `enter` asked for once it is that agent's.
+    /// Tells the model which agent's terminal shows and whether its CLI takes drags, and
+    /// starts the Typing a click or `enter` asked for once it is that agent's.
     fn publish_live_agent(&self, m: &mut UiModel) {
         m.live_agent = self.shown_agent().cloned();
+        m.drag_reach = self.drag_reach();
         m.start_wanted_typing();
     }
 
+    /// The last column and row a drag for the CLI can start on: X10 can't name a press past
+    /// [`X10_MAX`]. `None` when drags are DuoHive's own.
+    fn drag_reach(&self) -> Option<u16> {
+        if self.over_ssh || self.snapshot.is_some() {
+            return None;
+        }
+        self.shown_agent()?;
+        match self.term.as_ref()?.mouse_mode() {
+            MouseMode::On { sgr, drag: true } => Some(if sgr { u16::MAX } else { X10_MAX }),
+            _ => None,
+        }
+    }
+
+    /// The agent whose live terminal shows: its stream has delivered a `Reset`.
     fn shown_agent(&self) -> Option<&AgentName> {
         let open = self.stream.as_ref()?;
         (open.had_reset && self.term.is_some()).then_some(&open.agent)
@@ -445,10 +470,35 @@ impl Live {
         }
     }
 
+    /// One step of a drag on `agent`'s live terminal. A `Press` needs a CLI that takes drags
+    /// now; the steps after it keep its encoding, and the release is sent even if the CLI
+    /// has stopped reporting the mouse since.
+    pub(crate) fn drag(&mut self, agent: &AgentName, step: DragStep, col: u16, row: u16) {
+        if self.shown_agent() != Some(agent) {
+            return;
+        }
+        if step == DragStep::Press {
+            self.drag_sgr = self.drag_reach().and(self.wants_mouse());
+        }
+        let Some(sgr) = self.drag_sgr else { return };
+        if step == DragStep::Move && self.wants_mouse().is_none() {
+            return;
+        }
+        if step == DragStep::Release {
+            self.drag_sgr = None;
+        }
+        self.send(PaneInput::Drag {
+            step,
+            col,
+            row,
+            sgr,
+        });
+    }
+
     /// `Some(sgr)` when the live terminal's program turned mouse reporting on.
     fn wants_mouse(&self) -> Option<bool> {
         match self.term.as_ref()?.mouse_mode() {
-            MouseMode::On { sgr } => Some(sgr),
+            MouseMode::On { sgr, .. } => Some(sgr),
             MouseMode::Off => None,
         }
     }
@@ -581,7 +631,7 @@ mod tests {
     /// auth-service (working) selected on a 120×36 screen, its stream open with a `Reset`.
     pub(super) fn opened() -> (Live, FakePaneView, UiModel, Instant) {
         let view = FakePaneView::default();
-        let mut live = Live::new(Arc::new(view.clone()), false);
+        let mut live = Live::new(Arc::new(view.clone()), false, false);
         let mut m = spec_model();
         m.selected = NodeKey::Agent(n("auth-service"));
         m.screen = Rect::new(0, 0, 120, 36);
@@ -623,7 +673,7 @@ mod tests {
 
     #[test]
     fn a_ready_null_view_leaves_nothing_armed() {
-        let mut live = Live::new(Arc::new(duohive_core::ports::NoPaneView), false);
+        let mut live = Live::new(Arc::new(duohive_core::ports::NoPaneView), false, false);
         let mut m = spec_model();
         m.selected = NodeKey::Agent(n("auth-service"));
         m.screen = Rect::new(0, 0, 120, 36);

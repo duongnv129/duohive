@@ -61,6 +61,7 @@ fn title_shows_worktree_or_directory() {
     set_directory(&mut m.org, "auth-service", "~/code/auth");
     assert!(m.apply(Event::AgentRunChanged {
         agent: n("auth-service"),
+        cli: Some(CliKind::Claude),
         worktree: Some(TaskId("retry-loop".into())),
         delivery_pending: false,
     }));
@@ -71,6 +72,7 @@ fn title_shows_worktree_or_directory() {
     );
     assert!(m.apply(Event::AgentRunChanged {
         agent: n("auth-service"),
+        cli: Some(CliKind::Claude),
         worktree: None,
         delivery_pending: false,
     }));

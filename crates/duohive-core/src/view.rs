@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::names::AgentName;
 
+/// X10 mouse reports carry a cell as one byte past 32, so 223 is the last column and row
+/// they can name.
+pub const X10_MAX: u16 = 223;
+
 /// A pane's size in character cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PaneSize {
@@ -48,6 +52,30 @@ pub enum PaneInput {
         /// The CLI asked for SGR encoding (mode 1006).
         sgr: bool,
     },
+    /// One step of a drag with the left button, for a CLI whose mouse reporting includes
+    /// movement (mode 1002 or 1003); the fields are those of [`PaneInput::Mouse`]. Every
+    /// `Press` is followed by one `Release`: the view sends it if the stream closes first.
+    Drag {
+        /// What the button or the pointer did.
+        step: DragStep,
+        /// The pointer's column in the pane, from 1.
+        col: u16,
+        /// The pointer's row in the pane, from 1.
+        row: u16,
+        /// The CLI asked for SGR encoding (mode 1006).
+        sgr: bool,
+    },
+}
+
+/// One step of a drag.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DragStep {
+    /// The button went down.
+    Press,
+    /// The pointer moved to another cell with the button down.
+    Move,
+    /// The button came up.
+    Release,
 }
 
 /// A wheel tick's direction.

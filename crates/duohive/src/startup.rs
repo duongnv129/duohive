@@ -136,6 +136,7 @@ pub async fn run_app_main() -> ExitCode {
             settings: handle.settings.clone(),
             utc_offset_secs: utc_offset_secs(var(&env, "TZ")),
             no_color: var(&env, "NO_COLOR").is_some(),
+            over_ssh: var(&env, "SSH_CONNECTION").is_some(),
             editor: env.get("EDITOR").cloned(),
             dirs: Arc::new(FsDirProbe),
             home,

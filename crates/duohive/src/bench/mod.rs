@@ -761,6 +761,7 @@ async fn measure_reopen(env: &BenchEnv, exe: &std::path::Path) -> Result<f64, Be
         settings: handle.settings.clone(),
         utc_offset_secs: 0,
         no_color: true,
+        over_ssh: false,
         editor: None,
         dirs: Arc::new(NoDirs),
         home: env.home(),
