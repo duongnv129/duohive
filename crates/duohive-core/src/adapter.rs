@@ -43,6 +43,15 @@ pub enum ModelListError {
 /// `Enter` (TD §5.5).
 pub type DialogCheck = fn(&str) -> bool;
 
+/// What the screen is read for around a paste (TD §5.5).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ScreenChecks {
+    /// It asks you something: no key at all.
+    pub question: Option<DialogCheck>,
+    /// It shows a dialog that the keys before a paste close.
+    pub dialog: Option<DialogCheck>,
+}
+
 /// What a hook tells the engine.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HookSignal {
@@ -216,20 +225,29 @@ pub trait CliAdapter: Send + Sync {
     /// Keys that submit after a paste.
     fn submit_keys(&self) -> Vec<Key>;
     /// Keys sent before a next-turn task is pasted, which happens only at rest
-    /// (e.g. `Escape` to close a dialog that would swallow the paste).
+    /// (e.g. `Escape` to close a dialog that would swallow the paste). With a
+    /// [`Self::dialog_check`], only while the screen shows a dialog.
     fn before_paste_keys(&self) -> Vec<Key> {
         Vec::new()
     }
-    /// Reads the screen around a next-turn paste: while it shows a dialog, the
-    /// runtime sends `before_paste_keys` again instead of pasting, and never
-    /// sends `submit_keys` (TD §5.5). `None` reads nothing.
+    /// Reads the screen around a paste: while it shows a dialog, which
+    /// `before_paste_keys` closes, the runtime sends those again instead of
+    /// pasting, and never sends `submit_keys` (TD §5.5). `None` reads nothing.
     fn dialog_check(&self) -> Option<DialogCheck> {
         None
     }
-    /// Reads the screen around a paste into a working agent, which may be asking you
-    /// something DuoHive hasn't heard of yet: while it does, nothing is submitted (TD §5.9).
+    /// Reads the screen before each key DuoHive types: while the CLI asks you something (an
+    /// approval, a question), whatever state the agent is shown in, it gets no key, since any
+    /// key could answer it (TD §5.5).
     fn question_check(&self) -> Option<DialogCheck> {
-        self.dialog_check()
+        None
+    }
+    /// Both checks, as the runtime takes them.
+    fn screen_checks(&self) -> ScreenChecks {
+        ScreenChecks {
+            question: self.question_check(),
+            dialog: self.dialog_check(),
+        }
     }
     /// Sn.8 lists a start-up prompt (trust, login, update notice): D2, Task 13.
     fn startup_prompts(&self) -> bool;

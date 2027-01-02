@@ -12,9 +12,10 @@ mod support;
 use std::os::unix::fs::PermissionsExt;
 use std::time::{Duration, Instant};
 
-use duohive_core::adapter::Interrupt;
+use duohive_core::adapter::{Interrupt, ScreenChecks};
 use duohive_core::launch::{Key, LaunchFile, WindowId};
-use duohive_core::ports::{LiveWindow, Runtime, RuntimeEvent};
+use duohive_core::names::AgentName;
+use duohive_core::ports::{HeldBy, LiveWindow, Runtime, RuntimeEvent};
 use duohive_tmux::runtime::{TmuxError, TmuxRuntime, tmux_version};
 use support::{TestServer, agent, read_when_ready};
 
@@ -239,7 +240,7 @@ async fn stop_sends_quit_keys() {
     let a = agent("a");
     rt.start(&a, srv.sh(r#"read l; [ "$l" = q ] && exit 0; exit 1"#));
     let w = ev.started(&a).await;
-    rt.stop(&a, vec![Key::Text("q".into()), Key::Enter], SECS(5));
+    rt.stop(&a, vec![Key::Text("q".into()), Key::Enter], None, SECS(5));
     let got = ev.wait_for(SECS(3), |e| is_pane_died(e, &w)).await;
     assert_eq!(
         got,
@@ -261,7 +262,12 @@ async fn stop_sends_text_with_a_leading_dash_literally() {
         srv.sh(r#"read l; [ "$l" = '-x #{q}' ] && exit 0; exit 1"#),
     );
     let w = ev.started(&a).await;
-    rt.stop(&a, vec![Key::Text("-x #{q}".into()), Key::Enter], SECS(5));
+    rt.stop(
+        &a,
+        vec![Key::Text("-x #{q}".into()), Key::Enter],
+        None,
+        SECS(5),
+    );
     let got = ev.wait_for(SECS(3), |e| is_pane_died(e, &w)).await;
     assert!(
         matches!(
@@ -283,7 +289,7 @@ async fn stop_kills_after_grace() {
     rt.start(&a, srv.sh("trap '' INT; sleep 100"));
     let w = ev.started(&a).await;
     let t0 = Instant::now();
-    rt.stop(&a, vec![Key::CtrlC], SECS(1));
+    rt.stop(&a, vec![Key::CtrlC], None, SECS(1));
     ev.wait_for(SECS(4), |e| is_window_gone(e, &w))
         .await
         .expect("WindowGone after grace");
@@ -301,7 +307,7 @@ async fn stop_with_no_quit_keys_kills_after_grace() {
     let a = agent("a");
     rt.start(&a, srv.sh("cat"));
     let w = ev.started(&a).await;
-    rt.stop(&a, Vec::new(), SECS(1));
+    rt.stop(&a, Vec::new(), None, SECS(1));
     ev.wait_for(SECS(4), |e| is_window_gone(e, &w))
         .await
         .expect("WindowGone after grace");
@@ -342,7 +348,7 @@ async fn paste_types_multiline_text() {
     rt.paste(
         &a,
         Vec::new(),
-        None,
+        ScreenChecks::default(),
         "line one\nline two".into(),
         vec![Key::Enter],
     );
@@ -369,7 +375,7 @@ async fn paste_sends_before_keys_first() {
     rt.paste(
         &a,
         vec![Key::Text("first ".into())],
-        None,
+        ScreenChecks::default(),
         "then".into(),
         vec![Key::Enter],
     );
@@ -388,6 +394,13 @@ async fn paste_sends_before_keys_first() {
 /// The stand-in dialog of the tests below.
 fn shows_dialog(screen: &str) -> bool {
     screen.contains("DIALOG")
+}
+
+fn dialog_check() -> ScreenChecks {
+    ScreenChecks {
+        dialog: Some(shows_dialog),
+        ..ScreenChecks::default()
+    }
 }
 
 /// Starts `script` (a raw-mode pane that draws `DIALOG` and then writes
@@ -423,7 +436,7 @@ async fn paste_closes_a_dialog_before_pasting() {
     rt.paste(
         &a,
         vec![Key::Escape],
-        Some(shows_dialog),
+        dialog_check(),
         "then".into(),
         vec![Key::Enter],
     );
@@ -461,7 +474,7 @@ async fn paste_gives_up_on_a_dialog_that_stays() {
     rt.paste(
         &a,
         vec![Key::Escape],
-        Some(shows_dialog),
+        dialog_check(),
         "then".into(),
         vec![Key::Enter],
     );
@@ -487,19 +500,19 @@ async fn paste_gives_up_on_a_dialog_that_stays() {
 async fn paste_holds_enter_when_a_dialog_opens_during_it() {
     let srv = TestServer::new();
     let (mut rt, mut ev) = srv.connect().await;
-    // No dialog until the paste's first byte (after the `Escape`).
+    // No dialog until the paste's first byte.
     let a = start_dialog_pane(
         &srv,
         &mut rt,
         &mut ev,
-        "stty raw -echo; echo up > ready; dd bs=1 count=2 >/dev/null 2>&1; \
+        "stty raw -echo; echo up > ready; dd bs=1 count=1 >/dev/null 2>&1; \
          printf DIALOG; exec cat > out",
     )
     .await;
     rt.paste(
         &a,
         vec![Key::Escape],
-        Some(shows_dialog),
+        dialog_check(),
         "then".into(),
         vec![Key::Enter],
     );
@@ -522,7 +535,7 @@ async fn paste_without_a_window_fails() {
     rt.paste(
         &agent("nobody"),
         Vec::new(),
-        None,
+        ScreenChecks::default(),
         "x".into(),
         vec![Key::Enter],
     );
@@ -813,7 +826,13 @@ async fn presses_come_first_then_the_paste_then_enter() {
         presses: 2,
         gap: Duration::from_millis(600),
     };
-    rt.interrupt_and_paste(&a, interrupt, None, "go".into(), vec![Key::Enter]);
+    rt.interrupt_and_paste(
+        &a,
+        interrupt,
+        ScreenChecks::default(),
+        "go".into(),
+        vec![Key::Enter],
+    );
     let out = srv.path("out");
     let deadline = Instant::now() + SECS(5);
     let read: Vec<(u64, u8)> = loop {
@@ -847,7 +866,13 @@ async fn interrupting_a_closed_window_reports_paste_failed() {
         presses: 1,
         gap: Duration::ZERO,
     };
-    rt.interrupt_and_paste(&agent("a"), interrupt, None, "go".into(), vec![Key::Enter]);
+    rt.interrupt_and_paste(
+        &agent("a"),
+        interrupt,
+        ScreenChecks::default(),
+        "go".into(),
+        vec![Key::Enter],
+    );
     let got = ev
         .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
         .await;
@@ -872,12 +897,18 @@ async fn a_question_during_a_paste_with_no_keys_before_gets_no_enter() {
     )
     .await;
     let enter = vec![Key::Enter];
-    rt.paste(&a, Vec::new(), Some(shows_dialog), "clear".into(), enter);
+    rt.paste(&a, Vec::new(), dialog_check(), "clear".into(), enter);
     let got = ev
         .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
         .await;
     assert!(
-        matches!(got, Some(RuntimeEvent::PasteFailed { dialog: true, .. })),
+        matches!(
+            got,
+            Some(RuntimeEvent::PasteFailed {
+                held_by: Some(_),
+                ..
+            })
+        ),
         "{:?}",
         ev.seen
     );
@@ -895,7 +926,7 @@ async fn a_goal_command_is_typed_and_only_its_text_pasted() {
     rt.paste(
         &a,
         Vec::new(),
-        None,
+        ScreenChecks::default(),
         "/goal Go\nnow".into(),
         vec![Key::Enter],
     );
@@ -914,4 +945,278 @@ async fn a_goal_command_is_typed_and_only_its_text_pasted() {
         assert!(Instant::now() < deadline, "{bytes:?}; events {:?}", ev.seen);
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+}
+
+/// As OpenCode's: a question is told from a dialog, and both can show.
+fn both_checks() -> ScreenChecks {
+    ScreenChecks {
+        question: Some(|screen| screen.contains("QUESTION")),
+        dialog: Some(shows_dialog),
+    }
+}
+
+/// Two `Escape`s, as OpenCode's interrupt.
+fn two_presses() -> Interrupt {
+    Interrupt {
+        key: Key::Escape,
+        presses: 2,
+        gap: Duration::from_millis(200),
+    }
+}
+
+/// Waits for the paste to be held back by the question, and returns whether its text can be
+/// sent again, and every byte the pane got after `script` handed over to `cat`.
+async fn held_by_question(srv: &TestServer, ev: &mut support::Events) -> (bool, String) {
+    let got = ev
+        .wait_for(SECS(5), |e| matches!(e, RuntimeEvent::PasteFailed { .. }))
+        .await;
+    let Some(RuntimeEvent::PasteFailed {
+        reason,
+        held_by: Some(HeldBy::Question { unsent }),
+        ..
+    }) = got
+    else {
+        panic!("{:?}", ev.seen)
+    };
+    assert_eq!(reason, "a has a question open");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let out = std::fs::read_to_string(srv.path("out")).unwrap_or_default();
+    (unsent, out)
+}
+
+/// An agent shown at rest can have a prompt open (TD §5.5): not even the first `Escape` goes in.
+#[tokio::test]
+async fn an_open_question_gets_no_key_at_all() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; printf QUESTION; echo up > ready; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let (esc, enter) = (vec![Key::Escape], vec![Key::Enter]);
+    rt.paste(&a, esc, both_checks(), "then".into(), enter);
+    assert_eq!(held_by_question(&srv, &mut ev).await, (true, String::new()));
+}
+
+#[tokio::test]
+async fn a_question_under_a_dialog_gets_no_key() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; printf 'DIALOG QUESTION'; echo up > ready; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let (esc, enter) = (vec![Key::Escape], vec![Key::Enter]);
+    rt.paste(&a, esc, both_checks(), "then".into(), enter);
+    assert_eq!(held_by_question(&srv, &mut ev).await, (true, String::new()));
+}
+
+#[tokio::test]
+async fn a_question_behind_a_closed_dialog_gets_no_text() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; printf DIALOG; echo up > ready; dd bs=1 count=1 \
+                  >/dev/null 2>&1; printf '\\033[2J\\033[HQUESTION'; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let (esc, enter) = (vec![Key::Escape], vec![Key::Enter]);
+    rt.paste(&a, esc, both_checks(), "then".into(), enter);
+    assert_eq!(held_by_question(&srv, &mut ev).await, (true, String::new()));
+}
+
+/// A delivery right as a turn ends can meet a subagent's prompt as it opens: an `Escape`
+/// sent just in case would turn it to "Reject".
+#[tokio::test]
+async fn with_no_dialog_the_keys_that_close_one_are_not_sent() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; echo up > ready; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let (esc, enter) = (vec![Key::Escape], vec![Key::Enter]);
+    rt.paste(&a, esc, both_checks(), "then".into(), enter);
+    let deadline = Instant::now() + SECS(5);
+    loop {
+        let out = std::fs::read_to_string(srv.path("out")).unwrap_or_default();
+        if out.ends_with('\r') {
+            assert_eq!(out, "then\r");
+            break;
+        }
+        assert!(Instant::now() < deadline, "{out:?}; events {:?}", ev.seen);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+/// Unlike a dialog, it gets no `Escape` either, and the text may be in the input box.
+#[tokio::test]
+async fn a_question_that_opens_during_the_paste_gets_no_more_keys() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; echo up > ready; dd bs=1 count=1 >/dev/null 2>&1; \
+                  printf QUESTION; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let (esc, enter) = (vec![Key::Escape], vec![Key::Enter]);
+    rt.paste(&a, esc, both_checks(), "then".into(), enter);
+    assert_eq!(
+        held_by_question(&srv, &mut ev).await,
+        (false, "hen".to_owned())
+    );
+}
+
+#[tokio::test]
+async fn a_question_after_a_typed_goal_command_gets_no_paste() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; echo up > ready; dd bs=1 count=1 >/dev/null 2>&1; \
+                  printf QUESTION; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let (text, enter) = ("/goal Go".to_owned(), vec![Key::Enter]);
+    rt.paste(&a, Vec::new(), both_checks(), text, enter);
+    assert_eq!(
+        held_by_question(&srv, &mut ev).await,
+        (false, "goal ".to_owned())
+    );
+}
+
+/// A goal interrupts a working agent, whose subagent may be asking (TD §5.9).
+#[tokio::test]
+async fn an_interrupt_is_not_pressed_into_a_question() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; printf QUESTION; echo up > ready; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let enter = vec![Key::Enter];
+    rt.interrupt_and_paste(&a, two_presses(), both_checks(), "go".into(), enter);
+    assert_eq!(held_by_question(&srv, &mut ev).await, (true, String::new()));
+}
+
+#[tokio::test]
+async fn a_question_between_two_presses_stops_the_second() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = "stty raw -echo; echo up > ready; dd bs=1 count=1 >/dev/null 2>&1; \
+                  printf QUESTION; exec cat > out";
+    let a = start_dialog_pane(&srv, &mut rt, &mut ev, script).await;
+    let enter = vec![Key::Enter];
+    rt.interrupt_and_paste(&a, two_presses(), both_checks(), "go".into(), enter);
+    assert_eq!(held_by_question(&srv, &mut ev).await, (true, String::new()));
+}
+
+/// The quit ends in `Enter`, which could approve the prompt (TD §5.5). `count` bytes are
+/// read before the question shows; returns what came after.
+async fn stop_with_a_question_after(count: u32) -> String {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let script = format!(
+        "stty raw -echo; echo up > ready; [ {count} = 0 ] || dd bs=1 count={count} \
+         >/dev/null 2>&1; printf QUESTION; echo up > asked; exec cat > out"
+    );
+    let a = agent("a");
+    rt.start(&a, srv.sh(&script));
+    let w = ev.started(&a).await;
+    let ready = if count == 0 { "asked" } else { "ready" };
+    read_when_ready(&srv.path(ready), SECS(5)).await;
+    let keys = vec![Key::Escape, Key::Text("/exit".into()), Key::Enter];
+    let t0 = Instant::now();
+    rt.stop(&a, keys, both_checks().question, SECS(30));
+    ev.wait_for(SECS(5), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed at once");
+    assert!(t0.elapsed() < SECS(5));
+    std::fs::read_to_string(srv.path("out")).unwrap_or_default()
+}
+
+#[tokio::test]
+async fn stop_sends_no_key_into_a_question() {
+    assert_eq!(stop_with_a_question_after(0).await, "");
+}
+
+#[tokio::test]
+async fn stop_sends_no_enter_into_a_question_that_opens_meanwhile() {
+    // `Escape` and the first letter of `/exit`.
+    assert_eq!(stop_with_a_question_after(2).await, "exit");
+}
+
+/// Makes tmux refuse `command` on this server, or take it again.
+fn refuse(srv: &TestServer, slot: u32, command: &str, on: bool) {
+    let option = format!("command-alias[{slot}]");
+    let alias = format!("{command}=refused-in-this-test");
+    let args: &[&str] = if on {
+        &["set-option", "-s", &option, &alias]
+    } else {
+        &["set-option", "-su", &option]
+    };
+    let out = srv.tmux(args);
+    assert!(out.status.success(), "{out:?}");
+}
+
+/// A pane that writes every byte it gets to `out`, and the quit keys of its stop.
+async fn recorder(
+    srv: &TestServer,
+    rt: &mut TmuxRuntime,
+    ev: &mut support::Events,
+) -> (AgentName, WindowId, Vec<Key>) {
+    let a = agent("a");
+    rt.start(
+        &a,
+        srv.sh("stty raw -echo; echo up > ready; exec cat > out"),
+    );
+    let w = ev.started(&a).await;
+    read_when_ready(&srv.path("ready"), SECS(5)).await;
+    let keys = vec![Key::Escape, Key::Text("/exit".into()), Key::Enter];
+    (a, w, keys)
+}
+
+fn keys_received(srv: &TestServer) -> String {
+    std::fs::read_to_string(srv.path("out")).unwrap_or_default()
+}
+
+/// What can't be read could be a prompt (TD §5.5).
+#[tokio::test]
+async fn stop_sends_no_key_when_the_screen_cannot_be_read() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let (a, w, keys) = recorder(&srv, &mut rt, &mut ev).await;
+    refuse(&srv, 100, "capture-pane", true);
+    rt.stop(&a, keys, both_checks().question, SECS(30));
+    ev.wait_for(SECS(5), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed at once");
+    assert_eq!(keys_received(&srv), "");
+}
+
+/// The kill can be lost with the read, so it is tried again after the grace period.
+#[tokio::test]
+async fn a_stop_whose_kill_failed_kills_after_the_grace_period() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let (a, w, keys) = recorder(&srv, &mut rt, &mut ev).await;
+    refuse(&srv, 100, "capture-pane", true);
+    refuse(&srv, 101, "kill-window", true);
+    rt.stop(&a, keys, both_checks().question, SECS(2));
+    tokio::time::sleep(SECS(1)).await;
+    assert!(srv.window_ids().contains(&w.0));
+    refuse(&srv, 101, "kill-window", false);
+    ev.wait_for(SECS(5), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed after the grace period");
+    assert_eq!(keys_received(&srv), "");
+}
+
+/// tmux hangs until the read times out; the client attached after that takes the kill.
+#[tokio::test]
+async fn stop_ends_when_the_connection_is_down() {
+    let srv = TestServer::new();
+    let (mut rt, mut ev) = srv.connect().await;
+    let (a, w, keys) = recorder(&srv, &mut rt, &mut ev).await;
+    let pid = srv.tmux_out(&["display-message", "-p", "#{pid}"]);
+    let signal = |signal: &str| {
+        let sent = std::process::Command::new("kill")
+            .args([signal, pid.trim()])
+            .status()
+            .unwrap();
+        assert!(sent.success(), "kill {signal} {pid}");
+    };
+    signal("-STOP");
+    rt.stop(&a, keys, both_checks().question, SECS(30));
+    tokio::time::sleep(SECS(6)).await;
+    signal("-CONT");
+    ev.wait_for(SECS(8), |e| is_window_gone(e, &w))
+        .await
+        .expect("killed once reattached");
+    assert_eq!(keys_received(&srv), "");
 }

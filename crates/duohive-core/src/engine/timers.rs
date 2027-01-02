@@ -78,7 +78,7 @@ impl Engine {
             return;
         };
         if rt.delivery.as_ref().is_some_and(|d| d.due <= now) {
-            out.extend(self.not_taken(agent, NO_SIGN.to_owned()));
+            out.extend(self.not_taken(agent, NO_SIGN.to_owned(), false));
         }
         let goal_due = self.agents.get(agent).and_then(|rt| rt.goal.due());
         if goal_due.is_some_and(|due| due <= now) {

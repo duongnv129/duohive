@@ -1,0 +1,39 @@
+   Background s • Touch c-perm • Touch c-bg i   Red or green   Colour and s ! New session                New session  +
+  ┃
+  ┃  △ Permission required
+  ┃
+  ┃  $ touch /tmp/demo/c-perm
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃
+  ┃   Allow once   Always allow   Reject                                   ctrl+f minimize  ⇆ select  enter confirm
+  ┃

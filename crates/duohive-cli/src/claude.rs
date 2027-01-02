@@ -239,9 +239,7 @@ impl CliAdapter for ClaudeAdapter {
     }
 
     fn question_check(&self) -> Option<DialogCheck> {
-        Some(|screen| {
-            screen_state(screen).is_some_and(|(state, _)| state == ScreenState::NeedsInput)
-        })
+        Some(question_open)
     }
 
     /// The workspace-trust dialog (S1.8).
@@ -363,6 +361,9 @@ fn text_blocks(message: &Value) -> Vec<String> {
 /// input box (the token count, "auto mode unavailable…"), not the working line.
 const NOTICE_INDENT: usize = 10;
 
+/// How many lines a prompt's keys can take in a narrow window.
+const KEYS_LINES: usize = 3;
+
 /// A full-width rule: only `─`, at least this many.
 const RULE_MIN: usize = 20;
 
@@ -387,6 +388,22 @@ fn screen_state(screen: &str) -> Option<(ScreenState, Option<WaitingOn>)> {
         return Some((ScreenState::NeedsInput, Some(WaitingOn::TrustFolder)));
     }
     is_approval(tail).then_some((ScreenState::NeedsInput, None))
+}
+
+/// Every prompt (approval, question, plan, trust) takes the place of the input box and ends in
+/// a line of keys with "esc to cancel" (2.1.358; "Esc to cancel" before), which a narrow
+/// window wraps. Wider than [`screen_state`]'s rule: a false reading only holds text back,
+/// while a missed prompt could be answered by it (TD §5.5).
+fn question_open(screen: &str) -> bool {
+    let lines = visible_lines(screen);
+    if input_box(&lines).is_some() {
+        return false;
+    }
+    let keys: Vec<&str> = lines[lines.len().saturating_sub(KEYS_LINES)..]
+        .iter()
+        .flat_map(|l| l.split_whitespace())
+        .collect();
+    keys.join(" ").to_lowercase().contains("esc to cancel")
 }
 
 /// The screen's lines without trailing spaces or trailing blank lines.

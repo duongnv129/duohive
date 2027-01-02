@@ -1,7 +1,8 @@
 //! The inbox (TD §6.3; P3-D16, P3-D18, P3-D19). A message waits until its
 //! recipient is at rest with nothing pending and nobody typing into it, goes
 //! in through the next-turn paste, and is delivered on P2-D11's sign that the
-//! agent took it. A paste that fails or isn't taken drops the message for good.
+//! agent took it. A paste that fails or isn't taken drops the message for good,
+//! except one a question held back before any of the text went in.
 
 use super::Engine;
 use super::lifecycle::GiveRefusal;
@@ -268,6 +269,31 @@ impl Engine {
         out.push(Event::MessageDelivered { id });
         self.publish_inbox(&to, out);
         self.review_delivered(id);
+    }
+
+    /// A question held `agent`'s pending delivery back before any of it went in: a message
+    /// waits in its inbox again, until the agent next comes to rest or you leave its
+    /// terminal. `false` for a task or a text you typed, which go back to you; a review's
+    /// request is sent as your text, but you never typed it, so it waits too.
+    pub(super) fn requeue_held(&mut self, agent: &AgentName, out: &mut Vec<Event>) -> bool {
+        let pending = self.agents.get(agent).and_then(|rt| rt.delivery.as_ref());
+        let Some(id) = pending.and_then(|d| d.message) else {
+            return false;
+        };
+        let review = self.review_task.is_some_and(|(request, _)| request == id);
+        let Some(m) = self.inbox.iter_mut().find(|m| m.id == id) else {
+            return false;
+        };
+        if m.from == Sender::You && m.kind == MessageKind::Text && !review {
+            return false;
+        }
+        m.status = MessageStatus::Queued;
+        self.save_message(id, out);
+        self.update_run(agent, out, |rt| rt.delivery = None);
+        self.publish_inbox(agent, out);
+        // Not tried again here: the question is still open.
+        self.recheck_waits(agent, out);
+        true
     }
 
     /// Message `id` will never be delivered.

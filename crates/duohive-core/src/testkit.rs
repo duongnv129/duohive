@@ -2,7 +2,7 @@
 
 use crate::adapter::{
     CliAdapter, CliPresence, DialogCheck, GoalSignal, HookCoverage, HookSignal, Interrupt,
-    LaunchError, ModelList, ModelListError, ScreenSignal, ScreenState,
+    LaunchError, ModelList, ModelListError, ScreenChecks, ScreenSignal, ScreenState,
 };
 use crate::alert::Alert;
 use crate::card::{Card, CardId};
@@ -213,8 +213,10 @@ pub enum RuntimeCall {
 pub struct FakeRuntime {
     /// Calls so far, oldest first.
     pub calls: Arc<Mutex<Vec<RuntimeCall>>>,
-    /// The dialog check of each `paste`, oldest first.
-    pub dialog_checks: Arc<Mutex<Vec<Option<DialogCheck>>>>,
+    /// The screen checks of each paste, oldest first.
+    pub paste_checks: Arc<Mutex<Vec<ScreenChecks>>>,
+    /// The question check of each `stop`, oldest first.
+    pub stop_checks: Arc<Mutex<Vec<Option<DialogCheck>>>>,
 }
 
 impl FakeRuntime {
@@ -227,7 +229,14 @@ impl Runtime for FakeRuntime {
     fn start(&mut self, agent: &AgentName, cmd: LaunchCommand) {
         self.record(RuntimeCall::Start(agent.clone(), cmd));
     }
-    fn stop(&mut self, agent: &AgentName, quit: Vec<Key>, grace: Duration) {
+    fn stop(
+        &mut self,
+        agent: &AgentName,
+        quit: Vec<Key>,
+        question: Option<DialogCheck>,
+        grace: Duration,
+    ) {
+        self.stop_checks.lock().unwrap().push(question);
         self.record(RuntimeCall::Stop(agent.clone(), quit, grace));
     }
     fn kill(&mut self, agent: &AgentName, window: &WindowId) {
@@ -237,22 +246,22 @@ impl Runtime for FakeRuntime {
         &mut self,
         agent: &AgentName,
         before: Vec<Key>,
-        dialog: Option<DialogCheck>,
+        checks: ScreenChecks,
         text: String,
         submit: Vec<Key>,
     ) {
-        self.dialog_checks.lock().unwrap().push(dialog);
+        self.paste_checks.lock().unwrap().push(checks);
         self.record(RuntimeCall::Paste(agent.clone(), before, text, submit));
     }
     fn interrupt_and_paste(
         &mut self,
         agent: &AgentName,
         interrupt: Interrupt,
-        dialog: Option<DialogCheck>,
+        checks: ScreenChecks,
         text: String,
         submit: Vec<Key>,
     ) {
-        self.dialog_checks.lock().unwrap().push(dialog);
+        self.paste_checks.lock().unwrap().push(checks);
         self.record(RuntimeCall::InterruptPaste(
             agent.clone(),
             interrupt,

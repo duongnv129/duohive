@@ -367,3 +367,101 @@ fn a_review_closes_when_duo_fails_or_stops_while_starting() {
         "{events:?}"
     );
 }
+
+/// The runtime found a question on Duo's screen before any text went in (TD §5.5).
+fn question_held(h: &mut Harness) -> Vec<Event> {
+    h.input(Input::Runtime(RuntimeEvent::PasteFailed {
+        agent: n("Duo"),
+        reason: "Duo has a question open".into(),
+        held_by: Some(crate::ports::HeldBy::Question { unsent: true }),
+    }))
+}
+
+/// You answer the question in Duo's terminal and leave it.
+fn answer_in_terminal(h: &mut Harness) {
+    h.send(Command::Typing {
+        agent: Some(n("Duo")),
+    });
+    h.send(Command::Typing { agent: None });
+}
+
+fn pastes_of(h: &Harness, text: &str) -> usize {
+    pastes_to(h, "Duo").iter().filter(|p| *p == text).count()
+}
+
+#[test]
+fn a_review_request_held_back_by_a_question_waits_then_opens_the_review() {
+    let (mut h, card) = with_review_card();
+    approve(&mut h, card.0);
+    let events = question_held(&mut h);
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::MessageDropped { .. })),
+        "{events:?}"
+    );
+    h.tick_at(Duration::from_secs(20));
+    assert_eq!(
+        pastes_of(&h, REVIEW_TASK),
+        1,
+        "typed into the open question"
+    );
+    assert!(h.engine.open_review.is_none());
+    answer_in_terminal(&mut h);
+    assert_eq!(pastes_of(&h, REVIEW_TASK), 2);
+    hook(&mut h, "Duo", "busy");
+    assert_eq!(h.engine.open_review.as_ref().map(|r| r.card), Some(card));
+    for _ in 0..MAX_REVIEW_PROPOSALS {
+        pend(&mut h, add_web());
+        h.engine.cards.clear();
+    }
+    let (result, _) = propose(&mut h, add_web());
+    assert_eq!(result.unwrap_err().code, ErrorCode::ReviewLimit);
+    hook(&mut h, "Duo", "turn-end");
+    assert_eq!(pastes_of(&h, REVIEW_TASK), 2, "delivered twice");
+}
+
+#[test]
+fn your_text_held_back_ahead_of_a_review_request_comes_back_alone() {
+    let (mut h, card) = with_review_card();
+    h.send(Command::SendMessage {
+        to: n("Duo"),
+        text: "hello".into(),
+    });
+    approve(&mut h, card.0);
+    let events = question_held(&mut h);
+    let dropped: Vec<&str> = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::MessageDropped { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(dropped, ["hello"]);
+    // The request is tried next, and held back by the same question.
+    question_held(&mut h);
+    answer_in_terminal(&mut h);
+    hook(&mut h, "Duo", "busy");
+    assert_eq!(h.engine.open_review.as_ref().map(|r| r.card), Some(card));
+}
+
+#[test]
+fn a_cards_answer_held_back_by_a_question_waits_for_the_answer() {
+    let mut h = Harness::new();
+    idle(&mut h, "Duo");
+    pend(&mut h, add_web());
+    let card = h.engine.cards[0].id;
+    approve(&mut h, card.0);
+    let before = pastes_to(&h, "Duo").len();
+    assert!(before > 0, "the answer was not typed");
+    question_held(&mut h);
+    answer_in_terminal(&mut h);
+    assert_eq!(pastes_to(&h, "Duo").len(), before + 1);
+    hook(&mut h, "Duo", "busy");
+    let m = h
+        .engine
+        .inbox
+        .iter()
+        .find(|m| m.kind == MessageKind::CardAnswer(card));
+    assert_eq!(m.map(|m| m.status.clone()), Some(MessageStatus::Delivered));
+}

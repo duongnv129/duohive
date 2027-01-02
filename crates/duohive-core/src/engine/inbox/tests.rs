@@ -15,7 +15,7 @@ use crate::command::Command;
 use crate::event::Event;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId, MessageKind, MessageStatus, Sender, frame};
-use crate::ports::RuntimeEvent;
+use crate::ports::{HeldBy, RuntimeEvent};
 use crate::status::AgentState;
 use crate::testkit::{RuntimeCall, n};
 use crate::tool::{CallId, SendOutcome, ToolCall, ToolOk, ToolResult};
@@ -262,7 +262,7 @@ fn paste_failure_drops_with_reason() {
     let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n("pay-qa"),
         reason: "a dialog stayed open".into(),
-        dialog: false,
+        held_by: None,
     }));
     let reason = "a dialog stayed open".to_owned();
     assert!(
@@ -273,6 +273,75 @@ fn paste_failure_drops_with_reason() {
         "{events:?}"
     );
     assert_eq!(stored(&h, id).status, MessageStatus::Dropped { reason });
+}
+
+/// The runtime found a question on `agent`'s screen before any text went in (TD §5.5).
+fn question_held(h: &mut Harness, agent: &str) -> Vec<Event> {
+    h.input(Input::Runtime(RuntimeEvent::PasteFailed {
+        agent: n(agent),
+        reason: format!("{agent} has a question open"),
+        held_by: Some(HeldBy::Question { unsent: true }),
+    }))
+}
+
+#[test]
+fn an_agents_message_held_back_by_a_question_waits_for_the_answer() {
+    let mut h = Harness::new();
+    idle(&mut h, "squad-1");
+    idle(&mut h, "pay-qa");
+    let (id, _) = sent(&message(&mut h, "squad-1", "pay-qa", "run the tests"));
+    let events = question_held(&mut h, "pay-qa");
+    assert!(
+        events.contains(&Event::InboxChanged {
+            agent: n("pay-qa"),
+            waiting: 1
+        }),
+        "{events:?}"
+    );
+    assert_eq!(stored(&h, id).status, MessageStatus::Queued);
+    // Not typed again while nothing changed: the question is still open.
+    h.tick_at(Duration::from_secs(20));
+    assert_eq!(pastes_to(&h, "pay-qa").len(), 1);
+    // You answer in its terminal and leave it.
+    h.send(Command::Typing {
+        agent: Some(n("pay-qa")),
+    });
+    h.send(Command::Typing { agent: None });
+    assert_eq!(pastes_to(&h, "pay-qa").len(), 2);
+    hook(&mut h, "pay-qa", "busy");
+    assert_eq!(stored(&h, id).status, MessageStatus::Delivered);
+}
+
+#[test]
+fn a_held_message_goes_in_at_the_next_rest() {
+    let mut h = Harness::new();
+    idle(&mut h, "squad-1");
+    idle(&mut h, "pay-qa");
+    message(&mut h, "squad-1", "pay-qa", "run the tests").unwrap();
+    question_held(&mut h, "pay-qa");
+    hook(&mut h, "pay-qa", "busy");
+    assert_eq!(pastes_to(&h, "pay-qa").len(), 1);
+    hook(&mut h, "pay-qa", "turn-end");
+    assert_eq!(pastes_to(&h, "pay-qa").len(), 2);
+}
+
+#[test]
+fn your_message_held_back_by_a_question_comes_back_to_you() {
+    let mut h = Harness::new();
+    idle(&mut h, "pay-qa");
+    let id = you_id(&mut h, "pay-qa", "hello");
+    let events = question_held(&mut h, "pay-qa");
+    let reason = "pay-qa has a question open".to_owned();
+    assert!(
+        events.contains(&Event::MessageDropped {
+            id,
+            from: Sender::You,
+            to: n("pay-qa"),
+            text: "hello".into(),
+            reason,
+        }),
+        "{events:?}"
+    );
 }
 
 #[test]
@@ -301,6 +370,36 @@ fn boundary_never_in_text() {
         pastes_to(&h, "pay-qa"),
         [frame(&n("squad-1"), "b00000000002", text)]
     );
+}
+
+#[test]
+fn your_message_behind_a_held_one_waits_its_turn() {
+    let mut h = Harness::new();
+    idle(&mut h, "squad-1");
+    idle(&mut h, "pay-qa");
+    message(&mut h, "squad-1", "pay-qa", "run the tests").unwrap();
+    question_held(&mut h, "pay-qa");
+    let yours = you_id(&mut h, "pay-qa", "hello");
+    // The oldest is tried again, not yours, and the question still holds it back.
+    let events = question_held(&mut h, "pay-qa");
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::MessageDropped { .. })),
+        "{events:?}"
+    );
+    assert_eq!(stored(&h, yours).status, MessageStatus::Queued);
+    // You answer in its terminal and leave it: the older one goes in, then yours.
+    h.send(Command::Typing {
+        agent: Some(n("pay-qa")),
+    });
+    h.send(Command::Typing { agent: None });
+    hook(&mut h, "pay-qa", "busy");
+    assert_eq!(stored(&h, yours).status, MessageStatus::Queued);
+    hook(&mut h, "pay-qa", "turn-end");
+    assert_eq!(pastes_to(&h, "pay-qa").last().unwrap(), "hello");
+    hook(&mut h, "pay-qa", "busy");
+    assert_eq!(stored(&h, yours).status, MessageStatus::Delivered);
 }
 
 #[test]

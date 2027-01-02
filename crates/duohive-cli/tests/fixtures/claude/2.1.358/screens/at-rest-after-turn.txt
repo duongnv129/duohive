@@ -1,0 +1,12 @@
+❯ Reply only with the words: esc to cancel
+  ⎿  Async hook SessionStart completed
+
+⏺ esc to cancel
+
+✻ Cogitated for 2s · done 12:29 PM
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Model: Haiku 5.5 | ⎇ no git | (no git) | Ctx: 81.2k | In: 2 | Out: 8 | Cached: 81.2k | Cost: $0.01 | Total: 81.2k
+  ⏸ manual mode on · ← for agents

@@ -1,0 +1,28 @@
+---
+source: crates/duohive-tui/src/forms/tests/give_work.rs
+expression: "lines.join(\"\\n\")"
+---
+ DuoHive  ● 0 · ◆ 0                                                             
+┏━ Org ━━━━━━━━━━━━━━━━━━━━━━━━┓┌─ billing-api · Claude · ~/code/billing ──────┐
+┃ ⬢ Duo  ◦ idle                ┃│                                              │
+┃ ▾ Payments ───────────────── ┃│    ◦ idle                                    │
+┃   ▾ Backend                  ┃│                                              │
+┃    ○ auth-service         1d ┃│                                              │
+┃▌   ◦ billing-api          3m ┃│                                              │
+┃ ┌─ Give work · billing-api · ◦ idle ───────────────────────────────────────┐ │
+┃ │ ▌┌─ Task ─────────────────────────────────────────────────────────────┐  │ │
+┃ │  │ Fix it                                                             │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  │                                                                    │  │ │
+┃ │  └────────────────────────────────────────── line 1 of 1 · 2 words ───┘  │ │
+┃ │  Run   in ~/code/billing, as the next turn of billing-api's session      │ │
+┃ │                                               [ Give work ]  [ Cancel ]  │ │
+┃ └──────────────────────────────────────────────────────────────────────────┘ │
+┃                              ┃│                                              │
+┣━ Needs you (0) ━━━━━━━━━━━━━━┫│                                              │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛└──────────────────────────────────────────────┘
+┌─ ⬢ Duo · ◦ idle ──────────────────────────────────────────────────── c hide ─┐
+│                                                                              │
+│ ❯                                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+ enter new line · tab next field · ctrl+s give · esc keep for later

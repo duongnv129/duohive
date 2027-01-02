@@ -1,0 +1,14 @@
+❯ Use the AskUserQuestion tool once to ask me two questions in one call: which colour (Red, Green) and which size (S,
+  M). Do nothing else.
+  ⎿  Async hook SessionStart completed
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask  Colour ✔   Size ✔   Submit
+
+  Colour:  Red
+  Size:    S
+
+  ❯ 1. Submit answers
+    2. Cancel
+
+  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel

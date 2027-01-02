@@ -1,0 +1,15 @@
+❯ Use the AskUserQuestion tool once to ask me one multiSelect question: which colours (Red, Green). Do nothing else.
+  ⎿  Async hook SessionStart completed
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Colours
+
+  Which colours do you want? (select all that apply)
+    1. [ ] Red
+           Select Red as one of the colours
+    2. [ ] Green
+           Select Green as one of the colours
+  ❯ 3. [✔] hello
+       Submit
+
+  ↑/↓ to navigate · enter to confirm · ctrl+g to edit in Vim · esc to cancel

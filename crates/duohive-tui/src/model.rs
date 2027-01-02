@@ -149,6 +149,26 @@ pub struct AgentDrag {
 /// How long Duo's action line stays in the footer while the chat is hidden.
 pub const DUO_LINE_MS: u64 = 4000;
 
+/// A task that wasn't taken, waiting to be put back in Give work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldTask {
+    pub agent: AgentName,
+    pub task: String,
+    pub run: Option<RunIn>,
+    /// Why it came back, for the footer.
+    pub reason: String,
+}
+
+/// The Give work the dialog sent last.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SentTask {
+    pub agent: AgentName,
+    pub task: String,
+    pub run: RunIn,
+    /// [`GiveWork::held`] of its dialog.
+    pub held: Option<String>,
+}
+
 /// Everything the main screen draws.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiModel {
@@ -240,9 +260,10 @@ pub struct UiModel {
     /// The pane that had focus when zoom started; restoring goes back to it.
     pub zoom_from: crate::focus::Pane,
     /// The last Give work the dialog sent, put back if the engine refuses it.
-    pub give_sent: Option<(AgentName, String, RunIn)>,
-    /// A task that couldn't be put back yet; the next `space` on its agent opens it.
-    pub give_later: Option<(AgentName, String, Option<RunIn>)>,
+    pub give_sent: Option<SentTask>,
+    /// Tasks that couldn't be put back yet, oldest first; `space` on an agent opens its
+    /// next one.
+    pub give_later: Vec<HeldTask>,
     /// The worktrees the engine lists, as it last published them.
     pub worktrees: Vec<WorktreeRow>,
     /// Pending approval cards (UI §4.6).
@@ -313,7 +334,7 @@ impl UiModel {
             zoomed: false,
             zoom_from: crate::focus::Pane::Org,
             give_sent: None,
-            give_later: None,
+            give_later: Vec::new(),
             worktrees: Vec::new(),
             cards: BTreeMap::new(),
             first_run: None,
@@ -387,11 +408,7 @@ impl UiModel {
                 };
                 self.refused_give_work(&agent, reason);
             }
-            Event::GiveWorkNotTaken { agent, task, .. } => {
-                let reason = format!("{agent} didn't take the task");
-                self.give_sent = None;
-                self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
-            }
+            e @ Event::GiveWorkNotTaken { .. } => self.not_taken(e),
             Event::Reconnected => self.reconnecting = 0,
             Event::RestoreProgress { total, done } => {
                 let next = (done < total).then_some((total, done));
@@ -488,9 +505,7 @@ impl UiModel {
                 self.footer_note = Some(reason);
             }
             _ => match self.give_sent.clone() {
-                Some((agent, task, run)) => {
-                    self.reopen_give_work(&agent, &task, Some(run), &reason, "");
-                }
+                Some(sent) => self.reopen_sent(sent, &reason),
                 None => self.footer_note = Some(reason),
             },
         }
@@ -619,10 +634,38 @@ impl UiModel {
     /// The engine refused the last Give work: its text comes back in the dialog.
     fn refused_give_work(&mut self, agent: &AgentName, reason: String) {
         match self.give_sent.clone() {
-            Some((a, task, run)) if &a == agent => {
-                self.reopen_give_work(agent, &task, Some(run), &reason, "");
-            }
+            Some(sent) if &sent.agent == agent => self.reopen_sent(sent, &reason),
             _ => self.footer_note = Some(reason),
+        }
+    }
+
+    /// The dialog's last task, refused: it opens again, still one that can be put back if it
+    /// was held.
+    fn reopen_sent(&mut self, sent: SentTask, reason: &str) {
+        let was_closed = self.dialog.is_none();
+        self.reopen_give_work(&sent.agent, &sent.task, Some(sent.run), reason, "");
+        if was_closed && let Some(Dialog::GiveWork(g)) = &mut self.dialog {
+            g.held = sent.held;
+        }
+    }
+
+    /// A task wasn't taken: it comes back, with the reason. Held back by a question, it
+    /// waits with the dialog closed, which would cover the agent you must answer.
+    fn not_taken(&mut self, e: Event) {
+        if let Event::GiveWorkNotTaken {
+            agent,
+            task,
+            reason,
+            question,
+        } = e
+        {
+            let reason = format!("{agent} didn't take the task: {reason}");
+            self.give_sent = None;
+            if question {
+                self.hold_task(agent, task, None, reason);
+            } else {
+                self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
+            }
         }
     }
 
@@ -645,11 +688,9 @@ impl UiModel {
             || self.typing()
             || (self.focus.pane == crate::focus::Pane::Chat && !self.chat_input.text().is_empty());
         if busy {
-            self.give_later = Some((agent.clone(), task.to_owned(), run));
-            self.footer_note = Some(format!("{reason}{SPACE_RETRY}"));
+            self.hold_task(agent.clone(), task.to_owned(), run, reason.to_owned());
             return;
         }
-        self.give_later = None;
         let mut g = GiveWork::new(
             &self.org,
             agent,
@@ -661,6 +702,31 @@ impl UiModel {
         g.set_run(run);
         g.note = Some(format!("{reason}{dialog_suffix}"));
         self.dialog = Some(Dialog::GiveWork(Box::new(g)));
+    }
+
+    /// `task` waits for `space` on `agent`; the footer says why.
+    fn hold_task(&mut self, agent: AgentName, task: String, run: Option<RunIn>, reason: String) {
+        if self.org.find_agent(&agent).is_none() {
+            return;
+        }
+        self.footer_note = Some(format!("{reason}{SPACE_RETRY}"));
+        self.give_later.push(HeldTask {
+            agent,
+            task,
+            run,
+            reason,
+        });
+    }
+
+    /// Give work closed: the footer names the next task still waiting to be put back.
+    pub(crate) fn offer_held_task(&mut self) {
+        let next = self
+            .give_later
+            .iter()
+            .find(|h| self.org.find_agent(&h.agent).is_some());
+        if let Some(held) = next {
+            self.footer_note = Some(format!("{}{SPACE_RETRY}", held.reason));
+        }
     }
 
     /// Selects `agent`, unfolding its team and role, and focuses the agent pane in

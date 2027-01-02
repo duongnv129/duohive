@@ -167,7 +167,8 @@ impl Setup {
         let mut h = Harness {
             engine,
             call_log: runtime.calls,
-            dialog_log: runtime.dialog_checks,
+            paste_checks: runtime.paste_checks,
+            stop_checks: runtime.stop_checks,
             store,
             clock,
             claude: self.claude,
@@ -190,7 +191,9 @@ pub(crate) struct Harness {
     pub engine: Engine,
     pub call_log: Arc<Mutex<Vec<RuntimeCall>>>,
     /// The dialog check of each paste, oldest first.
-    pub dialog_log: Arc<Mutex<Vec<Option<crate::adapter::DialogCheck>>>>,
+    pub paste_checks: Arc<Mutex<Vec<crate::adapter::ScreenChecks>>>,
+    /// The question check of each `stop`, oldest first.
+    pub stop_checks: Arc<Mutex<Vec<Option<crate::adapter::DialogCheck>>>>,
     pub store: FakeStore,
     pub clock: FakeClock,
     pub claude: StubAdapter,

@@ -17,7 +17,7 @@ use crate::goal::{GoalRow, GoalState};
 use crate::hook::HookMessage;
 use crate::launch::Key;
 use crate::org::{Fields, NodeKey, Org};
-use crate::ports::RuntimeEvent;
+use crate::ports::{HeldBy, RuntimeEvent};
 use crate::status::AgentState;
 use crate::testkit::{RuntimeCall, StubAdapter, n};
 
@@ -393,7 +393,7 @@ fn a_failed_goal_paste_says_why() {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n(A),
         reason: "a dialog stayed open".into(),
-        dialog: false,
+        held_by: None,
     }));
     let want = "couldn't set the goal · a dialog stayed open";
     assert_eq!(note(&h), Some(want));
@@ -482,7 +482,7 @@ fn question_held(h: &mut Harness) {
     h.input(Input::Runtime(RuntimeEvent::PasteFailed {
         agent: n(A),
         reason: "a dialog stayed open".into(),
-        dialog: true,
+        held_by: Some(HeldBy::Dialog),
     }));
 }
 
@@ -518,9 +518,13 @@ fn text_for_a_working_agent_is_checked_for_a_question() {
     save_goal(&mut h, "Test it.");
     goal_says(&mut h, "active");
     save_with(&mut h, |d| d.goal = false);
-    let checks = h.dialog_log.lock().unwrap();
+    let checks = h.paste_checks.lock().unwrap();
     assert_eq!(checks.len(), 2);
-    assert!(checks.iter().all(|c| c.is_some_and(|c| c("approve?"))));
+    assert!(
+        checks
+            .iter()
+            .all(|c| c.question.is_some_and(|c| c("approve?")))
+    );
 }
 
 #[test]

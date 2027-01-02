@@ -1,0 +1,15 @@
+    STARTED
+
+    Build · Big Pickle · 8.0s · 68.4
+    tok/s
+
+ ┃
+ ┃  △ Permission required
+ ┃
+ ┃  $ touch /tmp/demo/c-bg
+ ┃
+ ┃
+ ┃   Allow once   Always allow   Reject
+ ┃
+ ┃  ctrl+f fullscreen  ⇆ select  enter c
+ ┃

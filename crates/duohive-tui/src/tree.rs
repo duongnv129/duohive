@@ -2,14 +2,14 @@
 //! lines under an agent that carry a problem or a notice.
 
 use duohive_core::event::AgentView;
-use duohive_core::names::NodeName;
+use duohive_core::names::{AgentName, NodeName};
 use duohive_core::org::{AgentDef, NodeKey, Role, RoleKey, Team};
 use duohive_core::status::{AgentState, Status};
 use duohive_core::time::Millis;
 
 use crate::filter::Filter;
 use crate::format::{age_of, format_age, one_line};
-use crate::model::UiModel;
+use crate::model::{SPACE_RETRY, UiModel};
 
 const OPEN: &str = "▾ ";
 const FOLDED: &str = "▸ ";
@@ -34,6 +34,31 @@ const STOP_HINT: &str = " · s stop";
 const FIX_HINT: &str = " · e to fix";
 const HINT_SEP: &str = " · ";
 
+/// What a folded team or role says of a task waiting for an agent in it, which `space` on
+/// the group would not open.
+fn waiting_inside(m: &UiModel, roles: &[Role]) -> Option<String> {
+    let inside = |a: &AgentName| {
+        roles
+            .iter()
+            .any(|r| r.agents.iter().any(|def| &def.name == a))
+    };
+    let held: Vec<_> = m.give_later.iter().filter(|h| inside(&h.agent)).collect();
+    match held.as_slice() {
+        [] => None,
+        [one] => Some(format!("task waiting for {}", one.agent)),
+        many => Some(format!("{} tasks waiting", many.len())),
+    }
+}
+
+/// What the line under `agent` says while tasks wait to be given to it again.
+fn waiting_for(m: &UiModel, agent: &AgentName) -> Option<String> {
+    match m.give_later.iter().filter(|h| &h.agent == agent).count() {
+        0 => None,
+        1 => Some(format!("task waiting{SPACE_RETRY}")),
+        n => Some(format!("{n} tasks waiting{SPACE_RETRY}")),
+    }
+}
+
 /// What a tree row shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TreeRowKind {
@@ -45,7 +70,8 @@ pub enum TreeRowKind {
     Role,
     /// An agent.
     Agent,
-    /// The line under an agent: a notice, such as an untested CLI version.
+    /// The line under an agent: a notice, such as an untested CLI version, or a task
+    /// waiting to be given to it again (under a folded group too).
     Notice,
     /// The line under an agent: its error or configuration problem.
     Problem,
@@ -149,6 +175,7 @@ pub fn tree_rows(m: &UiModel, compact: bool, show_replies: bool, now: Millis) ->
         );
         c.rows.push(row);
         if folded {
+            c.notice(ROLE_INDENT, waiting_inside(m, &team.roles));
             continue;
         }
         for role in roles {
@@ -213,6 +240,13 @@ impl Ctx<'_> {
             .iter()
             .filter_map(|a| self.m.agents.get(&a.name))
             .collect()
+    }
+
+    fn notice(&mut self, prefix: &str, text: Option<String>) {
+        if let Some(text) = text {
+            let row = TreeRow::detail(TreeRowKind::Notice, prefix.to_owned(), text);
+            self.rows.push(row);
+        }
     }
 
     fn duo(&mut self) {
@@ -280,6 +314,8 @@ impl Ctx<'_> {
         }
         self.rows.push(row);
         if folded {
+            let waiting = waiting_inside(self.m, std::slice::from_ref(role));
+            self.notice(&format!("{prefix}{ROLE_INDENT}"), waiting);
             return;
         }
         let under = format!("{agent_prefix}{UNDER_NAME}");
@@ -321,6 +357,7 @@ impl Ctx<'_> {
             if let Some((kind, text)) = line {
                 self.rows.push(TreeRow::detail(kind, under.clone(), text));
             }
+            self.notice(&under, waiting_for(self.m, &agent.name));
         }
     }
 

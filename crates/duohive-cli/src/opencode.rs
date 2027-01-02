@@ -259,19 +259,19 @@ impl CliAdapter for OpencodeAdapter {
     /// OpenCode 2.0.29 showed no such dialog, but one `Escape` at rest changes
     /// nothing on screen (S2.14: the footer's `esc again to interrupt` shows only
     /// while working), and deliveries happen only at rest (TD §5.5), so it stays
-    /// as a guard.
+    /// as a guard, sent only while `dialog_check` sees a dialog.
     fn before_paste_keys(&self) -> Vec<Key> {
         vec![Key::Escape]
     }
 
-    /// The update dialog can open in the key pause after `Escape` (friction
-    /// 6), so the screen is read again before the paste and before `Enter`.
+    /// The update dialog can open at any time (friction 6), so the screen is
+    /// read before the paste and again before `Enter`.
     fn dialog_check(&self) -> Option<DialogCheck> {
         Some(dialog_open)
     }
 
     fn question_check(&self) -> Option<DialogCheck> {
-        Some(|screen| dialog_open(screen) || screen_state(screen) == Some(ScreenState::NeedsInput))
+        Some(question_open)
     }
 
     /// One `opencode session list` per directory, filtered by `directory` (R2).
@@ -400,6 +400,33 @@ fn screen_state(screen: &str) -> Option<ScreenState> {
             ScreenState::AtRest
         },
     )
+}
+
+/// What only an open prompt shows: its title, or the keys on its last line (OpenCode 2.7.0).
+/// `Escape` on a subagent's approval opens the second one, a note to send with the refusal.
+const QUESTION_MARKS: [&str; 5] = [
+    "△ Permission required",
+    "△ Reject permission",
+    "enter confirm",
+    "enter submit",
+    "esc dismiss",
+];
+
+/// An approval or a question form takes the place of the input box, so a mark with no input
+/// box below it is an open prompt. Wider than [`screen_state`]'s rule: a false reading only
+/// holds text back, while a missed prompt could be answered by it (TD §5.5). Below an input
+/// box only rows with the prompt's `┃` gutter count: the others name the working directory,
+/// which can hold any text.
+fn question_open(screen: &str) -> bool {
+    let lines: Vec<&str> = screen.lines().map(str::trim_end).collect();
+    let border = lines.iter().rposition(|l| is_border(l));
+    let below = border.map_or(0, |b| b + 1);
+    lines[below..].iter().any(|line| {
+        if border.is_some() && !line.trim_start().starts_with('┃') {
+            return false;
+        }
+        QUESTION_MARKS.iter().any(|mark| line.contains(mark)) || gutter_text(line) == "Questions"
+    })
 }
 
 /// A dialog is drawn over the session: OpenCode's dialogs put their title and

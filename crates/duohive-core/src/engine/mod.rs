@@ -534,8 +534,8 @@ impl Engine {
             Input::Runtime(RuntimeEvent::PasteFailed {
                 agent,
                 reason,
-                dialog,
-            }) => self.on_paste_failed(&agent, reason, dialog),
+                held_by,
+            }) => self.on_paste_failed(&agent, reason, held_by),
         }
     }
 

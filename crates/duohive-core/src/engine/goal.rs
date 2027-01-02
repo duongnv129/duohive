@@ -318,23 +318,23 @@ impl Engine {
         // The keys before a paste are for an agent at rest: in a turn they start an interrupt,
         // or answer a question.
         let at_rest = self.state_of(agent).is_at_rest();
-        let (before, keys, dialog, submit) = self.with_running_adapter(agent, |a| {
-            let (before, dialog) = if at_rest {
-                (a.before_paste_keys(), a.dialog_check())
+        let (before, keys, checks, submit) = self.with_running_adapter(agent, |a| {
+            let before = if at_rest {
+                a.before_paste_keys()
             } else {
-                (Vec::new(), a.question_check())
+                Vec::new()
             };
-            (before, a.interrupt(), dialog, a.submit_keys())
+            (before, a.interrupt(), a.screen_checks(), a.submit_keys())
         })?;
         self.rt_mut(agent).goal.clearing = false;
         if interrupt {
             self.ports
                 .runtime
-                .interrupt_and_paste(agent, keys, dialog, text, submit);
+                .interrupt_and_paste(agent, keys, checks, text, submit);
         } else {
             self.ports
                 .runtime
-                .paste(agent, before, dialog, text, submit);
+                .paste(agent, before, checks, text, submit);
         }
         self.rt_mut(agent).last_signal_at = self.ports.clock.now();
         Ok(())

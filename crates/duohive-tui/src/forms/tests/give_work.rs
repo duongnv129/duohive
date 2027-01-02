@@ -289,12 +289,13 @@ fn not_taken_reopens_prefilled() {
         agent: n("billing-api"),
         task: "Fix it\nthen run tests".into(),
         reason: "no sign it started".into(),
+        question: false,
     });
     assert_eq!(dialog(&m).agent, n("billing-api"));
     assert_eq!(dialog(&m).task.text(), "Fix it\nthen run tests");
     assert_eq!(
         dialog(&m).note.as_deref(),
-        Some("billing-api didn't take the task · ctrl+s to try again")
+        Some("billing-api didn't take the task: no sign it started · ctrl+s to try again")
     );
     assert_eq!(
         save(&mut m),
@@ -306,6 +307,7 @@ fn not_taken_reopens_prefilled() {
         agent: n("Duo"),
         task: "x".into(),
         reason: "r".into(),
+        question: false,
     });
     assert_eq!(m.dialog, None);
 }
@@ -438,7 +440,7 @@ fn space_on_another_agent_leaves_the_deferred_task() {
     m.selected = NodeKey::Agent(n("auth-service"));
     space(&mut m);
     assert_eq!(dialog(&m).task.text(), "");
-    assert!(m.give_later.is_some());
+    assert_eq!(m.give_later.len(), 1);
 }
 
 #[test]
@@ -465,6 +467,7 @@ fn not_taken(m: &mut UiModel) {
         agent: n("billing-api"),
         task: "again".into(),
         reason: "no sign it started".into(),
+        question: false,
     });
 }
 
@@ -477,7 +480,7 @@ fn not_taken_under_another_dialog_waits_for_space() {
     assert!(matches!(m.dialog, Some(Dialog::Confirm(_))));
     assert_eq!(
         m.footer_note.as_deref(),
-        Some("billing-api didn't take the task · space to try again")
+        Some("billing-api didn't take the task: no sign it started · space to try again")
     );
     key(&mut m, plain(KeyCode::Esc));
     assert_eq!(m.dialog, None);
@@ -928,6 +931,226 @@ fn role_and_send_as_message_snapshots() {
         for (w, h) in [(80, 24), (160, 48)] {
             let lines = crate::fixtures::render_lines(m, &ctx(), w, h);
             insta::assert_snapshot!(format!("give_work_{name}_{w}x{h}"), lines.join("\n"));
+        }
+    }
+}
+
+/// A question on `agent`'s screen held `task` back.
+fn held_back(m: &mut UiModel, agent: &str, task: &str) {
+    m.apply(Event::GiveWorkNotTaken {
+        agent: n(agent),
+        task: task.into(),
+        reason: format!("{agent} has a question open"),
+        question: true,
+    });
+}
+
+/// Typing into billing-api, with auth-service at rest too.
+fn typing_model() -> UiModel {
+    let mut m = model_in(AgentState::Idle);
+    m.agents
+        .insert(n("auth-service"), view(status(AgentState::Idle, mins(3))));
+    m.live_agent = Some(n("billing-api"));
+    m.focus.pane = Pane::Agent;
+    m.focus.agent_mode = AgentMode::Typing;
+    m
+}
+
+/// `space` on `agent`: the task its dialog opens with.
+fn offered(m: &mut UiModel, agent: &str) -> String {
+    m.focus.agent_mode = AgentMode::Selected;
+    m.selected = NodeKey::Agent(n(agent));
+    space(m);
+    dialog(m).task.text().to_owned()
+}
+
+#[test]
+fn two_tasks_held_back_while_typing_are_both_kept() {
+    let mut m = typing_model();
+    held_back(&mut m, "billing-api", "first");
+    held_back(&mut m, "auth-service", "second");
+    assert_eq!(m.dialog, None);
+    assert_eq!(offered(&mut m, "auth-service"), "second");
+    assert_eq!(save(&mut m).len(), 1);
+    // The other one is offered next.
+    assert_eq!(
+        m.footer_note.as_deref(),
+        Some(
+            "billing-api didn't take the task: billing-api has a question open \
+             · space to try again"
+        )
+    );
+    assert_eq!(offered(&mut m, "billing-api"), "first");
+    assert_eq!(save(&mut m).len(), 1);
+    assert_eq!(m.footer_note, None);
+    assert_eq!(offered(&mut m, "billing-api"), "");
+}
+
+#[test]
+fn two_tasks_held_back_for_one_agent_come_back_oldest_first() {
+    let mut m = typing_model();
+    held_back(&mut m, "billing-api", "first");
+    held_back(&mut m, "billing-api", "second");
+    assert_eq!(offered(&mut m, "billing-api"), "first");
+    assert_eq!(save(&mut m).len(), 1);
+    assert_eq!(offered(&mut m, "billing-api"), "second");
+}
+
+#[test]
+fn a_task_reopened_at_once_keeps_the_one_waiting() {
+    let mut m = typing_model();
+    held_back(&mut m, "auth-service", "first");
+    m.focus.agent_mode = AgentMode::Selected;
+    not_taken(&mut m);
+    assert_eq!(dialog(&m).task.text(), "again");
+    assert_eq!(save(&mut m).len(), 1);
+    assert_eq!(offered(&mut m, "auth-service"), "first");
+}
+
+const WAITING: &str = "task waiting · space to try again";
+
+/// billing-api at rest and selected, its task held back by a question.
+fn held_model() -> UiModel {
+    let mut m = model_in(AgentState::Idle);
+    send(&mut m, "Fix it");
+    held_back(&mut m, "billing-api", "Fix it");
+    m
+}
+
+#[test]
+fn a_question_keeps_the_form_closed_so_you_can_answer() {
+    let mut m = held_model();
+    assert_eq!(m.dialog, None);
+    assert_eq!(
+        m.footer_note.as_deref(),
+        Some(
+            "billing-api didn't take the task: billing-api has a question open \
+             · space to try again"
+        )
+    );
+    // The next key drops the note; the agent's line stays until the task is taken back.
+    key(&mut m, plain(KeyCode::Down));
+    assert_eq!(m.footer_note, None);
+    assert!(screen_text(&m).contains(WAITING), "{}", screen_text(&m));
+    assert_eq!(offered(&mut m, "billing-api"), "Fix it");
+    assert!(!screen_text(&m).contains(WAITING));
+    assert_eq!(save(&mut m), given("Fix it", RunIn::Directory));
+}
+
+#[test]
+fn a_held_task_refused_again_waits_again() {
+    let mut m = held_model();
+    assert_eq!(offered(&mut m, "billing-api"), "Fix it");
+    assert_eq!(save(&mut m).len(), 1);
+    held_back(&mut m, "billing-api", "Fix it");
+    assert_eq!(m.dialog, None);
+    assert_eq!(offered(&mut m, "billing-api"), "Fix it");
+}
+
+#[test]
+fn esc_on_a_held_task_puts_it_back_with_its_edits() {
+    let mut m = held_model();
+    offered(&mut m, "billing-api");
+    assert!(screen_text(&m).contains("esc keep for later"));
+    type_text(&mut m, "!");
+    let edited = dialog(&m).task.text().to_owned();
+    assert_ne!(edited, "Fix it");
+    key(&mut m, plain(KeyCode::Esc));
+    assert_eq!(m.dialog, None);
+    assert!(screen_text(&m).contains(WAITING));
+    assert_eq!(offered(&mut m, "billing-api"), edited);
+}
+
+#[test]
+fn a_message_sent_from_the_form_still_offers_the_waiting_task() {
+    let mut m = held_model();
+    m.agents.insert(
+        n("auth-service"),
+        view(status(AgentState::Working, mins(3))),
+    );
+    m.selected = NodeKey::Agent(n("auth-service"));
+    space(&mut m);
+    type_text(&mut m, "Also cover");
+    assert!(matches!(
+        save(&mut m)[..],
+        [UiEffect::Send(Command::SendMessage { .. })]
+    ));
+    let note = m.footer_note.unwrap();
+    assert!(
+        note.starts_with("billing-api didn't take the task"),
+        "{note}"
+    );
+}
+
+#[test]
+fn a_held_task_put_back_stays_the_oldest() {
+    let mut m = held_model();
+    held_back(&mut m, "billing-api", "second");
+    assert!(screen_text(&m).contains("2 tasks waiting"));
+    assert_eq!(offered(&mut m, "billing-api"), "Fix it");
+    key(&mut m, plain(KeyCode::Esc));
+    assert_eq!(offered(&mut m, "billing-api"), "Fix it");
+}
+
+#[test]
+fn a_held_task_refused_by_the_agents_state_can_still_be_put_back() {
+    let mut m = held_model();
+    offered(&mut m, "billing-api");
+    assert_eq!(save(&mut m).len(), 1);
+    m.apply(Event::GiveWorkRefused {
+        agent: n("billing-api"),
+        state: AgentState::Waiting,
+        pending: false,
+    });
+    assert_eq!(dialog(&m).task.text(), "Fix it");
+    key(&mut m, plain(KeyCode::Esc));
+    assert_eq!(m.dialog, None);
+    assert_eq!(offered(&mut m, "billing-api"), "Fix it");
+}
+
+#[test]
+fn cancel_on_a_held_task_asks_then_discards_it() {
+    let mut m = held_model();
+    offered(&mut m, "billing-api");
+    key(&mut m, plain(KeyCode::BackTab));
+    assert_eq!(dialog(&m).focus, GiveFocus::Cancel);
+    key(&mut m, plain(KeyCode::Enter));
+    assert!(dialog(&m).asking);
+    key(&mut m, plain(KeyCode::Char('y')));
+    assert_eq!(m.dialog, None);
+    assert_eq!(offered(&mut m, "billing-api"), "");
+}
+
+#[test]
+fn a_folded_group_says_a_task_waits_inside() {
+    let mut m = held_model();
+    let loc = m.org.find_agent(&n("billing-api")).unwrap();
+    let role = RoleKey {
+        team: loc.team.map(|t| t.name.clone()),
+        role: loc.role.name.clone(),
+    };
+    for key in [
+        NodeKey::Role(role.clone()),
+        NodeKey::Team(role.team.clone().unwrap()),
+    ] {
+        m.folded.insert(key);
+        let text = screen_text(&m);
+        assert!(text.contains("task waiting for billing-api"), "{text}");
+    }
+    held_back(&mut m, "billing-api", "second");
+    assert!(screen_text(&m).contains("2 tasks waiting"));
+}
+
+#[test]
+fn snapshot_waiting_task() {
+    let mut m = held_model();
+    m.footer_note = None;
+    let mut open = held_model();
+    offered(&mut open, "billing-api");
+    for (name, m) in [("line", &m), ("open", &open)] {
+        for (w, h) in [(80, 24), (160, 48)] {
+            let lines = crate::fixtures::render_lines(m, &ctx(), w, h);
+            insta::assert_snapshot!(format!("waiting_task_{name}_{w}x{h}"), lines.join("\n"));
         }
     }
 }

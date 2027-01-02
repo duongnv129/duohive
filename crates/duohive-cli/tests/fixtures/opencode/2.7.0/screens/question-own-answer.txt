@@ -1,0 +1,30 @@
+     → Asked 1 question
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ┃
+  ┃  Questions
+  ┃
+  ┃  Which colour do you like?
+  ┃
+  ┃  1. Red
+  ┃     The colour red
+  ┃  2. Green
+  ┃     The colour green
+  ┃  3. Type your own answer
+  ┃
+  ┃  enter submit  esc close
+  ┃

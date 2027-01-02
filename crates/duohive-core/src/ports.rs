@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::adapter::{DialogCheck, Interrupt};
+use crate::adapter::{DialogCheck, Interrupt, ScreenChecks};
 use crate::alert::Alert;
 use crate::card::Card;
 use crate::chat::ChatEntry;
@@ -42,30 +42,39 @@ pub trait Ids: Send {
 pub trait Runtime: Send {
     /// Creates `<run_root>/<agent>/` (0700), writes `cmd.files` and `launch.sh` there, opens the window.
     fn start(&mut self, agent: &AgentName, cmd: LaunchCommand);
-    /// Sends `quit` keys, then kills the window after `grace`.
-    fn stop(&mut self, agent: &AgentName, quit: Vec<Key>, grace: Duration);
+    /// Sends `quit` keys, then kills the window after `grace`. Once the screen shows a
+    /// `question`, no more keys go in and the window is killed at once.
+    fn stop(
+        &mut self,
+        agent: &AgentName,
+        quit: Vec<Key>,
+        question: Option<DialogCheck>,
+        grace: Duration,
+    );
     /// Kills that window only, never a newer one for the same agent.
     fn kill(&mut self, agent: &AgentName, window: &WindowId);
-    /// Sends `before` (if any) and waits a key pause, pastes `text`, then sends `submit`.
+    /// Sends `before` (with a dialog check, only while a dialog shows) and waits a key
+    /// pause, pastes `text`, then sends `submit`.
     /// A `/goal ` that starts `text` is typed as keys ([`crate::goal::typed_part`]).
-    /// With `dialog`, the screen is read before the paste (a dialog: `before`
-    /// again, a bounded number of times) and after it (a dialog: `before` to
-    /// close it, no `submit`, `PasteFailed`), so `submit` never lands on one.
+    /// With `checks`, the screen is read before each of those steps. A question gets no key
+    /// (`PasteFailed`). A dialog gets `before` again, a bounded number of times, and
+    /// after the paste `before` but no `submit` (`PasteFailed`).
     fn paste(
         &mut self,
         agent: &AgentName,
         before: Vec<Key>,
-        dialog: Option<DialogCheck>,
+        checks: ScreenChecks,
         text: String,
         submit: Vec<Key>,
     );
     /// Interrupts the agent's turn, waits for its input box, then pastes and submits as
-    /// `paste` does with no `before` keys. A failure is `PasteFailed`.
+    /// `paste` does with no `before` keys; a question gets no press either. A failure is
+    /// `PasteFailed`.
     fn interrupt_and_paste(
         &mut self,
         agent: &AgentName,
         interrupt: Interrupt,
-        dialog: Option<DialogCheck>,
+        checks: ScreenChecks,
         text: String,
         submit: Vec<Key>,
     );
@@ -73,6 +82,19 @@ pub trait Runtime: Send {
     fn capture(&mut self, agent: &AgentName);
     /// Asks for the list of live windows.
     fn inventory(&mut self);
+}
+
+/// What on an agent's screen held a paste back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HeldBy {
+    /// A dialog of the CLI.
+    Dialog,
+    /// A permission prompt or a question, which only the user can answer.
+    Question {
+        /// Whether none of the text went in, so it can be sent again without being there
+        /// twice.
+        unsent: bool,
+    },
 }
 
 /// What the runtime reports back.
@@ -128,8 +150,8 @@ pub enum RuntimeEvent {
         agent: AgentName,
         /// Why.
         reason: String,
-        /// Whether a dialog or a question on the screen held it back: nothing was submitted.
-        dialog: bool,
+        /// What on the screen held it back, if that is why: nothing was submitted.
+        held_by: Option<HeldBy>,
     },
     /// The live windows.
     Inventory(Vec<LiveWindow>),
