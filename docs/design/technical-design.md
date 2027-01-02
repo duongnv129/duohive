@@ -681,7 +681,7 @@ Nothing else is allowed, and nothing is written to the user's global configurati
   It is pasted through a tmux buffer named for the delivering process.
   Delivery counts once the recipient leaves rest: a `busy` or prompt-submit hook, or a `~` busy read for a CLI with no busy hook, moves it to working; the paste alone does not.
   With no sign within 5 s, or a failed paste, the message is `dropped` with the reason and never pasted again.
-  A paste held back by an open prompt (§5.5) before any text went in is the exception: a message from an agent, or a card's answer, is `queued` again, and is tried when the agent next comes to rest or you leave its terminal. A text of yours is dropped, so it comes back to your input.
+  A paste held back by an open prompt (§5.5) before any text went in is the exception: a message from an agent, a card's answer, or a review's request (§5.8) is `queued` again, and is tried when the agent next comes to rest or you leave its terminal. A text you typed is dropped, so it comes back to your input.
   A message is saved as `pasting` before its paste.
   One found `pasting` at start-up is dropped with `DuoHive closed during delivery`, never pasted again.
   `message_status` reports `pasting` as `queued`.

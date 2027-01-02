@@ -273,16 +273,18 @@ impl Engine {
 
     /// A question held `agent`'s pending delivery back before any of it went in: a message
     /// waits in its inbox again, until the agent next comes to rest or you leave its
-    /// terminal. `false` for a task or a text of yours, which go back to you.
+    /// terminal. `false` for a task or a text you typed, which go back to you; a review's
+    /// request is sent as your text, but you never typed it, so it waits too.
     pub(super) fn requeue_held(&mut self, agent: &AgentName, out: &mut Vec<Event>) -> bool {
         let pending = self.agents.get(agent).and_then(|rt| rt.delivery.as_ref());
         let Some(id) = pending.and_then(|d| d.message) else {
             return false;
         };
+        let review = self.review_task.is_some_and(|(request, _)| request == id);
         let Some(m) = self.inbox.iter_mut().find(|m| m.id == id) else {
             return false;
         };
-        if m.from == Sender::You && m.kind == MessageKind::Text {
+        if m.from == Sender::You && m.kind == MessageKind::Text && !review {
             return false;
         }
         m.status = MessageStatus::Queued;
