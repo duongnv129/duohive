@@ -1092,7 +1092,7 @@ What happens depends on the agent's state:
 - a further Give work to that agent is refused with "<agent> is still taking the last task";
 - if no sign comes, the footer says "<agent> didn't take the task: no sign it started" and Give work opens again with the task filled in (`ctrl+s to try again`).
   When a dialog or typing is already open, the footer says "· space to try again" instead, and the task waits;
-- when its terminal shows a permission prompt or a question, nothing is typed and the task waits at once, with "<agent> has a question open" as the reason.
+- when its terminal shows a permission prompt or a question, DuoHive types nothing more and the task waits at once, with "<agent> has a question open" as the reason.
   Give work stays closed, since it would cover the agent you must answer.
 
 **A waiting task** shows as a line under its agent's row (§4.1.5) until it is taken back.

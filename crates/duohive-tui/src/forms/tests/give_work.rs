@@ -1062,6 +1062,27 @@ fn esc_on_a_held_task_puts_it_back_with_its_edits() {
 }
 
 #[test]
+fn a_message_sent_from_the_form_still_offers_the_waiting_task() {
+    let mut m = held_model();
+    m.agents.insert(
+        n("auth-service"),
+        view(status(AgentState::Working, mins(3))),
+    );
+    m.selected = NodeKey::Agent(n("auth-service"));
+    space(&mut m);
+    type_text(&mut m, "Also cover");
+    assert!(matches!(
+        save(&mut m)[..],
+        [UiEffect::Send(Command::SendMessage { .. })]
+    ));
+    let note = m.footer_note.unwrap();
+    assert!(
+        note.starts_with("billing-api didn't take the task"),
+        "{note}"
+    );
+}
+
+#[test]
 fn a_held_task_put_back_stays_the_oldest() {
     let mut m = held_model();
     held_back(&mut m, "billing-api", "second");

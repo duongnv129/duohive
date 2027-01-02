@@ -414,14 +414,17 @@ const QUESTION_MARKS: [&str; 5] = [
 
 /// An approval or a question form takes the place of the input box, so a mark with no input
 /// box below it is an open prompt. Wider than [`screen_state`]'s rule: a false reading only
-/// holds text back, while a missed prompt could be answered by it (TD §5.5).
+/// holds text back, while a missed prompt could be answered by it (TD §5.5). Below an input
+/// box only rows with the prompt's `┃` gutter count: the others name the working directory,
+/// which can hold any text.
 fn question_open(screen: &str) -> bool {
     let lines: Vec<&str> = screen.lines().map(str::trim_end).collect();
-    let below = lines
-        .iter()
-        .rposition(|l| is_border(l))
-        .map_or(0, |b| b + 1);
+    let border = lines.iter().rposition(|l| is_border(l));
+    let below = border.map_or(0, |b| b + 1);
     lines[below..].iter().any(|line| {
+        if border.is_some() && !line.trim_start().starts_with('┃') {
+            return false;
+        }
         QUESTION_MARKS.iter().any(|mark| line.contains(mark)) || gutter_text(line) == "Questions"
     })
 }

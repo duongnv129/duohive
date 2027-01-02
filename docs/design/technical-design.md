@@ -397,7 +397,7 @@ A fresh launch:
   Measured (2027-01-02, OpenCode 2.7.0): `Escape` on that prompt opened "Reject permission", the task was pasted into it as the note to the subagent, and `Enter` refused the command (8 of 8 runs, 6 of them with a second prompt waiting; none approved).
   Claude Code 2.1.358 shows a background agent's prompt the same way, but its hook makes the agent `waiting`.
   - **The check** is `CliAdapter::question_check`, which goes with every paste, interrupt and stop.
-    OpenCode: a prompt's title or its line of keys, with no input box below it. Claude Code: no input box, and "esc to cancel" in the last three lines, which also covers a menu left open such as `/model`.
+    OpenCode: a prompt's title or its line of keys, with no input box below it; under an input box only rows with the prompt's `┃` gutter count, since the others name the working directory. Claude Code: no input box, and "esc to cancel" in the last three lines, which also covers a menu left open such as `/model`.
     It is wider than the screen rules that give a state (§4.1): a false reading only holds text back.
   - **When:** right before each `Escape`, the typed `/goal `, the paste and `Enter`.
     A queued message or goal is delivered the moment a turn ends, when a subagent's prompt may be about to draw, so the screen is read twice, 150 ms apart, before the first key. The tmux buffer is loaded before the first read, so nothing slow comes between a read and its key.

@@ -78,10 +78,11 @@ pub(super) fn action(m: &mut UiModel, mut g: Box<GiveWork>, a: Action) -> Vec<Ui
                     held: g.held.clone(),
                 });
             }
-            m.offer_held_task();
             if let Command::SendMessage { to, .. } = cmd.as_ref() {
                 m.footer_note = Some(format!("→ queued for {to}"));
             }
+            // Last: a waiting task's note goes over the one above (UI §4.5).
+            m.offer_held_task();
             vec![UiEffect::Send(*cmd)]
         }
         GiveOutcome::Wait(cmd) => {

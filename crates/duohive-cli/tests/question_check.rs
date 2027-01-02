@@ -106,3 +106,26 @@ fn text_that_quotes_a_prompt_is_not_a_question() {
     );
     assert!(!opencode(&screen), "{screen}");
 }
+
+/// The row below the input box names the working directory, which can hold any text.
+#[test]
+fn a_directory_named_like_a_prompt_is_not_a_question() {
+    let opencode = OpencodeAdapter.question_check().unwrap();
+    for name in [
+        "△ Permission required",
+        "△ Reject permission",
+        "enter confirm",
+        "enter submit",
+        "esc dismiss",
+    ] {
+        let border = "▀".repeat(40);
+        let screen = format!("  ┃\n  ┃  Build\n  ╹{border}\n  /tmp/{name}  ctrl+p commands\n");
+        assert!(!opencode(&screen), "{screen}");
+        // The start screen has the directory on its last row.
+        let screen = format!("  ┃\n  ╹{border}\n  ctrl+p commands\n\n  /tmp/{name}  2.7.0\n");
+        assert!(!opencode(&screen), "{screen}");
+        // A prompt below an input box still counts.
+        let screen = format!("  ╹{border}\n  ┃  {name}\n  ┃\n");
+        assert!(opencode(&screen), "{screen}");
+    }
+}
