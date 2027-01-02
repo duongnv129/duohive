@@ -1087,6 +1087,7 @@ What happens depends on the agent's state:
 - if no sign comes, the footer says "<agent> didn't take the task: no sign it started" and Give work opens again with the task filled in (`ctrl+s to try again`).
   The same happens at once, with "<agent> has a question open" as the reason, when its terminal shows a permission prompt or a question: nothing is typed.
   When a dialog or typing is already open, the footer says "· space to try again" instead, and the task waits.
+  Several can wait: `space` on an agent opens its oldest, and when Give work closes, the footer names the next one.
 
 **A stopped agent** starts a fresh session with the task:
 

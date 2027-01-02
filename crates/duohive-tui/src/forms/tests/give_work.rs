@@ -436,7 +436,7 @@ fn space_on_another_agent_leaves_the_deferred_task() {
     m.selected = NodeKey::Agent(n("auth-service"));
     space(&mut m);
     assert_eq!(dialog(&m).task.text(), "");
-    assert!(m.give_later.is_some());
+    assert_eq!(m.give_later.len(), 1);
 }
 
 #[test]
@@ -928,4 +928,75 @@ fn role_and_send_as_message_snapshots() {
             insta::assert_snapshot!(format!("give_work_{name}_{w}x{h}"), lines.join("\n"));
         }
     }
+}
+
+/// A question on `agent`'s screen held `task` back.
+fn held_back(m: &mut UiModel, agent: &str, task: &str) {
+    m.apply(Event::GiveWorkNotTaken {
+        agent: n(agent),
+        task: task.into(),
+        reason: format!("{agent} has a question open"),
+    });
+}
+
+/// Typing into billing-api, with auth-service at rest too.
+fn typing_model() -> UiModel {
+    let mut m = model_in(AgentState::Idle);
+    m.agents
+        .insert(n("auth-service"), view(status(AgentState::Idle, mins(3))));
+    m.live_agent = Some(n("billing-api"));
+    m.focus.pane = Pane::Agent;
+    m.focus.agent_mode = AgentMode::Typing;
+    m
+}
+
+/// `space` on `agent`: the task its dialog opens with.
+fn offered(m: &mut UiModel, agent: &str) -> String {
+    m.focus.agent_mode = AgentMode::Selected;
+    m.selected = NodeKey::Agent(n(agent));
+    space(m);
+    dialog(m).task.text().to_owned()
+}
+
+#[test]
+fn two_tasks_held_back_while_typing_are_both_kept() {
+    let mut m = typing_model();
+    held_back(&mut m, "billing-api", "first");
+    held_back(&mut m, "auth-service", "second");
+    assert_eq!(m.dialog, None);
+    assert_eq!(offered(&mut m, "auth-service"), "second");
+    assert_eq!(save(&mut m).len(), 1);
+    // The other one is offered next.
+    assert_eq!(
+        m.footer_note.as_deref(),
+        Some(
+            "billing-api didn't take the task: billing-api has a question open \
+             · space to try again"
+        )
+    );
+    assert_eq!(offered(&mut m, "billing-api"), "first");
+    assert_eq!(save(&mut m).len(), 1);
+    assert_eq!(m.footer_note, None);
+    assert_eq!(offered(&mut m, "billing-api"), "");
+}
+
+#[test]
+fn two_tasks_held_back_for_one_agent_come_back_oldest_first() {
+    let mut m = typing_model();
+    held_back(&mut m, "billing-api", "first");
+    held_back(&mut m, "billing-api", "second");
+    assert_eq!(offered(&mut m, "billing-api"), "first");
+    assert_eq!(save(&mut m).len(), 1);
+    assert_eq!(offered(&mut m, "billing-api"), "second");
+}
+
+#[test]
+fn a_task_reopened_at_once_keeps_the_one_waiting() {
+    let mut m = typing_model();
+    held_back(&mut m, "billing-api", "first");
+    m.focus.agent_mode = AgentMode::Selected;
+    held_back(&mut m, "auth-service", "second");
+    assert_eq!(dialog(&m).task.text(), "second");
+    assert_eq!(save(&mut m).len(), 1);
+    assert_eq!(offered(&mut m, "billing-api"), "first");
 }

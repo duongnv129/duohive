@@ -26,14 +26,11 @@ pub(super) fn open(m: &mut UiModel) -> Vec<UiEffect> {
             return Vec::new();
         }
         NodeKey::Agent(a) => {
-            let later = match m.give_later.take() {
-                Some((who, task, run)) if who == *a => Some((task, run)),
-                other => {
-                    m.give_later = other;
-                    None
-                }
-            };
-            let (task, run) = later.unwrap_or_default();
+            let held = m.give_later.iter().position(|h| h.agent == *a);
+            let (task, run) = held
+                .map(|at| m.give_later.remove(at))
+                .map(|h| (h.task, h.run))
+                .unwrap_or_default();
             let mut g = GiveWork::new(&m.org, a, m.view(a), &task, m.dirs.probe(), &m.home);
             g.set_run(run);
             g.screen = m.screen;
@@ -53,11 +50,15 @@ pub(super) fn action(m: &mut UiModel, mut g: Box<GiveWork>, a: Action) -> Vec<Ui
             m.dialog = Some(Dialog::GiveWork(g));
             Vec::new()
         }
-        GiveOutcome::Close => Vec::new(),
+        GiveOutcome::Close => {
+            m.offer_held_task();
+            Vec::new()
+        }
         GiveOutcome::Send(cmd) => {
             if let Command::GiveWork { agent, task, run } = cmd.as_ref() {
                 m.give_sent = Some((agent.clone(), task.clone(), *run));
             }
+            m.offer_held_task();
             if let Command::SendMessage { to, .. } = cmd.as_ref() {
                 m.footer_note = Some(format!("→ queued for {to}"));
             }

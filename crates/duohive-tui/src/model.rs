@@ -140,6 +140,16 @@ pub struct ClickIntent {
 /// How long Duo's action line stays in the footer while the chat is hidden.
 pub const DUO_LINE_MS: u64 = 4000;
 
+/// A task that wasn't taken, waiting to be put back in Give work.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldTask {
+    pub agent: AgentName,
+    pub task: String,
+    pub run: Option<RunIn>,
+    /// Why it came back, for the footer.
+    pub reason: String,
+}
+
 /// Everything the main screen draws.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiModel {
@@ -226,8 +236,9 @@ pub struct UiModel {
     pub zoom_from: crate::focus::Pane,
     /// The last Give work the dialog sent, put back if the engine refuses it.
     pub give_sent: Option<(AgentName, String, RunIn)>,
-    /// A task that couldn't be put back yet; the next `space` on its agent opens it.
-    pub give_later: Option<(AgentName, String, Option<RunIn>)>,
+    /// Tasks that couldn't be put back yet, oldest first; `space` on an agent opens its
+    /// next one.
+    pub give_later: Vec<HeldTask>,
     /// The worktrees the engine lists, as it last published them.
     pub worktrees: Vec<WorktreeRow>,
     /// Pending approval cards (UI §4.6).
@@ -296,7 +307,7 @@ impl UiModel {
             zoomed: false,
             zoom_from: crate::focus::Pane::Org,
             give_sent: None,
-            give_later: None,
+            give_later: Vec::new(),
             worktrees: Vec::new(),
             cards: BTreeMap::new(),
             first_run: None,
@@ -636,11 +647,15 @@ impl UiModel {
             || self.typing()
             || (self.focus.pane == crate::focus::Pane::Chat && !self.chat_input.text().is_empty());
         if busy {
-            self.give_later = Some((agent.clone(), task.to_owned(), run));
+            self.give_later.push(HeldTask {
+                agent: agent.clone(),
+                task: task.to_owned(),
+                run,
+                reason: reason.to_owned(),
+            });
             self.footer_note = Some(format!("{reason}{SPACE_RETRY}"));
             return;
         }
-        self.give_later = None;
         let mut g = GiveWork::new(
             &self.org,
             agent,
@@ -652,6 +667,17 @@ impl UiModel {
         g.set_run(run);
         g.note = Some(format!("{reason}{dialog_suffix}"));
         self.dialog = Some(Dialog::GiveWork(Box::new(g)));
+    }
+
+    /// Give work closed: the footer names the next task still waiting to be put back.
+    pub(crate) fn offer_held_task(&mut self) {
+        let next = self
+            .give_later
+            .iter()
+            .find(|h| self.org.find_agent(&h.agent).is_some());
+        if let Some(held) = next {
+            self.footer_note = Some(format!("{}{SPACE_RETRY}", held.reason));
+        }
     }
 
     /// Selects `agent`, unfolding its team and role, and focuses the agent pane in
