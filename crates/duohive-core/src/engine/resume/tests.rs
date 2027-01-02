@@ -292,6 +292,7 @@ fn hold_ghost_on(h: &mut Harness, id: &str) {
             launched_as_duo: false,
             cli_session_id: Some(id.into()),
             interrupted_from: None,
+            cli: None,
         },
     );
     h.engine.start_up();

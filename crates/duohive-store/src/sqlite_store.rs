@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use duohive_core::card::Card;
 use duohive_core::chat::ChatEntry;
+use duohive_core::cli_kind::CliKind;
 use duohive_core::goal::GoalRow;
 use duohive_core::hook::HookMessage;
 use duohive_core::inbox::{Message, MessageId};
@@ -94,6 +95,9 @@ fn read_row(r: &Row<'_>) -> rusqlite::Result<Result<SessionRow, String>> {
         interrupted_from: r
             .get::<_, Option<String>>("interrupted_from")?
             .and_then(|w| InterruptedFrom::parse(&w)),
+        cli: r
+            .get::<_, Option<String>>("cli")?
+            .and_then(|c| c.parse().ok()),
     }))
 }
 
@@ -259,7 +263,7 @@ impl Store for SqliteStore {
             .execute(
                 "INSERT OR REPLACE INTO sessions (agent, token, window, state, quiet, quiet_since, \
                  from_screen, since, error, last_reply, task_at_launch, saw_end_hook, last_task, worktree, \
-                 launched_as_duo, cli_session_id, interrupted_from) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                 launched_as_duo, cli_session_id, interrupted_from, cli) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                 rusqlite::params![
                     row.agent.as_str(),
                     row.token.as_ref().map(|t| t.0.as_str()),
@@ -278,6 +282,7 @@ impl Store for SqliteStore {
                     row.launched_as_duo,
                     row.cli_session_id,
                     row.interrupted_from.map(InterruptedFrom::word),
+                    row.cli.map(CliKind::binary),
                 ],
             )
             .map(drop)

@@ -664,3 +664,25 @@ fn launched_as_duo_saved_and_restored() {
     h.engine.restore(duo);
     assert!(h.rt("Duo").launched_as_duo);
 }
+
+#[test]
+fn a_launch_reports_and_saves_its_cli_until_the_next_one() {
+    let mut h = Harness::new();
+    let launched = |events: &[Event]| {
+        events.iter().find_map(|e| match e {
+            Event::AgentRunChanged { agent, cli, .. } if *agent == n("pay-qa") => *cli,
+            _ => None,
+        })
+    };
+    assert_eq!(launched(&h.start("pay-qa")), Some(CliKind::Claude));
+    let mut org = h.engine.snapshot().org;
+    org.defaults.cli = CliKind::Opencode;
+    h.engine.org = org;
+    assert_eq!(
+        h.engine.snapshot().agents[&n("pay-qa")].cli,
+        Some(CliKind::Claude),
+        "the change applies on the next start"
+    );
+    let st = h.store.state.lock().unwrap();
+    assert_eq!(st.sessions[&n("pay-qa")].cli, Some(CliKind::Claude));
+}

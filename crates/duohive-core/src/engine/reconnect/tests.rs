@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use super::super::Input;
 use super::super::harness::{Harness, Setup, T0, test_org};
+use crate::cli_kind::CliKind;
 use crate::event::{Event, Snapshot};
 use crate::hook::HookMessage;
 use crate::launch::{Token, WindowId};
@@ -46,6 +47,7 @@ fn row(agent: &str, state: AgentState, window: Option<&str>, since: Millis) -> S
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     }
 }
 
@@ -748,4 +750,30 @@ fn a_marked_row_waits_for_the_next_start_when_the_runtime_is_lost() {
     assert!(h.session_requests.lock().unwrap().is_empty());
     let kept = saved(&h, "auth-service").expect("row kept");
     assert_eq!(kept.interrupted_from, Some(InterruptedFrom::Working));
+}
+
+#[test]
+fn a_restored_session_keeps_the_cli_it_was_launched_on() {
+    let mut h = Harness::new();
+    for (agent, cli) in [
+        ("auth-service", Some(CliKind::Opencode)),
+        ("billing-api", None),
+    ] {
+        let row = SessionRow {
+            cli,
+            ..row(agent, AgentState::Idle, Some("@1"), T0)
+        };
+        put(&h, row);
+    }
+    let snap = snapshot_of(&h.engine.start_up());
+    assert_eq!(
+        snap.agents[&n("auth-service")].cli,
+        Some(CliKind::Opencode),
+        "the org says Claude Code"
+    );
+    assert_eq!(
+        snap.agents[&n("billing-api")].cli,
+        None,
+        "unknown stays unknown"
+    );
 }

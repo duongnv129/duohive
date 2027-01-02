@@ -8,7 +8,7 @@ use duohive_core::names::AgentName;
 use duohive_core::org::{NodeKey, Org, Role, RoleKey};
 use duohive_core::status::AgentState;
 use duohive_core::usage::Feature;
-use duohive_core::view::PaneInput;
+use duohive_core::view::{DragStep, PaneInput};
 
 pub(crate) use drag::drop_valid;
 pub use drag::{Drag, DropTarget};
@@ -164,6 +164,18 @@ pub enum UiEffect {
     Click {
         /// The agent clicked; nothing is sent if another is shown by then.
         agent: AgentName,
+        /// The pointer's column.
+        col: u16,
+        /// The pointer's row.
+        row: u16,
+    },
+    /// One step of a drag on an agent's live terminal, for its CLI; the cell is 1-based as
+    /// for [`UiEffect::Wheel`].
+    Drag {
+        /// The agent the drag started on.
+        agent: AgentName,
+        /// What the button or the pointer did.
+        step: DragStep,
         /// The pointer's column.
         col: u16,
         /// The pointer's row.

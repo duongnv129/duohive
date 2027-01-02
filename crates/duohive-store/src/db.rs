@@ -92,6 +92,9 @@ CREATE TABLE usage_erased(at INTEGER NOT NULL);
 ", "
 -- Session goals (TD 5.9). state 'pending' | 'active' | 'ended' | 'removed'; reason: why the CLI gave up on it.
 CREATE TABLE goals(agent TEXT PRIMARY KEY, hash TEXT NOT NULL, state TEXT NOT NULL, reason TEXT);
+", "
+-- The CLI the session was launched on ('claude' | 'opencode'), which the org's may no longer be; NULL = unknown.
+ALTER TABLE sessions ADD COLUMN cli TEXT;
 "];
 
 pub(crate) fn db_err(what: &str, e: &impl std::fmt::Display) -> StoreError {

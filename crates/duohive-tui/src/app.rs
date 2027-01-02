@@ -58,6 +58,9 @@ pub struct AppConfig {
     pub utc_offset_secs: i32,
     /// `NO_COLOR` is set.
     pub no_color: bool,
+    /// DuoHive runs over SSH (`SSH_CONNECTION` is set): a drag in the agent pane is
+    /// DuoHive's own selection, whose copy reaches the user's own computer.
+    pub over_ssh: bool,
     /// The value of `$EDITOR`, read by the caller; `None` or blank runs `vi`.
     pub editor: Option<String>,
     /// Probes the directories forms show (`✓ git repo`).
@@ -81,6 +84,7 @@ impl fmt::Debug for AppConfig {
             .field("settings", &self.settings)
             .field("utc_offset_secs", &self.utc_offset_secs)
             .field("no_color", &self.no_color)
+            .field("over_ssh", &self.over_ssh)
             .field("editor", &self.editor)
             .field("home", &self.home)
             .field("halted", &self.halted)
@@ -407,7 +411,7 @@ pub(crate) async fn run_loop<B: Backend>(
         last_draw: None,
         spinner_next: None,
     };
-    let mut live = Live::new(Arc::clone(&cfg.pane_view), cfg.no_color);
+    let mut live = Live::new(Arc::clone(&cfg.pane_view), cfg.no_color, cfg.over_ssh);
     loop {
         clock.dirty |= sync_live(&mut live, &mut m, &commands).await?;
         let wake = clock.next_wake(&m);
@@ -438,6 +442,9 @@ pub(crate) async fn run_loop<B: Backend>(
                                 clock.dirty = true;
                             }
                             UiEffect::Click { agent, col, row } => live.click(&agent, col, row),
+                            UiEffect::Drag { agent, step, col, row } => {
+                                live.drag(&agent, step, col, row);
+                            }
                             UiEffect::CopySelection => {
                                 copy_selection(terminal, &mut m, &cfg, &live, clock.spinner, &host)?;
                                 clock.dirty = true;
@@ -480,7 +487,9 @@ pub(crate) async fn run_loop<B: Backend>(
                                 live.wheel(up, col, row, &mut m);
                                 clock.dirty = true;
                             }
-                            UiEffect::CopySelection | UiEffect::Click { .. } => {}
+                            UiEffect::CopySelection
+                            | UiEffect::Click { .. }
+                            | UiEffect::Drag { .. } => {}
                             UiEffect::OpenEditor(path) => {
                                 let editor = cfg.editor.as_deref();
                                 let cmd = editor_command(editor, &path);

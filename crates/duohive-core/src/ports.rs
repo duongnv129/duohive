@@ -9,6 +9,7 @@ use crate::adapter::{DialogCheck, Interrupt};
 use crate::alert::Alert;
 use crate::card::Card;
 use crate::chat::ChatEntry;
+use crate::cli_kind::CliKind;
 use crate::goal::GoalRow;
 use crate::hook::HookMessage;
 use crate::inbox::{Message, MessageId};
@@ -205,6 +206,8 @@ pub struct SessionRow {
     pub saw_end_hook: bool,
     /// The last task given.
     pub last_task: Option<String>,
+    /// The CLI this session was launched on; `None` in a row saved before it was kept.
+    pub cli: Option<CliKind>,
     /// The task whose worktree the agent runs in.
     pub worktree: Option<TaskId>,
     /// This session was launched as Duo, so its token has Duo's rights (P3-D30).
@@ -582,6 +585,7 @@ mod tests {
             launched_as_duo: false,
             cli_session_id: None,
             interrupted_from: None,
+            cli: None,
         }
     }
 

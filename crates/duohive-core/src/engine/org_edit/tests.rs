@@ -87,6 +87,7 @@ fn put_row(h: &mut Harness, agent: &str) {
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     };
     let mut st = h.store.state.lock().unwrap();
     st.sessions.insert(n(agent), row);

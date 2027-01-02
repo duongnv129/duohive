@@ -229,6 +229,7 @@ impl Engine {
         rt.task_at_launch = row.task_at_launch;
         rt.saw_end_hook = row.saw_end_hook;
         rt.last_task = row.last_task;
+        rt.cli = row.cli;
         rt.worktree = row.worktree;
         rt.launched_as_duo = row.launched_as_duo;
         rt.cli_session_id = row.cli_session_id;

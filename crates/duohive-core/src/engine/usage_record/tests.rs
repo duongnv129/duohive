@@ -196,6 +196,7 @@ fn put_session(h: &Harness, agent: &str, state: AgentState) {
         launched_as_duo: false,
         cli_session_id: None,
         interrupted_from: None,
+        cli: None,
     };
     h.store
         .state

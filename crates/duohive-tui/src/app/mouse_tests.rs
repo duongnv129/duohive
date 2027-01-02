@@ -7,16 +7,16 @@ use std::time::Duration;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use duohive_core::event::Event;
 use duohive_core::testkit::{FakePaneView, PaneCall};
-use duohive_core::view::{PaneChunk, PaneInput, PaneKey, StreamId, Wheel};
+use duohive_core::view::{DragStep, PaneChunk, PaneInput, PaneKey, StreamId, Wheel};
 use ratatui::layout::Rect;
 
 use super::run_app_on;
 use super::tests::{Harness, cfg_with_view, harness, key, resting_model, snapshot};
-use crate::InputEvent;
 use crate::fixtures::lines_of;
 use crate::focus::Pane;
 use crate::model::UiModel;
 use crate::render::pane_areas;
+use crate::{AppConfig, InputEvent};
 
 /// The harness's screen.
 const W: u16 = 100;
@@ -89,13 +89,22 @@ async fn run_ending(
     close: bool,
     driver: impl AsyncFnOnce(&mut Harness),
 ) -> Vec<String> {
+    run_cfg(cfg_with_view(true, view), close, driver).await
+}
+
+/// [`run_ending`] with the app's whole configuration.
+async fn run_cfg(
+    cfg: AppConfig,
+    close: bool,
+    driver: impl AsyncFnOnce(&mut Harness),
+) -> Vec<String> {
     let model: UiModel = resting_model();
     let (mut h, mut p) = harness();
     h.events.send(snapshot(&model)).unwrap();
     let app = run_app_on(
         &mut p.terminal,
         p.input,
-        cfg_with_view(true, view),
+        cfg,
         &mut p.events,
         p.commands,
         Some(p.first_frame),
@@ -553,5 +562,155 @@ async fn wheel_over_stopped_agent_does_nothing() {
         assert_eq!(sent(&view), []);
         assert!(!asked_history(&view));
     })
+    .await;
+}
+
+/// Turns on reports of movement with the button down, with SGR encoding.
+const DRAGS_ON: &[u8] = b"\x1b[?1002h\x1b[?1006h";
+
+/// The left button's event at the live area's cell (`dx`, 2).
+async fn left(h: &mut Harness, kind: MouseEventKind, dx: u16) {
+    let area = live_area(false);
+    let ev = MouseEvent {
+        kind,
+        column: area.x + dx,
+        row: area.y + 2,
+        modifiers: KeyModifiers::NONE,
+    };
+    send(h, InputEvent::Mouse(ev)).await;
+}
+
+const DRAG: MouseEventKind = MouseEventKind::Drag(MouseButton::Left);
+
+/// The step the CLI gets for the live area's cell (`col - 1`, 2).
+fn step(step: DragStep, col: u16) -> PaneInput {
+    PaneInput::Drag {
+        step,
+        col,
+        row: 3,
+        sgr: true,
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_drag_goes_to_an_agent_that_takes_it() {
+    for mode in [1002, 1003] {
+        let view = FakePaneView::default();
+        let lines = run_with(&view, async |h: &mut Harness| {
+            let on = format!("\x1b[?{mode}h\x1b[?1006h");
+            open_duo(h, &view, on.as_bytes()).await;
+            left(h, PRESS, 0).await;
+            assert_eq!(sent(&view), [], "the press waits for a movement");
+            left(h, DRAG, 2).await;
+            left(h, DRAG, 3).await;
+            left(h, RELEASE, 3).await;
+            assert_eq!(
+                sent(&view),
+                [
+                    step(DragStep::Press, 1),
+                    step(DragStep::Move, 3),
+                    step(DragStep::Move, 4),
+                    step(DragStep::Release, 4)
+                ]
+            );
+        })
+        .await;
+        assert!(!lines.join("\n").contains("copied"), "{mode}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_cli_that_stops_reporting_mid_drag_still_gets_the_release() {
+    let view = FakePaneView::default();
+    run_with(&view, async |h: &mut Harness| {
+        let id = open_duo(h, &view, DRAGS_ON).await;
+        left(h, PRESS, 0).await;
+        left(h, DRAG, 2).await;
+        view.push(id, PaneChunk::Bytes(b"\x1b[?1002l".to_vec()));
+        sleep(20).await;
+        left(h, DRAG, 3).await;
+        left(h, RELEASE, 3).await;
+        assert_eq!(
+            sent(&view),
+            [
+                step(DragStep::Press, 1),
+                step(DragStep::Move, 3),
+                step(DragStep::Release, 4)
+            ]
+        );
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_stream_replaced_mid_drag_ends_it() {
+    let view = FakePaneView::default();
+    run_with(&view, async |h: &mut Harness| {
+        open_duo(h, &view, DRAGS_ON).await;
+        left(h, PRESS, 0).await;
+        left(h, DRAG, 2).await;
+        for done in [0, 2] {
+            let ev = Event::RestoreProgress { total: 2, done };
+            h.events.send(ev).unwrap();
+            sleep(150).await;
+        }
+        reset(&view, StreamId(2), DRAGS_ON).await;
+        let before = sent(&view);
+        left(h, DRAG, 3).await;
+        left(h, RELEASE, 3).await;
+        assert_eq!(sent(&view), before, "the view releases, not the app");
+    })
+    .await;
+}
+
+/// Drags over `LIVE`; `setup` readies the pane first. DuoHive must copy and send nothing.
+async fn selects_locally(
+    what: &str,
+    over_ssh: bool,
+    mode: &[u8],
+    setup: impl AsyncFnOnce(&mut Harness, &FakePaneView, StreamId),
+) {
+    let view = FakePaneView::default();
+    view.set_scrollback(history());
+    let cfg = AppConfig {
+        over_ssh,
+        ..cfg_with_view(true, &view)
+    };
+    let lines = run_cfg(cfg, true, async |h: &mut Harness| {
+        let id = open_duo(h, &view, mode).await;
+        setup(h, &view, id).await;
+        let area = live_area(false);
+        for (kind, dx) in [(PRESS, 0), (DRAG, 3), (RELEASE, 3)] {
+            let ev = MouseEvent {
+                kind,
+                column: area.x + dx,
+                row: area.y,
+                modifiers: KeyModifiers::NONE,
+            };
+            send(h, InputEvent::Mouse(ev)).await;
+        }
+        assert_eq!(sent(&view), [], "{what}");
+    })
+    .await;
+    let text = lines.join("\n");
+    assert!(text.contains("copied "), "{what}: {text}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn duohive_still_selects() {
+    let nothing = async |_: &mut Harness, _: &FakePaneView, _: StreamId| {};
+    selects_locally("mode 1000 only", false, MOUSE_ON, nothing).await;
+    selects_locally("no mouse reporting", false, b"", nothing).await;
+    selects_locally("over SSH", true, DRAGS_ON, nothing).await;
+    selects_locally(
+        "scrolled back",
+        false,
+        b"",
+        async |h: &mut Harness, view: &FakePaneView, id: StreamId| {
+            send(h, wheel(true)).await;
+            view.push(id, PaneChunk::Bytes(DRAGS_ON.to_vec()));
+            sleep(20).await;
+        },
+    )
     .await;
 }

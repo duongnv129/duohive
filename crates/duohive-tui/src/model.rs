@@ -137,6 +137,15 @@ pub struct ClickIntent {
     pub on_terminal: Option<(Rect, Position)>,
 }
 
+/// A drag the agent's CLI is being sent, from its press to the button coming up.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentDrag {
+    /// The agent whose live terminal it started on.
+    pub agent: AgentName,
+    /// The screen cell last sent, inside the live terminal.
+    pub last: Position,
+}
+
 /// How long Duo's action line stays in the footer while the chat is hidden.
 pub const DUO_LINE_MS: u64 = 4000;
 
@@ -207,6 +216,9 @@ pub struct UiModel {
     /// The agent whose live terminal the pane shows (its stream has delivered a `Reset`);
     /// kept by the app loop. Typing needs it.
     pub live_agent: Option<AgentName>,
+    /// The last column and row of the live terminal a drag for the agent's CLI can start
+    /// on; `None` when a drag is DuoHive's own selection. Kept with `live_agent`.
+    pub drag_reach: Option<u16>,
     /// A click or `enter` asked to type into this agent, whose live terminal isn't showing
     /// yet; Typing starts when it is (click-to-type, CT-D4).
     pub typing_wanted: Option<AgentName>,
@@ -220,6 +232,9 @@ pub struct UiModel {
     /// release (CT-D2); dropped by a drag, a key, another press, a wheel tick, a menu or a
     /// dialog.
     pub click: Option<ClickIntent>,
+    /// The drag going to the agent's CLI. Keys and dialogs leave it alone, so the CLI
+    /// always gets the release.
+    pub agent_drag: Option<AgentDrag>,
     /// `z`: the selected agent's pane fills the screen (UI §4.2).
     pub zoomed: bool,
     /// The pane that had focus when zoom started; restoring goes back to it.
@@ -289,10 +304,12 @@ impl UiModel {
             screen: Rect::default(),
             scrolled: false,
             live_agent: None,
+            drag_reach: None,
             typing_wanted: None,
             outbox: Vec::new(),
             start_queued: BTreeSet::new(),
             click: None,
+            agent_drag: None,
             zoomed: false,
             zoom_from: crate::focus::Pane::Org,
             give_sent: None,
@@ -385,10 +402,12 @@ impl UiModel {
             }
             Event::AgentRunChanged {
                 agent,
+                cli,
                 worktree,
                 delivery_pending,
             } => {
                 let changed = self.update_view(&agent, |v| {
+                    v.cli = cli;
                     v.worktree = worktree;
                     v.delivery_pending = delivery_pending;
                 });
@@ -712,8 +731,10 @@ impl UiModel {
     }
 
     /// The terminal a held press landed on is gone or being replaced: its release may still
-    /// start Typing, but no longer clicks in the CLI.
+    /// start Typing, but no longer clicks in the CLI. A drag ends here too: the view sends
+    /// its release as it closes the stream.
     pub fn forget_terminal_press(&mut self) {
+        self.agent_drag = None;
         if let Some(click) = &mut self.click {
             click.on_terminal = None;
         }
@@ -900,6 +921,7 @@ pub(crate) static UNKNOWN_VIEW: AgentView = AgentView {
     last_reply: None,
     notice: None,
     problem: None,
+    cli: None,
     worktree: None,
     delivery_pending: false,
     inbox: 0,

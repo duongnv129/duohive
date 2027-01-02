@@ -48,7 +48,7 @@ fn wanted_typing_survives_the_switch_and_starts_when_the_new_stream_is_live() {
 
 #[test]
 fn nothing_wanted_and_nothing_live_does_not_start_typing() {
-    let mut live = Live::new(Arc::new(duohive_core::ports::NoPaneView), false);
+    let mut live = Live::new(Arc::new(duohive_core::ports::NoPaneView), false, false);
     let mut m = crate::fixtures::spec_model();
     m.screen = ratatui::layout::Rect::new(0, 0, 120, 36);
     m.focus.pane = Pane::Agent;
