@@ -29,6 +29,7 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | Must | Needs you: waiting, quiet and errored agents listed | 1 | T13, T23 |
 | Must | Needs you: acted on, with desktop notifications | 2 | 2.6, 2.9, 2.10 |
 | Must | Needs you: pending approval cards | 3 | 3.6, 3.10 |
+| Must | Needs you: an agent whose subagent asks for something | after 4 | [open-prompts-plan](open-prompts-plan.md) Task 2 |
 | Must | Honest status: exact, `~`, quiet | 1 | T9, T12–13 |
 | Must | Light at scale: 10 agents | 1 | T28 |
 | Must | Light at scale: 100 agents | 4 | 4.1, 4.2, 4.10 |
@@ -70,6 +71,7 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | Approvals stay with you: OpenCode `edit` and `bash` ask; no auto-approve flags (except DuoHive's own tools from phase 3, P3-D1) | 1 | T20–21 |
 | Approvals: each launch pre-approves only DuoHive's own MCP tools (P3-D1) | 3 | 3.2 |
 | Approvals stay with you: no tool answers a prompt | 3 | 3.5 |
+| Approvals stay with you: nothing is typed into an open prompt | after 4 | [open-prompts-plan](open-prompts-plan.md) Task 1 |
 | Desktop alerts: Needs you entries and non-Duo finished | 2 | 2.9, 2.10 |
 | Desktop alerts: a raised card | 3 | 3.6 |
 | UX principles: phase 1–2 screens | 2 | 2.20 |
@@ -187,6 +189,7 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | §4.2 Alert triggers: agents | 2 | 2.9 |
 | §4.2 Alert triggers: a raised card | 3 | 3.6 |
 | §4.2 Cards in Needs you | 3 | 3.6 |
+| §4.2, §5.2, §6.2 A subagent's request makes the agent waiting; Duo is told of a held-back task | after 4 | [open-prompts-plan](open-prompts-plan.md) Task 2 |
 | §4.3 Cost at scale: no pane streams | 1 | T19 |
 | §4.3 Cost at scale: live view path | 2 | 2.1, 2.3 |
 | §4.3 Cost at scale: 100-agent tuning | 4 | 4.2 |
@@ -203,6 +206,7 @@ This matrix gives every requirement in the [PRD](../product/prd.md), every scree
 | §5.5 Stop and exit | 1 | T11, T12, T19 |
 | §5.5 Vim-safe quit keys for Claude Code (friction entry 1) | 2 | 2.20 |
 | §4.2, §5.5 OpenCode dialog check before the paste and before `Enter` (friction entry 6) | 2 | 2.20 |
+| §4.2, §5.5, §5.9, §6.3 Prompt check before the first key and before `Enter` | after 4 | [open-prompts-plan](open-prompts-plan.md) Task 1 |
 | §6.1–§6.5 Identity, tools, inbox, Duo, Duo chat (token generation: D1) | 3 | 3.1–3.8 |
 | §6.4 Changing Duo's CLI restarts Duo after a confirmation | 1 | T14, T25 |
 | §6.3 Inbox: delivery counts once the recipient leaves rest (P2-D11) | 2 | 2.12 |
