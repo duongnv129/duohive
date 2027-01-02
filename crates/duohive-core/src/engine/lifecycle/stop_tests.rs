@@ -3,12 +3,14 @@
 use std::time::Duration;
 
 use super::super::Input;
-use super::super::harness::Harness;
+use super::super::harness::{Harness, Setup};
+use crate::adapter::DialogCheck;
+use crate::cli_kind::CliKind;
 use crate::command::Command;
 use crate::launch::{Key, WindowId};
 use crate::ports::RuntimeEvent;
 use crate::status::AgentState;
-use crate::testkit::{RuntimeCall, n};
+use crate::testkit::{RuntimeCall, StubAdapter, n};
 
 /// Launches `agent` in window `window`, puts it in `state` and clears the call log.
 fn running(h: &mut Harness, agent: &str, window: &str, state: AgentState) {
@@ -103,4 +105,22 @@ fn stop_working_sends_escape_then_quit_keys() {
     }));
     assert_eq!(h.state("pay-qa"), AgentState::Stopped);
     assert_eq!(h.rt("pay-qa").status.error, None);
+}
+
+/// A finished agent can have a prompt open that DuoHive hasn't heard of (TD §5.5).
+#[test]
+fn stop_passes_the_adapters_question_check() {
+    let question: DialogCheck = |screen| screen == "approve?";
+    let mut h = Setup {
+        claude: StubAdapter {
+            question: Some(question),
+            ..StubAdapter::new(CliKind::Claude)
+        },
+        ..Setup::default()
+    }
+    .build();
+    running(&mut h, "pay-qa", "@4", AgentState::Finished);
+    stop(&mut h, "pay-qa");
+    let checks = h.stop_checks.lock().unwrap();
+    assert!(matches!(checks.as_slice(), [Some(c)] if c("approve?")));
 }

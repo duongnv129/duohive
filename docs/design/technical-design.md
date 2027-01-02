@@ -360,8 +360,9 @@ A fresh launch:
 
 ### 5.5 Stop and exit
 
-- **Stopping:** DuoHive sends `Escape` (declining any prompt that opened meanwhile) and the CLI's own quit, then kills the window after a grace period.
+- **Stopping:** DuoHive sends `Escape` and the CLI's own quit, then kills the window after a grace period.
   A `waiting` agent gets no keys at all, since a key could answer its open prompt (Enter often selects "Yes"): its window is killed at once.
+  So is the window of an agent in any other state once its screen shows a prompt (*Open prompts* below), which is read before each key.
   The agent becomes `stopped` either way.
 - **Stop keys, measured** (2026-10-04, Claude Code 2.1.289 with `--model haiku`, OpenCode 1.18.34, tmux 3.7c): the runtime waits 150 ms between two keys sent in a row.
   Sent back to back, a TUI reads the keys as one burst: OpenCode took `Escape` then `/` as one Alt-key with a write approval open, so `Escape` did not decline it and `Enter` answered `Allow once` (2 of 2 runs), and it dropped an `Enter` sent with the `/exit` before it (at rest, 3 of 3 runs; a 20 ms gap was enough in 2 of 2).
@@ -374,17 +375,31 @@ A fresh launch:
   The kill after the grace period still covers a CLI that does not quit.
 - **OpenCode update dialog** (2026-10-16, OpenCode 1.18.35): about when the session is ready, OpenCode opens an "Update Available" dialog over it, with `Confirm` highlighted; while it is open, typed and pasted text is swallowed, so a paste then `Enter` could start a self-upgrade.
   `Escape` closes it without updating.
-  So every next-turn paste to OpenCode (give work and inbox delivery) is preceded by `Escape` and the 150 ms key pause; deliveries happen only at rest, where `Escape` interrupts nothing.
+  So a next-turn paste to OpenCode (give work and inbox delivery) first closes a dialog on the screen with `Escape`, followed by the 150 ms key pause; deliveries happen only at rest, where `Escape` interrupts nothing.
+  With no dialog, no `Escape` is sent: it could meet a prompt as it opens (*Open prompts* below).
   Checked live: with the dialog open, the dialog closed, the task ran as a turn (busy hook, reply) and `opencode --version` was unchanged; with no dialog, a second delivery ran the same way.
   A launch task is passed as `--prompt=` and is not typed, so the dialog does not touch it.
-  OpenCode 2.0.29 showed no such dialog (S2.14); the `Escape` stays, since at rest it changes nothing on screen (it acts only while working, where the footer then reads `esc again to interrupt`).
-  **Dialog check** (2026-10-17, friction entry 6): the dialog can also open in the 150 ms pause between `Escape` and the paste, for a delivery right after launch.
+  OpenCode 2.0.29 showed no such dialog (S2.14); the `Escape` stays as a guard for a dialog.
+  **Dialog check** (2026-10-17, friction entry 6): the dialog can also open just before the paste, for a delivery right after launch.
   An adapter may give a dialog check (OpenCode only: a top line with a title, a gap, then `esc`, as in the recorded `/status` dialog, or "Update Available" anywhere).
-  With one, the runtime reads the screen after `Escape` and its pause, and sends `Escape` again while a dialog shows, 3 sends at most; if it is still open, nothing is pasted and the paste fails (`PasteFailed`, "a dialog stayed open").
+  With one, the runtime reads the screen, waits 150 ms and reads it again, and sends `Escape` while a dialog shows, 3 sends at most; if it is still open, nothing is pasted and the paste fails (`PasteFailed`, "a dialog stayed open").
   After the paste and a 150 ms pause it reads the screen again: a dialog there gets `Escape` and never `Enter`, and the paste fails ("a dialog opened during the paste").
   Either failure becomes `GiveWorkNotTaken`, and the TUI offers the task again.
   What remains is one tmux round trip between the last read and `Enter`.
   The real "Update Available" dialog has no recorded fixture yet.
+- **Open prompts:** whatever state an agent is shown in, DuoHive types nothing while its screen shows a permission prompt or a question, since any key could answer it.
+  The state can be wrong: an OpenCode subagent started in the background asks after its parent's turn has ended, and the plugin ignores subagent sessions (§5.2), so the agent still reads finished.
+  Measured (2027-01-02, OpenCode 2.7.0): `Escape` on that prompt opened "Reject permission", the task was pasted into it as the note to the subagent, and `Enter` refused the command (8 of 8 runs, 6 of them with a second prompt waiting; none approved).
+  Claude Code 2.1.358 shows a background agent's prompt the same way, but its hook makes the agent `waiting`.
+  - **The check** is `CliAdapter::question_check`, which goes with every paste, interrupt and stop.
+    OpenCode: a prompt's title or its line of keys, with no input box below it. Claude Code: no input box, and "esc to cancel" in the last three lines, which also covers a menu left open such as `/model`.
+    It is wider than the screen rules that give a state (§4.1): a false reading only holds text back.
+  - **When:** right before each `Escape`, the typed `/goal `, the paste and `Enter`.
+    A queued message or goal is delivered the moment a turn ends, when a subagent's prompt may be about to draw, so the screen is read twice, 150 ms apart, before the first key. The tmux buffer is loaded before the first read, so nothing slow comes between a read and its key.
+  - **Then:** no more keys, not even the `Escape` a dialog gets, and the paste fails with "<agent> has a question open".
+    A task becomes `GiveWorkNotTaken`, a goal stays pending (§5.9), and messages follow §6.3.
+  - **What remains:** one tmux round trip between a read and its key, a prompt the CLI has not drawn yet, and a prompt whose text a later CLI version changes.
+    A prompt that opens between the paste and `Enter` can leave the text in the input box, unsent.
 - **Normal exit:** a CLI that exits on its own with its end hook and a zero status leaves its agent `stopped`; the next task starts a fresh session.
 - **Failed launch or crash:** the agent becomes `errored`, with the reason (from the launch error, or the exit status kept by tmux's `remain-on-exit`; a CLI killed by a signal has no exit status and shows "exited unexpectedly") on its row.
   It stays in Needs you until the user gives it work (a fresh launch) or stops it.
@@ -593,8 +608,8 @@ Everything measured here is in [spike G1](../plans/spike-report.md#g1-session-go
   Only a goal saved in DuoHive, or by an approved card, interrupts a turn: tasks, messages and a goal edited by hand in `org.toml` wait for rest.
 - **Clearing it:** turning `goal` off, or emptying the prompt, types `/goal clear` when the session has the goal, without an interrupt, and deletes the row; like a goal, it is held while the agent is `waiting`. The turn then ends by itself.
   A stopped agent's goal comes back with its session, so when that session is resumed it is cleared at the first rest.
-- **A question DuoHive hasn't heard of yet:** text for a working agent goes in only if the screen shows no question (`CliAdapter::question_check`), read before the paste and again before `Enter`.
-  If it shows one, nothing is submitted, and the goal or clear goes in after you answer.
+- **A question DuoHive hasn't heard of yet:** neither the interrupt nor the text goes into an open prompt (§5.5).
+  For a working agent, the goal or clear goes in after you answer; for one at rest, it has failed as below.
 - **Resume and restart (§5.6, §5.7):** the launch passes no goal.
   An `active` goal is left to the CLI, which brings its own back, at rest (OpenCode's is paused): it goes on with the next message. A `pending` one is set at the first rest.
 - **Following it.** `CliAdapter` reports `GoalSignal::{Active, Paused, Met, Ended { reason }, Cleared}`:
@@ -666,6 +681,7 @@ Nothing else is allowed, and nothing is written to the user's global configurati
   It is pasted through a tmux buffer named for the delivering process.
   Delivery counts once the recipient leaves rest: a `busy` or prompt-submit hook, or a `~` busy read for a CLI with no busy hook, moves it to working; the paste alone does not.
   With no sign within 5 s, or a failed paste, the message is `dropped` with the reason and never pasted again.
+  A paste held back by an open prompt (§5.5) before any text went in is the exception: a message from an agent, or a card's answer, is `queued` again, and is tried when the agent next comes to rest or you leave its terminal. A text of yours is dropped, so it comes back to your input.
   A message is saved as `pasting` before its paste.
   One found `pasting` at start-up is dropped with `DuoHive closed during delivery`, never pasted again.
   `message_status` reports `pasting` as `queued`.

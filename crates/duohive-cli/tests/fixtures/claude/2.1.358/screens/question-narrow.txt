@@ -1,0 +1,16 @@
+────────────────────────────────────────
+  Ask · Colours
+
+  │ Which colours do you want? (select
+  │ all that apply)
+    1. [ ] Red
+           Select Red as one of the
+           colours
+    2. [ ] Green
+           Select Green as one of the
+           colours
+  ❯ 3. [✔] hello
+       Submit
+
+  enter to confirm · ctrl+g to edit in
+  Vim · esc to cancel

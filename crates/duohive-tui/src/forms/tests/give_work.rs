@@ -292,7 +292,7 @@ fn not_taken_reopens_prefilled() {
     assert_eq!(dialog(&m).task.text(), "Fix it\nthen run tests");
     assert_eq!(
         dialog(&m).note.as_deref(),
-        Some("billing-api didn't take the task · ctrl+s to try again")
+        Some("billing-api didn't take the task: no sign it started · ctrl+s to try again")
     );
     assert_eq!(
         save(&mut m),
@@ -475,7 +475,7 @@ fn not_taken_under_another_dialog_waits_for_space() {
     assert!(matches!(m.dialog, Some(Dialog::Confirm(_))));
     assert_eq!(
         m.footer_note.as_deref(),
-        Some("billing-api didn't take the task · space to try again")
+        Some("billing-api didn't take the task: no sign it started · space to try again")
     );
     key(&mut m, plain(KeyCode::Esc));
     assert_eq!(m.dialog, None);

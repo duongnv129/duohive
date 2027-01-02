@@ -535,7 +535,8 @@ impl Engine {
                 agent,
                 reason,
                 dialog,
-            }) => self.on_paste_failed(&agent, reason, dialog),
+                unsent,
+            }) => self.on_paste_failed(&agent, reason, dialog, unsent),
         }
     }
 

@@ -179,6 +179,7 @@ Drag over text in the agent pane, the chat or Needs you to copy it.
 
 - **`tmux` not found:** install tmux 3.2 or later and start again.
 - **"Make the window at least 80×24":** the terminal is too small. Enlarge it, or use a smaller font.
+- **`has a question open`:** the agent's terminal shows a permission prompt or a question, even if its row says finished, so DuoHive typed nothing. Your task or message comes back to you. Press `enter` on the agent, answer it, then send again. Messages from other agents wait (`✉`) and go in by themselves.
 - **A resumed agent says `couldn't resume`:** its old session is gone, unreadable or in use by another agent. Press `enter` on it to start a new one.
 - **`shift+enter` sends instead of adding a line:** the terminal can't tell it from `enter`. Use `alt+enter`.
 - **`ctrl+s` or another `ctrl` key does nothing on a non-Latin keyboard layout:** some terminals send the layout's own letter. Switch to a Latin layout, or use the button (`tab` to it, or click).

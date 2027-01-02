@@ -1,0 +1,36 @@
+  ┃  Run exactly this shell command with your shell tool, nothing else: touch /tmp/demo/c-perm
+  ┃
+
+     + 1 command
+
+     ◈ Instructions updated: core/codemode
+
+     Build · Big Pickle · 7.3s · interrupted
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ┃
+  ┃
+  ┃
+  ┃  Build · Big Pickle OpenCode
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+  /tmp/demo                                                         7.6K (4%) · 95% cache  ctrl+p commands

@@ -195,6 +195,7 @@ fn paste_failed_reported() {
         agent: n("squad-1"),
         reason: "no such window".into(),
         dialog: false,
+        unsent: false,
     }));
     assert_eq!(
         not_taken(&events),
@@ -281,10 +282,11 @@ fn next_turn_sends_the_adapters_dialog_check() {
     idle(&mut h, "squad-1");
     h.give("squad-1", "Add a test");
     assert_eq!(pastes(&h), 1);
-    let checks = h.dialog_log.lock().unwrap().clone();
-    let [Some(check)] = checks.as_slice() else {
+    let checks = h.paste_checks.lock().unwrap().clone();
+    let [check] = checks.as_slice() else {
         panic!("{} checks", checks.len())
     };
+    let check = check.dialog.unwrap();
     assert!(check("  Update Available  esc"));
     assert!(!check("at rest"));
 }
@@ -294,5 +296,45 @@ fn next_turn_without_a_dialog_check_sends_none() {
     let mut h = Harness::new();
     idle(&mut h, "squad-1");
     h.give("squad-1", "Add a test");
-    assert!(matches!(h.dialog_log.lock().unwrap().as_slice(), [None]));
+    let checks = h.paste_checks.lock().unwrap();
+    assert!(matches!(checks.as_slice(), [c] if c.dialog.is_none()));
+}
+
+/// An agent at rest may have a prompt open that DuoHive hasn't heard of (TD §5.5).
+#[test]
+fn next_turn_sends_the_adapters_question_check() {
+    let mut h = Setup {
+        claude: StubAdapter {
+            question: Some(|screen| screen == "approve?"),
+            ..StubAdapter::new(CliKind::Claude)
+        },
+        ..Setup::default()
+    }
+    .build();
+    idle(&mut h, "squad-1");
+    h.give("squad-1", "Add a test");
+    let checks = h.paste_checks.lock().unwrap();
+    assert_eq!(checks.len(), 1);
+    assert!(checks[0].question.is_some_and(|c| c("approve?")));
+}
+
+#[test]
+fn a_task_held_back_by_a_question_comes_back_to_you() {
+    let mut h = Harness::new();
+    idle(&mut h, "squad-1");
+    h.give("squad-1", "Add a test");
+    let events = h.input(Input::Runtime(RuntimeEvent::PasteFailed {
+        agent: n("squad-1"),
+        reason: "squad-1 has a question open".into(),
+        dialog: true,
+        unsent: true,
+    }));
+    assert_eq!(
+        not_taken(&events),
+        vec![(
+            "Add a test".to_owned(),
+            "squad-1 has a question open".to_owned()
+        )]
+    );
+    assert!(!pending(&h, "squad-1"));
 }

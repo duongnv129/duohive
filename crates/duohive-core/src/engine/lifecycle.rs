@@ -167,7 +167,10 @@ impl Engine {
                 rt.stopping = true;
                 match rt.window.clone() {
                     Some(window) => self.ports.runtime.kill(agent, &window),
-                    None => self.ports.runtime.stop(agent, Vec::new(), Duration::ZERO),
+                    None => self
+                        .ports
+                        .runtime
+                        .stop(agent, Vec::new(), None, Duration::ZERO),
                 }
             }
             AgentState::Starting
@@ -175,16 +178,17 @@ impl Engine {
             | AgentState::Finished
             | AgentState::Idle => {
                 self.rt_mut(agent).stopping = true;
-                // Escape first declines a prompt that opened meanwhile. Stopping
-                // must always work: with no adapter there are no quit keys, and
-                // the runtime kills the window after the grace.
+                // The runtime reads the screen before each key: a prompt DuoHive hasn't
+                // heard of gets none, as above. Stopping must always work: with no
+                // adapter there are no quit keys, and the runtime kills the window
+                // after the grace.
                 let mut keys = vec![Key::Escape];
-                keys.extend(
-                    self.with_running_adapter(agent, |a| a.quit_keys())
-                        .unwrap_or_else(|_| Vec::new()),
-                );
+                let (quit, question) = self
+                    .with_running_adapter(agent, |a| (a.quit_keys(), a.question_check()))
+                    .unwrap_or_default();
+                keys.extend(quit);
                 let grace = self.cfg.stop_grace;
-                self.ports.runtime.stop(agent, keys, grace);
+                self.ports.runtime.stop(agent, keys, question, grace);
             }
         }
         out
@@ -410,12 +414,12 @@ impl Engine {
         task: String,
         message: Option<MessageId>,
     ) -> Result<Vec<Event>, String> {
-        let (before, dialog, submit) = self.with_running_adapter(agent, |a| {
-            (a.before_paste_keys(), a.dialog_check(), a.submit_keys())
+        let (before, checks, submit) = self.with_running_adapter(agent, |a| {
+            (a.before_paste_keys(), a.screen_checks(), a.submit_keys())
         })?;
         self.ports
             .runtime
-            .paste(agent, before, dialog, task.clone(), submit);
+            .paste(agent, before, checks, task.clone(), submit);
         let now = self.ports.clock.now();
         let rt = self.rt_mut(agent);
         if message.is_none() {
@@ -440,6 +444,7 @@ impl Engine {
         agent: &AgentName,
         reason: String,
         dialog: bool,
+        unsent: bool,
     ) -> Vec<Event> {
         let mut out = Vec::new();
         if self.agents.contains_key(agent)
@@ -451,6 +456,9 @@ impl Engine {
         if !rt.is_some_and(|rt| rt.delivery.is_some()) {
             tracing::debug!(%agent, reason, "paste failed with no delivery pending");
             return Vec::new();
+        }
+        if unsent && self.requeue_held(agent, &mut out) {
+            return out;
         }
         self.not_taken(agent, reason)
     }

@@ -1,0 +1,30 @@
+     STARTED
+
+     Build · Big Pickle · 8.0s · 68.4 tok/s
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ┃
+  ┃  △ Reject permission
+  ┃
+  ┃  Tell OpenCode what to do differently
+  ┃
+  ┃
+  ┃                                                                                       enter confirm  esc cancel
+  ┃

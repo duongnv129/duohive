@@ -370,11 +370,7 @@ impl UiModel {
                 };
                 self.refused_give_work(&agent, reason);
             }
-            Event::GiveWorkNotTaken { agent, task, .. } => {
-                let reason = format!("{agent} didn't take the task");
-                self.give_sent = None;
-                self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
-            }
+            e @ Event::GiveWorkNotTaken { .. } => self.not_taken(e),
             Event::Reconnected => self.reconnecting = 0,
             Event::RestoreProgress { total, done } => {
                 let next = (done < total).then_some((total, done));
@@ -604,6 +600,20 @@ impl UiModel {
                 self.reopen_give_work(agent, &task, Some(run), &reason, "");
             }
             _ => self.footer_note = Some(reason),
+        }
+    }
+
+    /// A task wasn't taken: it comes back, with the reason.
+    fn not_taken(&mut self, e: Event) {
+        if let Event::GiveWorkNotTaken {
+            agent,
+            task,
+            reason,
+        } = e
+        {
+            let reason = format!("{agent} didn't take the task: {reason}");
+            self.give_sent = None;
+            self.reopen_give_work(&agent, &task, None, &reason, NOT_TAKEN_RETRY);
         }
     }
 

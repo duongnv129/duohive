@@ -1,0 +1,16 @@
+  ┃  Questions
+  ┃
+  ┃  Colour  Size  Submit
+  ┃
+  ┃  Which colour do you like?
+  ┃
+  ┃  1. Red
+  ┃     The colour red
+  ┃  2. Green
+  ┃     The colour green
+  ┃  3. Blue
+  ┃     The colour blue
+  ┃  4. Type your own answer
+  ┃
+  ┃  ⇆ tab  ↑↓ select  enter confirm  esc dismiss
+  ┃

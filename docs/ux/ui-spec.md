@@ -1084,7 +1084,8 @@ What happens depends on the agent's state:
 **Delivery is confirmed.** A task typed into a finished or idle agent counts as taken only once the agent leaves rest (a busy hook, or a busy screen read). Until then, at most 5 s:
 
 - a further Give work to that agent is refused with "<agent> is still taking the last task";
-- if no sign comes, the footer says "<agent> didn't take the task" and Give work opens again with the task filled in (`ctrl+s to try again`).
+- if no sign comes, the footer says "<agent> didn't take the task: no sign it started" and Give work opens again with the task filled in (`ctrl+s to try again`).
+  The same happens at once, with "<agent> has a question open" as the reason, when its terminal shows a permission prompt or a question: nothing is typed.
   When a dialog or typing is already open, the footer says "· space to try again" instead, and the task waits.
 
 **A stopped agent** starts a fresh session with the task:
