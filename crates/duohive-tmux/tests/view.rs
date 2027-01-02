@@ -509,3 +509,78 @@ async fn stopping_the_view_mid_drag_releases() {
     recorded(&out, &format!("{HELD}{LET_GO}")).await;
     drop(s);
 }
+
+/// Quitting DuoHive: the TUI drops the stream, then the view. The worker may see only the
+/// first before the second, so this is repeated.
+#[tokio::test]
+async fn quitting_mid_drag_releases_once() {
+    const TIMES: usize = 30;
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let mut want = String::new();
+    for _ in 0..TIMES {
+        let view = TmuxPaneView::new(&f.srv.config()).unwrap();
+        let s = opened(&view, &a, SIZE).await;
+        hold(&view, &s);
+        want.push_str(HELD);
+        assert_eq!(recording(&out, &want).await, want);
+        drop(s);
+        drop(view);
+        want.push_str(LET_GO);
+        assert_eq!(recording(&out, &want).await, want);
+    }
+    recorded(&out, &want).await;
+}
+
+/// Sends `signal` to the test's tmux server.
+fn signal_server(pid: &str, signal: &str) {
+    let sent = std::process::Command::new("kill")
+        .args([signal, pid])
+        .status()
+        .unwrap();
+    assert!(sent.success(), "kill {signal} {pid}");
+}
+
+/// The process may exit as soon as the view is dropped, so the drop waits until tmux has
+/// taken the release.
+#[tokio::test]
+async fn dropping_the_view_waits_for_the_release() {
+    const PAUSE: Duration = Duration::from_millis(300);
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let pid = f.srv.tmux_out(&["display-message", "-p", "#{pid}"]);
+    let pid = pid.trim().to_owned();
+    let s = opened(&f.view, &a, SIZE).await;
+    hold(&f.view, &s);
+    recorded(&out, HELD).await;
+    signal_server(&pid, "-STOP");
+    let paused = Instant::now();
+    let resume = std::thread::spawn(move || {
+        std::thread::sleep(PAUSE);
+        signal_server(&pid, "-CONT");
+    });
+    drop(s);
+    drop(f.view);
+    let waited = paused.elapsed();
+    resume.join().unwrap();
+    assert!(waited >= PAUSE, "returned after {waited:?}");
+    recorded(&out, &format!("{HELD}{LET_GO}")).await;
+}
+
+#[tokio::test]
+async fn dropping_the_view_is_bounded_when_tmux_does_not_answer() {
+    let mut f = fixture().await;
+    let (a, out) = recorder(&mut f, "a").await;
+    let pid = f.srv.tmux_out(&["display-message", "-p", "#{pid}"]);
+    let pid = pid.trim();
+    let s = opened(&f.view, &a, SIZE).await;
+    hold(&f.view, &s);
+    recorded(&out, HELD).await;
+    signal_server(pid, "-STOP");
+    let stopping = Instant::now();
+    drop(s);
+    drop(f.view);
+    let took = stopping.elapsed();
+    signal_server(pid, "-CONT");
+    assert!(took < SECS(3), "took {took:?}");
+}

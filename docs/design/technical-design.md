@@ -108,6 +108,7 @@ Dependencies point inward only:
     The press is sent with the first move to another cell, so a click stays one command; then one `PaneInput::Drag` per cell entered, clamped to the terminal, and the release.
     The drag is handled before menus and dialogs, so its release is never lost there.
     The tmux view's worker remembers the cell of a press not yet released, and sends the release itself when it closes the stream: input still queued when a stream is dropped may be discarded, so the TUI cannot guarantee it.
+    Dropping the view closes the stream, then waits until tmux has answered every line sent, for at most 1 s, since DuoHive may exit right after.
     A press past column or row 223 for a CLI without SGR can't be named, so that whole drag stays with DuoHive.
     Any other CLI's text is selected by DuoHive, in lines of the scrollback snapshot rather than screen cells, and read from the snapshot.
     Over SSH the drag stays with DuoHive, whose OSC 52 copy reaches the user's terminal; a CLI's own does not pass through the view.

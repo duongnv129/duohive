@@ -348,7 +348,7 @@ Nor is a click pressed before the terminal shows, or one held while the terminal
 Zoomed, a click on the terminal still goes to the agent and does nothing else.
 
 **Selecting text:** a drag in the agent pane selects text and the release copies it, zoomed and in Typing mode too.
-Except in OpenCode and over SSH, holding the pointer at the top or bottom edge of the conversation keeps scrolling, so the text can be longer than the screen.
+Unless DuoHive selects only what is on screen (below), holding the pointer at the top or bottom edge of the conversation keeps scrolling, so the text can be longer than the screen.
 A drag never starts Typing.
 
 - **In Claude Code full-screen, unless it waits for you,** the drag goes to the CLI, from the cell pressed to the release, and the CLI highlights, scrolls, copies and says so in its own way.
@@ -356,7 +356,8 @@ A drag never starts Typing.
   A pointer outside the terminal counts as on its nearest cell.
   Whatever else happens while the button is held, the CLI always gets the release.
 - **In OpenCode, and while a full-screen Claude Code waits for you,** DuoHive selects, and only what is on screen: a full-screen CLI leaves no scrollback.
-  OpenCode can answer its own permission prompt from a drag, so a drag never goes to it.
+  Why a drag never goes to OpenCode: [technical design §3.1](../design/technical-design.md#31-layers).
+- **When DuoHive has no record of the CLI a session was started on,** as for an agent running since before DuoHive kept one, DuoHive selects as it does for OpenCode, until the agent is restarted.
 - **Otherwise,** DuoHive selects in the scrollback snapshot (up to 2 000 lines), which the drag freezes, draws the selection reversed, and shows `copied N characters`.
   The release returns to the live terminal if the snapshot is at its bottom; if not, the pane stays scrolled.
 - **Over SSH,** Claude Code would copy to the remote machine's clipboard, so DuoHive selects instead, and only what is on screen.

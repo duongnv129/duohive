@@ -14,10 +14,11 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 ### Changed
 
 - **Forms are wider on a large window**, up to 120 columns instead of 80, so a long prompt takes fewer lines and more of a long path or list of flags shows. This covers the org, team, role and agent forms, *Give work* and the Agent Squad step of first-run setup.
+- **An older DuoHive can't open the database after this upgrade.** Quit DuoHive and back up `~/.local/share/duohive` before you update, in case you want to go back.
 
 ### Fixed
 
-- **Long text in Claude Code can be selected and copied.** Drag to the top or bottom edge of the conversation and hold: it keeps scrolling, and the whole passage is copied. A drag in OpenCode, over SSH, or while Claude Code waits for your answer still copies only the text you can see. Restart agents that were running before the update to get this.
+- **Long text in Claude Code can be selected and copied.** In its full-screen mode, drag to the top or bottom edge of the conversation and hold: it keeps scrolling, and the whole passage is copied. A drag in OpenCode, over SSH, or while Claude Code waits for your answer still copies only the text you can see. Restart agents that were running before the update to get this.
 
 ## [0.1.0-alpha.10] - 2026-12-27
 

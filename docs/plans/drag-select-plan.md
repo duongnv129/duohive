@@ -120,7 +120,8 @@ Each has a test or a check in the task named.
 - **DRS-D4:** over SSH (`SSH_CONNECTION` is set) drags stay with DuoHive. The CLI would copy on the remote machine, and its OSC 52 does not pass through DuoHive, while DuoHive's own copy does reach the user's terminal.
 - **DRS-D5:** the tmux view's worker guarantees the release, not the TUI.
   The worker chooses between queued input and a dropped stream in no fixed order, so a release queued just before the drop can be discarded.
-  Remembering the held cell in the worker covers every way a stream closes, and needs no acknowledgement.
+  Remembering the held cell in the worker covers every way a stream closes.
+  Quitting drops the stream and then the view, so the view waits for tmux's answer, for at most 1 s, before DuoHive exits.
 - **DRS-D6:** a drag whose press X10 can't name (past column or row 223, without SGR) is DuoHive's own selection from start to end.
 - **DRS-D7 (author, 2027-01-02):** only Claude Code gets drags, and not while the agent waits for you.
   OpenCode (2.2.5 and 2.7.0) runs the command when a drag starts on the blank part of a permission button, wherever it is released (*Evidence*), and its hooks do not always report that it is waiting.
@@ -171,16 +172,17 @@ Branch `feat/drag-to-agent`.
 - `AppConfig::over_ssh: bool`, read once by `startup.rs`.
 - `cli: Option<CliKind>` on `AgentView`, `Event::AgentRunChanged` and `SessionRow`: the CLI the session was launched on.
 
-- [ ] **Step 1: Failing tests for the bytes and the mode.**
+- [x] **Step 1: Failing tests for the bytes and the mode.**
   - `drag_steps_are_encoded`: at cell 5,7 SGR gives `\x1b[<0;5;7M`, `\x1b[<32;5;7M`, `\x1b[<0;5;7m`; X10 gives `\x1b[M %'`, `\x1b[M@%'`, `\x1b[M#%'`.
   - `an_x10_drag_is_clamped_after_its_press`: after a press inside 223, a move and a release past it are clamped.
   - `the_first_frame_replays_the_drag_mode`: `mouse_button_flag` gives `?1002h`, `mouse_all_flag` gives `?1003h`, neither gives `?1000h`.
   - `closing_a_stream_mid_drag_releases` (integration, throwaway socket): a pane that records its input gets press, move and exactly one release when the stream is dropped, when another agent is opened, and when `Release` was queued just before the drop (repeat this one 50 times, since the order varies).
+  - `quitting_mid_drag_releases_once` (integration, 30 times): the stream is dropped, then the view. `dropping_the_view_waits_for_the_release` and `dropping_the_view_is_bounded_when_tmux_does_not_answer` cover a slow and a silent tmux.
   - `mouse_mode_knows_drags`: false after `?1000h`, true after `?1002h` and `?1003h`, and the same after a resize.
-- [ ] **Step 2: Run them.** `cargo test -p duohive-tmux -p duohive-tui --lib` · Expected: FAIL to compile, `DragStep` is missing.
-- [ ] **Step 3: Implement** the core type, the encoding, and `#{mouse_button_flag} #{mouse_all_flag}` at the end of `CURSOR_FORMAT`.
+- [x] **Step 2: Run them.** `cargo test -p duohive-tmux -p duohive-tui --lib` · Expected: FAIL to compile, `DragStep` is missing.
+- [x] **Step 3: Implement** the core type, the encoding, and `#{mouse_button_flag} #{mouse_all_flag}` at the end of `CURSOR_FORMAT`.
   `close_live` sends the release for `held` to the pane, as `Pending::Ignore`, before it lets the stream go. Run step 2 again · Expected: PASS.
-- [ ] **Step 4: Failing tests for the routing.**
+- [x] **Step 4: Failing tests for the routing.**
   - `a_drag_goes_to_an_agent_that_takes_it`: press, two moves, release give `Press` at the first cell, `Move`, `Move`, `Release`; no `CopySelection`, no reversed cells, and Typing does not start. The same when zoomed, and while Typing.
   - `moves_within_a_cell_are_sent_once`.
   - `a_drag_outside_the_terminal_is_clamped`: a move and a release above, below and beside the terminal give its edge cells.
@@ -193,21 +195,21 @@ Branch `feat/drag-to-agent`.
   - `a_drag_over_opencode_always_selects_locally`, in every running state and when the CLI is unknown; `a_drag_over_a_waiting_claude_code_selects_locally`; `a_drag_goes_to_claude_code_unless_it_waits`; `an_agent_that_starts_waiting_mid_drag_still_gets_its_release`, exactly one.
   - `a_restored_session_keeps_the_cli_it_was_launched_on`, `a_launch_reports_and_saves_its_cli_until_the_next_one`, `session_row_keeps_its_cli`, `migration_13_keeps_existing_rows`.
   - `a_click_is_unchanged`: the existing click tests pass untouched.
-- [ ] **Step 5: Run them.** `cargo test -p duohive-tui --lib mouse_tests` · Expected: FAIL, no `Drag` is sent.
-- [ ] **Step 6: Implement.**
+- [x] **Step 5: Run them.** `cargo test -p duohive-tui --lib mouse_tests` · Expected: FAIL, no `Drag` is sent.
+- [x] **Step 6: Implement.**
   In `on_mouse`, handle `agent_drag` before the screen, menu and dialog checks, so its release is never lost.
   On the first move to another cell, when the press was on the live terminal (`ClickIntent::on_terminal`) its cell is within `drag_reach`, and the agent runs Claude Code and is not waiting, clear `selection`, set `agent_drag`, and send `Press` at the pressed cell and `Move` at the current one, both clamped to `areas.live`.
   `update` leaves `agent_drag` alone.
-- [ ] **Step 7: Run step 5 again, then `cargo test -p duohive-tui -p duohive-tmux`.** Expected: PASS.
-- [ ] **Step 8: Check with the real CLIs,** in the built app on a throwaway socket and data directory. Write the results under *Evidence*.
+- [x] **Step 7: Run step 5 again, then `cargo test -p duohive-tui -p duohive-tmux`.** Expected: PASS.
+- [x] **Step 8: Check with the real CLIs,** in the built app on a throwaway socket and data directory. Write the results under *Evidence*.
   - In Claude Code, drag up and down over 200 numbered lines and hold at the conversation's first and last row. Expected: every line from start to end is copied once, in order.
   - In OpenCode, drag over visible text. Expected: DuoHive copies it and says `copied N characters`.
   - In each CLI, ask for a command that needs approval, press on an option's label and on its blank part, drag away and release. Expected: the prompt is still open and nothing ran. **If it is answered, stop and take it to the author.**
-- [ ] **Step 9: Guide and changelog.**
+- [x] **Step 9: Guide and changelog.**
   In the guide replace "Drag over text in the agent pane, the chat or Needs you to copy it." with what a drag does now: in Claude Code, hold at the top or bottom edge of the conversation to keep scrolling, and Claude Code shows what it copied; in OpenCode and over SSH only the visible text is copied.
   In `CHANGELOG.md` under *Unreleased*, *Fixed*: long text can be selected and copied. Correct the *Clicks reach the agent* entry, which says a drag still selects in DuoHive.
   The README's "Drag to select and copy text" stays true.
-- [ ] **Step 10:** Set `State` here and on the [status board](status.md) to `In progress`. Run `make check` · Expected: PASS. Commit `fix(tui): select and copy text past the edge of the agent pane`.
+- [x] **Step 10:** Set `State` here and on the [status board](status.md) to `In progress`. Run `make check` · Expected: PASS. Commit `fix(tui): select and copy text past the edge of the agent pane`.
 
 **Done when (QA):**
 1. In Claude Code, a reply three screens long can be copied whole with one drag, upwards and downwards.

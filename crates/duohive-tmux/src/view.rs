@@ -41,7 +41,13 @@ const MAX_BACKLOG: usize = 1024 * 1024;
 /// How long the worker waits for the reply to a lookup or an open.
 const CALL_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// The live pane view. Dropping it stops its thread and the viewer connection.
+/// How long stopping waits for tmux to take what was sent, a held drag's release
+/// included: DuoHive quits on time even when tmux doesn't answer.
+const STOP_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// The live pane view. Dropping it stops its thread and the viewer connection, and blocks
+/// until tmux has taken what was sent, for at most [`STOP_TIMEOUT`]: the process may exit
+/// right after.
 pub struct TmuxPaneView {
     requests: mpsc::UnboundedSender<Req>,
     shared: Arc<Shared>,
@@ -86,6 +92,19 @@ enum Req {
     Resize(StreamId, PaneSize),
     Send(StreamId, PaneInput),
     Scrollback(StreamId, u16, oneshot::Sender<Vec<u8>>),
+    /// The view was dropped: stop, then answer.
+    Stop(std::sync::mpsc::Sender<()>),
+}
+
+impl Drop for TmuxPaneView {
+    fn drop(&mut self) {
+        let (stopped_tx, stopped) = std::sync::mpsc::channel();
+        if self.requests.send(Req::Stop(stopped_tx)).is_ok()
+            && stopped.recv_timeout(STOP_TIMEOUT).is_err()
+        {
+            tracing::warn!("the pane view didn't stop within {STOP_TIMEOUT:?}");
+        }
+    }
 }
 
 impl TmuxPaneView {
@@ -289,9 +308,10 @@ impl Worker {
     async fn run(mut self, mut requests: mpsc::UnboundedReceiver<Req>) {
         loop {
             match self.next_event(&mut requests).await {
-                Event::Request(None) => {
-                    self.release_and_wait().await;
-                    self.close_live(Some("the pane view stopped"));
+                Event::Request(None) => return self.stop().await,
+                Event::Request(Some(Req::Stop(stopped))) => {
+                    self.stop().await;
+                    let _ = stopped.send(());
                     return;
                 }
                 Event::Request(Some(req)) => self.serve(req).await,
@@ -331,6 +351,8 @@ impl Worker {
                 }
             }
             Req::Send(id, input) => self.send_input(id, &input).await,
+            // `run` ends on it.
+            Req::Stop(_) => {}
             Req::Scrollback(id, lines, tx) => {
                 if let Some(live) = self.live_for(id) {
                     match q(&live.target.pane) {
@@ -458,13 +480,17 @@ impl Worker {
             .ok()
     }
 
-    /// Releases a held drag before the worker stops: its connection ends with it, so the
-    /// reply is awaited.
-    async fn release_and_wait(&mut self) {
-        if let Some((line, blocks)) = self.release_line()
-            && let Err(e) = self.call(line, blocks).await
-        {
-            tracing::debug!(%e, "the drag's release wasn't confirmed");
+    /// Closes the stream and waits until tmux has answered every line sent before: the
+    /// connection ends with the worker, and a line still queued would end with it, such as
+    /// the release of a drag whose stream closed just before.
+    async fn stop(&mut self) {
+        self.close_live(Some("the pane view stopped"));
+        // Replies come in order, so this one follows all the others.
+        let last = self.call("refresh-client -f no-output".into(), 1);
+        match tokio::time::timeout(STOP_TIMEOUT, last).await {
+            Ok(Ok(_)) => {}
+            Ok(Err(e)) => tracing::debug!(%e, "stopping: the last lines weren't confirmed"),
+            Err(_) => tracing::debug!("stopping: tmux didn't answer in time"),
         }
     }
 
